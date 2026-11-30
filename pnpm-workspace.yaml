@@ -20,8 +20,6 @@ allowBuilds:
 
 overrides:
   'pixi.js': '5.3.7'
-  'socket.io-parser@^3.3.0': '~3.3.6'
-  'xmlhttprequest-ssl@^1': '^1.6.3'
   'form-data@^2': '^2.5.6'
   'form-data@^4': '^4.0.6'
   'shell-quote@^1': '^1.9.0'
