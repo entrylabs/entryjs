@@ -14,7 +14,6 @@ export function voiceApiConnect(addr = DEFAULT_ADDR, language = 'Kor', cb) {
             path: addr.path,
             query: `language=${language}`,
             secure: true,
-            reconnect: true,
             rejectUnauthorized: false,
             timeout: GATEWAY_CONNECT_TIMEOUT,
             transports: ['websocket', 'polling'],
@@ -46,18 +45,6 @@ export function voiceApiConnect(addr = DEFAULT_ADDR, language = 'Kor', cb) {
                 audioUtils.isRecording = false;
                 reject(error);
             }
-        });
-        client.on('connect_timeout', (timeout) => {
-            console.error('connect_timeout', timeout);
-            Entry.engine.hideAllAudioPanel();
-            audioUtils.isRecording = false;
-            reject(timeout);
-        });
-        client.on('error', (error) => {
-            console.error('error', error);
-            Entry.engine.hideAllAudioPanel();
-            audioUtils.isRecording = false;
-            reject(error);
         });
     });
 }
