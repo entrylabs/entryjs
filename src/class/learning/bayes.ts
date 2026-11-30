@@ -89,6 +89,8 @@ class Naivebayes {
         // let maxProbability = -Infinity;
         // let chosenCategory = null;
         let totalProbabilities = 0;
+        let maxLogProbability = -Infinity;
+        const categoryLogProbabilities: {[key: string]: number} = {};
         const categoryProbabilities: {[key: string]: number} = {};
         const tokens = await this.tokenizer(text);
         const frequencyTable = this.frequencyTable(tokens);
@@ -108,7 +110,15 @@ class Naivebayes {
                 //     maxProbability = logProbability;
                 //     chosenCategory = category;
                 // }
-                const expected = Math.exp(logProbability);
+                maxLogProbability = Math.max(maxLogProbability, logProbability);
+                categoryLogProbabilities[category] = logProbability;
+            });
+        // 입력이 길면 Math.exp(logProbability) 가 모든 클래스에서 0 이 되어 0 / 0 = NaN 이 된다.
+        // 가장 큰 값을 빼고 계산하면 비율은 그대로이고, 가장 큰 클래스가 항상 1 이라 합이 0 이 되지 않는다.
+        Object
+            .keys(categoryLogProbabilities)
+            .forEach((category) => {
+                const expected = Math.exp(categoryLogProbabilities[category] - maxLogProbability);
                 totalProbabilities = totalProbabilities + expected;
                 categoryProbabilities[category] = expected;
             });
