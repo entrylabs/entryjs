@@ -5,13 +5,13 @@ import DomUtils from './domUtils';
 
 Entry.ContextMenu = {};
 
-(function(ctx) {
+(function (ctx) {
     const ATTR_KEY = 'data-option-index';
 
     ctx.visible = false;
     ctx._hideEvent = null;
 
-    ctx.createDom = function() {
+    ctx.createDom = function () {
         this.dom = Entry.Dom('div', {
             id: 'entry-contextmenu',
             parent: $('body'),
@@ -20,7 +20,7 @@ Entry.ContextMenu = {};
         _bindEvent.call(this);
     };
 
-    ctx.show = function(options, className, coordinate) {
+    ctx.show = function (options, className, coordinate) {
         if (!options.length) {
             return;
         }
@@ -55,7 +55,7 @@ Entry.ContextMenu = {};
         this.visible = true;
     };
 
-    ctx.position = function(pos) {
+    ctx.position = function (pos) {
         const dom = this.dom;
         dom.css({
             left: 0,
@@ -81,7 +81,7 @@ Entry.ContextMenu = {};
         });
     };
 
-    ctx.hide = function() {
+    ctx.hide = function () {
         this.visible = false;
         const dom = this.dom;
         if (!dom) {
@@ -104,7 +104,7 @@ Entry.ContextMenu = {};
         }
     };
 
-    ctx.onContextmenu = function(target, callback) {
+    ctx.onContextmenu = function (target, callback) {
         const longPressEvent = (e) => {
             const startEvent = Entry.Utils.convertMouseEvent(e);
             this.coordi = {
@@ -187,7 +187,7 @@ Entry.ContextMenu = {};
         });
 
         //event delegation
-        this.dom.on('mousedown touchstart', 'li', function(e) {
+        this.dom.on('mousedown touchstart', 'li', function (e) {
             e.stopPropagation();
             const options = that._options;
 

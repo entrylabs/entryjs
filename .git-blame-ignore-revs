@@ -1,0 +1,6 @@
+# git blame 에서 건너뛸 서식 전용 커밋 목록.
+# 로컬: git config blame.ignoreRevsFile .git-blame-ignore-revs
+# GitHub 의 blame 화면은 이 파일을 자동으로 읽는다.
+
+# style: 코어 소스에 prettier 일괄 적용
+eb16b41447f761bba3019ad7e61983459a029717

@@ -4,7 +4,6 @@
     },
     "exclude": [
         "test",
-        "test_util",
         "scripts",
         "images",
         "extern/blockly",

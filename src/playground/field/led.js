@@ -3,11 +3,12 @@
 'use strict';
 
 import { LedPicker } from '@entrylabs/tool';
+import Field from './field';
 
 /*
  *
  */
-Entry.FieldLed = class FieldLed extends Entry.Field {
+Entry.FieldLed = class FieldLed extends Field {
     constructor(content, blockView, index) {
         super(content, blockView, index);
         this._block = blockView.block;
@@ -48,8 +49,8 @@ Entry.FieldLed = class FieldLed extends Entry.Field {
         const ledDist = 3;
         const ledOffset = 0.5;
         const currentStatus = ledStatus.params || ledStatus;
-        currentStatus.map((leds, x_pos) => {
-            return leds.map((led, y_pos) => {
+        currentStatus.map((leds, x_pos) =>
+            leds.map((led, y_pos) => {
                 if (this._rect[`${x_pos}`][`${y_pos}`]) {
                     this._rect[`${x_pos}`][`${y_pos}`].remove();
                 }
@@ -63,8 +64,8 @@ Entry.FieldLed = class FieldLed extends Entry.Field {
                     ry: 0.5,
                     fill: currentStatus[x_pos][y_pos] ? '#ffffff' : '#00b6b1',
                 }));
-            });
-        });
+            })
+        );
     }
 
     renderStart() {
@@ -83,10 +84,11 @@ Entry.FieldLed = class FieldLed extends Entry.Field {
             class: 'entry-field-microbit-led',
         });
 
-        let x, y, WIDTH, HEIGHT;
+        let x;
+        let y;
 
-        HEIGHT = this._CONTENT_HEIGHT;
-        WIDTH = this._CONTENT_WIDTH + 10;
+        const HEIGHT = this._CONTENT_HEIGHT;
+        const WIDTH = this._CONTENT_WIDTH + 10;
         const position = this._position;
         if (position) {
             x = position.x || 0;

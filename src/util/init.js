@@ -111,6 +111,12 @@ Entry.init = function (container, options) {
 
     createjs.Sound.stop();
     BigNumber.config({ ERRORS: false });
+
+    // 작업 화면에서는 장치 연결, 하드웨어 Lite 선택 팝업, Python 변환이 하드웨어 블록을 곧바로
+    // 쓸 수 있도록 하드웨어 블록 청크를 미리 받아 둔다. 실행 화면은 필요할 때만 받는다.
+    if (['workspace', 'phone', 'playground'].includes(this.type)) {
+        Entry.loadHardwareModules().catch(console.error);
+    }
 };
 
 const setDefaultPathsFromOptions = function (options) {

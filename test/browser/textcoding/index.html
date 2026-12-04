@@ -1,0 +1,132 @@
+<!doctype html>
+<!--
+    텍스트코딩(블록 <-> Python) 변환 테스트 페이지.
+    test/browser/run-textcoding.mjs 가 저장소 루트를 정적 서버로 띄우고 이 페이지를 headless Chrome 으로 연다.
+    외부 라이브러리는 playentry 작업 화면이 불러오는 것과 같은 목록이고, 저장소에 있는 파일은 로컬에서 불러온다.
+-->
+<html lang="ko">
+    <head>
+        <meta charset="utf-8" />
+        <title>EntryJS textcoding test</title>
+        <link href="/dist/entry.min.css" rel="stylesheet" />
+    </head>
+    <body>
+        <script src="/extern/lang/ko.js"></script>
+        <script src="/node_modules/lodash/lodash.min.js"></script>
+        <script src="https://entry-cdn.pstatic.net/js/react18/react.production.min.js"></script>
+        <script src="https://entry-cdn.pstatic.net/js/react18/react-dom.production.min.js"></script>
+        <script src="https://entry-cdn.pstatic.net/lib/PreloadJS/lib/preloadjs-0.6.0.min.js"></script>
+        <script src="https://entry-cdn.pstatic.net/lib/EaselJS/lib/easeljs-0.8.0.min.js"></script>
+        <script src="https://entry-cdn.pstatic.net/lib/SoundJS/lib/soundjs-0.6.0.min.js"></script>
+        <script src="https://entry-cdn.pstatic.net/lib/jquery/jquery.min.js"></script>
+        <script src="https://entry-cdn.pstatic.net/lib/jquery-ui/jquery-ui.min.js"></script>
+        <script src="https://entry-cdn.pstatic.net/lib/velocity/velocity.min.js"></script>
+        <script src="https://entry-cdn.pstatic.net/lib/codemirror/lib/codemirror.js"></script>
+        <script src="https://entry-cdn.pstatic.net/lib/codemirror/addon/hint/show-hint.js"></script>
+        <script src="https://entry-cdn.pstatic.net/lib/codemirror/addon/lint/lint.js"></script>
+        <script src="https://entry-cdn.pstatic.net/lib/codemirror/addon/selection/active-line.js"></script>
+        <script src="https://entry-cdn.pstatic.net/lib/codemirror/mode/javascript/javascript.js"></script>
+        <script src="https://entry-cdn.pstatic.net/lib/codemirror/addon/hint/javascript-hint.js"></script>
+        <script src="https://entry-cdn.pstatic.net/js/ws/jshint.js"></script>
+        <script src="https://entry-cdn.pstatic.net/lib/fuzzy/lib/fuzzy.js"></script>
+        <script src="https://entry-cdn.pstatic.net/js/ws/python.js"></script>
+        <script src="https://entry-cdn.pstatic.net/lib/socket.io-client/socket.io.js"></script>
+        <script src="/extern/util/filbert.js"></script>
+        <script src="/extern/util/CanvasInput.js"></script>
+        <script src="/extern/util/ndgmr.Collision.js"></script>
+        <script src="/extern/util/handle.js"></script>
+        <script src="/extern/util/bignumber.min.js"></script>
+        <script src="https://entry-cdn.pstatic.net/lib/components-webfontloader/webfontloader.js"></script>
+        <script src="https://entry-cdn.pstatic.net/lib/entry-lms/dist/assets/app.js"></script>
+        <script src="https://entry-cdn.pstatic.net/lib/entry-tool/dist/entry-tool.js"></script>
+        <script src="/extern/util/static.js"></script>
+        <script src="https://entry-cdn.pstatic.net/lib/entry-paint/dist/static/js/entry-paint.js"></script>
+        <script src="https://entry-cdn.pstatic.net/external/sound/sound-editor.js"></script>
+        <script src="https://entry-cdn.pstatic.net/module/legacy-video/index.js"></script>
+        <script>
+            // ?bundle=entry.js 로 열면 압축하지 않은 번들을 불러와 스택을 읽을 수 있다.
+            var bundle = new URLSearchParams(location.search).get('bundle') || 'entry.min.js';
+            document.write('<script src="/dist/' + bundle + '"><\/script>');
+        </script>
+
+        <script>
+            // mocha 의 describe/it 와 node assert 일부만 흉내 낸다. 테스트를 모은 뒤 아래에서 차례로 돌린다.
+            window.__tests = [];
+            var stack = [];
+            window.describe = function (name, fn) {
+                stack.push(name);
+                try {
+                    fn();
+                } catch (error) {
+                    var failedName = stack.join(' > ') + ' (describe 본문)';
+                    window.__tests.push({
+                        name: failedName,
+                        fn: function () {
+                            throw error;
+                        },
+                    });
+                }
+                stack.pop();
+            };
+            window.it = function (name, fn) {
+                window.__tests.push({ name: stack.concat(name).join(' > '), fn: fn });
+            };
+            // 이 환경에서 돌릴 수 없는 테스트. 실패로 세지 않고 건너뜀으로 기록한다.
+            window.xit = function (name) {
+                window.__tests.push({ name: stack.concat(name).join(' > '), skip: true });
+            };
+            window.assert = {
+                equal: function (actual, expected) {
+                    if (actual != expected) {
+                        throw new Error(
+                            'assert.equal\n  actual:   ' + actual + '\n  expected: ' + expected
+                        );
+                    }
+                },
+                ok: function (value) {
+                    if (!value) {
+                        throw new Error('assert.ok');
+                    }
+                },
+            };
+        </script>
+        <script src="helper.js"></script>
+        <script src="textcoding.browser.js"></script>
+        <script>
+            // 같은 이름의 테스트가 있으면 #2, #3 을 붙여 결과를 구분한다.
+            function runTests() {
+                var seen = {};
+                var results = window.__tests.map(function (test) {
+                    seen[test.name] = (seen[test.name] || 0) + 1;
+                    var name = seen[test.name] > 1 ? test.name + ' #' + seen[test.name] : test.name;
+                    if (test.skip) {
+                        return { name: name, ok: false, skipped: true };
+                    }
+                    try {
+                        test.fn();
+                        return { name: name, ok: true };
+                    } catch (error) {
+                        return {
+                            name: name,
+                            ok: false,
+                            error: String((error && error.message) || error).slice(0, 500),
+                            stack: String((error && error.stack) || '').slice(0, 2000),
+                        };
+                    }
+                });
+                window.__textcodingResult = results;
+            }
+            // ?hardware=1 로 열면 하드웨어 블록 청크를 받은 뒤에 돌린다. 하드웨어 블록이 함께
+            // 등록된 상태에서도 변환 결과가 같은지 본다.
+            if (new URLSearchParams(location.search).get('hardware')) {
+                Entry.loadHardwareModules().then(runTests, function (error) {
+                    window.__textcodingResult = [
+                        { name: '하드웨어 블록 청크 로드', ok: false, error: String(error) },
+                    ];
+                });
+            } else {
+                runTests();
+            }
+        </script>
+    </body>
+</html>

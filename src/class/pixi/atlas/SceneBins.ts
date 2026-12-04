@@ -38,7 +38,7 @@ export class SceneBins implements ISceneTextures {
         TEX.setSize(maxSize, maxSize);
 
         const tex: any = TEX;
-        const emptyEmit = function() {};
+        const emptyEmit = function () {};
         tex.destroy = emptyEmit;
         tex.on = emptyEmit;
         tex.once = emptyEmit;
@@ -85,13 +85,10 @@ export class SceneBins implements ISceneTextures {
             return;
         }
 
-        console.log('pack scheduled');
         this._timer.timeout(TIMEOUT_INTERVAL, () => {
             if (this._imageRemoved) {
-                console.log('삭제된 이미지가 있어서 invalidate');
                 this._invalidate();
             } else {
-                console.log('just packing');
                 this._pack();
             }
         });
@@ -109,8 +106,6 @@ export class SceneBins implements ISceneTextures {
             return;
         }
 
-        const len = this._notPackedRects.length;
-        let time = new Date().getTime();
         this._packer.addArray(this._notPackedRects);
         const willUpdateBaseTextures: AtlasBaseTexture[] = [];
 
@@ -136,8 +131,6 @@ export class SceneBins implements ISceneTextures {
         this._destroyBaseTextureAfter(this._packer.bins.length);
         this._packedRects = this._packedRects.concat(this._notPackedRects);
         this._notPackedRects = [];
-        time = new Date().getTime() - time;
-        console.log(`pack ${len} items. time:${time}`);
     }
 
     activate(): void {
@@ -244,8 +237,6 @@ export class SceneBins implements ISceneTextures {
             }
         });
 
-        console.log('unusedPath', unusedPath);
-
         //사용안하는 texture를 제거
         unusedPath.forEach((path: string) => {
             this._path_tex_map.remove(path).destroy(false);
@@ -285,12 +276,13 @@ export class SceneBins implements ISceneTextures {
 
         this._destroyBaseTextureAfter(0);
 
-        this._timer = null;
-        this._arrBaseTexture = null;
-        this._path_tex_map = null;
-        this._packer = null;
-        this._viewer = null;
-        this._packedRects = null;
-        this._notPackedRects = null;
+        // destroy 뒤에는 이 객체를 쓰지 않는다. 필드 타입은 그대로 두고 참조만 끊는다.
+        this._timer = null!;
+        this._arrBaseTexture = null!;
+        this._path_tex_map = null!;
+        this._packer = null!;
+        this._viewer = null!;
+        this._packedRects = null!;
+        this._notPackedRects = null!;
     }
 }

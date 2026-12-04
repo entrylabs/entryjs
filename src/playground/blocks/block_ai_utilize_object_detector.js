@@ -24,7 +24,7 @@ Entry.AI_UTILIZE_BLOCK.objectDetector = {
     },
 };
 
-Entry.AI_UTILIZE_BLOCK.objectDetector.getBlocks = function() {
+Entry.AI_UTILIZE_BLOCK.objectDetector.getBlocks = function () {
     const params = {
         getEventIndicator() {
             return {

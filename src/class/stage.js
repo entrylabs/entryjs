@@ -140,7 +140,10 @@ Entry.Stage = class Stage {
                         c.inputValue.complete = true;
                     })(Entry.container);
                 }
-            } catch (exception) {}
+            } catch (exception) {
+                // 입력값을 반영하지 못해도 화면은 계속 동작하게 두되, 원인은 남긴다.
+                console.error(exception);
+            }
         });
 
         this.initWall();
@@ -451,6 +454,8 @@ Entry.Stage = class Stage {
 
     // handle -> object
     updateHandle() {
+        let newRegX;
+        let newRegY;
         this.editEntity = true;
         const handle = this.handle;
         const entity = this.selectedObject.entity;
@@ -474,8 +479,8 @@ Entry.Stage = class Stage {
         const direction = (handle.rotation / 180) * Math.PI;
         if (entity.type == 'textBox') {
             entity.syncFont();
-            var newRegX = handle.regX / entity.scaleX;
-            var newRegY = handle.regY / entity.scaleY;
+            newRegX = handle.regX / entity.scaleX;
+            newRegY = handle.regY / entity.scaleY;
 
             if (entity.getLineBreak()) {
                 entity.setX(handle.x);
@@ -497,12 +502,12 @@ Entry.Stage = class Stage {
                 }
             }
         } else {
-            var newRegX = entity.width / 2 + handle.regX / entity.scaleX;
+            newRegX = entity.width / 2 + handle.regX / entity.scaleX;
             entity.setX(
                 handle.x + handle.regX * Math.cos(direction) - handle.regY * Math.sin(direction)
             );
             entity.setRegX(newRegX);
-            var newRegY = entity.height / 2 + handle.regY / entity.scaleY;
+            newRegY = entity.height / 2 + handle.regY / entity.scaleY;
             entity.setY(
                 -handle.y - handle.regX * Math.sin(direction) - handle.regY * Math.cos(direction)
             );

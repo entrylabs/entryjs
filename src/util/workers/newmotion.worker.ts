@@ -24,16 +24,23 @@ type ImageRange = {
     maxY: number;
 };
 
-type TMessageData = {
+// mediaPipeUtils.ts 가 보내는 메시지. action 에 따라 들어 있는 필드가 다르다.
+type TInitMessage = {
+    action: 'init';
+    width: number;
+    height: number;
+};
+
+type TMotionMessage = {
+    action: 'motion';
     id: string;
-    action: string;
-    width?: number;
-    height?: number;
-    range?: ImageRange;
-    imageBitmap?: ImageBitmap;
-    flipState?: TFlipState;
+    range: ImageRange;
+    imageBitmap: ImageBitmap;
+    flipState: TFlipState;
     sprite?: any;
 };
+
+type TMessageData = TInitMessage | TMotionMessage;
 
 let motions: Pixel[][];
 
@@ -58,7 +65,7 @@ const flipState = {
     BOTH: 3,
 };
 
-ctx.onmessage = async function(e: { data: TMessageData }) {
+ctx.onmessage = async function (e: { data: TMessageData }) {
     const { action } = e.data;
     switch (action) {
         case 'init':
@@ -80,9 +87,9 @@ function isFlipState(nowFlipState: TFlipState, type: string) {
     }
 }
 
-async function init(data: TMessageData) {
+async function init(data: TInitMessage) {
     motionCanvas = new OffscreenCanvas(data.width, data.height);
-    motionCanvasCtx = motionCanvas.getContext('2d');
+    motionCanvasCtx = motionCanvas.getContext('2d') as OffscreenCanvasRenderingContext2D;
     dimension.width = data.width;
     dimension.height = data.height;
     motions = [...Array(Math.ceil(dimension.height / _SAMPLE_SIZE))].map((e) =>
@@ -91,7 +98,7 @@ async function init(data: TMessageData) {
     ctx.postMessage({ action: 'init_complete' });
 }
 
-function calcMotion(data: TMessageData) {
+function calcMotion(data: TMotionMessage) {
     try {
         motionCanvasCtx.drawImage(data.imageBitmap, 0, 0);
         const imageData = motionCanvasCtx.getImageData(

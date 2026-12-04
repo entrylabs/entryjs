@@ -22,7 +22,6 @@ export class PIXIText extends Text {
     }
 
     set style(style) {
-        // eslint-disable-line require-jsdoc
         style = style || {};
 
         if (style instanceof PIXITextStyle) {
@@ -111,10 +110,13 @@ export class PIXIText extends Text {
             this._style.wordWrap,
             this.canvas
         );
-        const width = (this._measuredWidth = measured.width);
-        const height = (this._measuredHeight = measured.height);
+        this._measuredWidth = measured.width;
+        this._measuredHeight = measured.height;
+        const width = measured.width;
+        const height = measured.height;
         const lines = measured.lines;
-        const lineHeight = (this._measuredLineHeight = measured.lineHeight);
+        this._measuredLineHeight = measured.lineHeight;
+        const lineHeight = measured.lineHeight;
         const lineWidths = measured.lineWidths;
         const maxLineWidth = measured.maxLineWidth;
         const fontProperties = measured.fontProperties;

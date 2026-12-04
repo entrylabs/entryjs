@@ -98,6 +98,7 @@ export declare module IEntry {
         object?: UnknownAny;
         setMenu?: UnknownFunction;
         resizing: boolean;
+        resizeHandle_: UnknownAny; // Entry.createElement 로 만든 블록 메뉴 접기/펴기 핸들
         checkVariables: () => void;
         hideTabs: () => void;
         showTabs: () => void;

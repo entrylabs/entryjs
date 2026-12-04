@@ -1,8 +1,9 @@
 'use strict';
 
 import { Angle, Number } from '@entrylabs/tool';
+import Field from './field';
 
-Entry.FieldTextInput = class FieldTextInput extends Entry.Field {
+Entry.FieldTextInput = class FieldTextInput extends Field {
     constructor(content, blockView, index) {
         super(content, blockView, index);
         const { data = {} } = blockView;
@@ -439,7 +440,7 @@ Entry.FieldTextInput = class FieldTextInput extends Entry.Field {
             return value;
         }
 
-        const numberOnlyValue = String(value).match(/[\d|\-|.|\+]+/g);
+        const numberOnlyValue = String(value).match(/[\d|\-|.|+]+/g);
         let refinedDegree = (numberOnlyValue && numberOnlyValue[0]) || '0';
         if (refinedDegree > 360) {
             refinedDegree %= 360;

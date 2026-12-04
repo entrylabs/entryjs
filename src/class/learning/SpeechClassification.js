@@ -1,5 +1,5 @@
 import * as tf from '@tensorflow/tfjs';
-export const classes = ['ai_learning_speech'];
+export { SPEECH_CLASSES as classes } from './constants';
 
 class Classification {
     #type = null;
@@ -60,7 +60,12 @@ class Classification {
                 className: this.#labels[index] || index,
                 probability,
             }))
-            .sort((a, b) => a.probability > b.probability ? -1 : a.probability < b.probability ? 1 : 0);
+            .sort((a, b) => {
+                if (a.probability > b.probability) {
+                    return -1;
+                }
+                return a.probability < b.probability ? 1 : 0;
+            });
     }
 
     async predict(tensor) {

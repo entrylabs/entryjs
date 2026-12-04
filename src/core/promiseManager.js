@@ -21,12 +21,12 @@ module.exports = class PromiseManager {
      * 입력한 time 만큼 일시정지한다.
      * pause 상태인 경우 로직을 수행하지 않고 멈춘다.
      * 시간은 그대로 흐르기 때문에 timeout 후 재시작하면 다음블록이 바로 실행된다.
-     * 
+     *
      * @param time 일시정지할 ms
      */
     sleep(time) {
         return new Promise((resolve) => {
-            setTimeout(async() => {
+            setTimeout(async () => {
                 await waitWhilePause();
                 resolve();
             }, time);

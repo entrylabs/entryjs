@@ -3,24 +3,24 @@
  */
 'use strict';
 
-Entry.Map = function() {
-    var map = {};
+Entry.Map = function () {
+    const map = {};
     map.repo = {};
     this._map = map;
 };
 
-(function(p) {
-    p.getKey = function(id) {
+(function (p) {
+    p.getKey = function (id) {
         return id;
     };
 
-    p.put = function(id, value) {
-        var key = this.getKey(id);
+    p.put = function (id, value) {
+        const key = this.getKey(id);
         this._map.repo[key] = value;
     };
 
-    p.contains = function(id) {
-        var key = this.getKey(id);
+    p.contains = function (id) {
+        const key = this.getKey(id);
         if (this._map.repo[key]) {
             return true;
         } else {
@@ -28,26 +28,26 @@ Entry.Map = function() {
         }
     };
 
-    p.get = function(id) {
-        var key = this.getKey(id);
+    p.get = function (id) {
+        const key = this.getKey(id);
         if (this._map.repo[key]) {
             return this._map.repo[key];
         }
         return null;
     };
 
-    p.remove = function(id) {
-        var key = this.getKey(id);
+    p.remove = function (id) {
+        const key = this.getKey(id);
         if (this.contains(id)) {
             this._map.repo[key] = undefined;
         }
     };
 
-    p.clear = function() {
+    p.clear = function () {
         this._map.repo = {};
     };
 
-    p.toString = function() {
+    p.toString = function () {
         return this._map.repo;
     };
 })(Entry.Map.prototype);

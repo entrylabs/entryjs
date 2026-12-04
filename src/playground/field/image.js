@@ -1,4 +1,6 @@
-Entry.FieldImage = class FieldImage extends Entry.Field {
+import Field from './field';
+
+Entry.FieldImage = class FieldImage extends Field {
     constructor(content, blockView, index) {
         super(content, blockView, index);
         this._block = blockView.block;

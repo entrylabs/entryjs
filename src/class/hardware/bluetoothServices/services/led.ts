@@ -42,7 +42,7 @@ export type LedMatrix = [
     [boolean, boolean, boolean, boolean, boolean],
     [boolean, boolean, boolean, boolean, boolean],
     [boolean, boolean, boolean, boolean, boolean],
-    [boolean, boolean, boolean, boolean, boolean]
+    [boolean, boolean, boolean, boolean, boolean],
 ];
 
 /**
@@ -141,7 +141,7 @@ export class LedService {
         return bools.reverse();
     }
 
-    private ledMatrixToView(matrix: LedMatrix): DataView {
+    private ledMatrixToView(matrix: LedMatrix): DataView<ArrayBuffer> {
         const view = new DataView(new ArrayBuffer(5));
         for (let i = 0; i < 5; i++) {
             view.setUint8(i, this.boolArrayToByte(matrix[i]));

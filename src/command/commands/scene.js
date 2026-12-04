@@ -5,7 +5,7 @@
 
 const { createTooltip } = require('../command_util');
 
-(function(c) {
+(function (c) {
     const COMMAND_TYPES = Entry.STATIC.COMMAND_TYPES;
 
     c[COMMAND_TYPES.sceneAdd] = {
@@ -82,7 +82,10 @@ const { createTooltip } = require('../command_util');
             return [sceneId, scene.name];
         },
         log(sceneId, newName) {
-            return [['sceneId', sceneId], ['newName', newName]];
+            return [
+                ['sceneId', sceneId],
+                ['newName', newName],
+            ];
         },
         restrict(data, domQuery, callback) {
             const {

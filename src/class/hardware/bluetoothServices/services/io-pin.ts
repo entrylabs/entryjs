@@ -226,7 +226,7 @@ export class IoPinService extends (EventDispatcher as new () => TypedDispatcher<
         return data;
     }
 
-    private pinDataToDataView(data: PinData[]): DataView {
+    private pinDataToDataView(data: PinData[]): DataView<ArrayBuffer> {
         const view = new DataView(new ArrayBuffer(data.length * 2));
         data.forEach((pinData, index) => {
             view.setUint8(index * 2, pinData.pin);
@@ -246,7 +246,7 @@ export class IoPinService extends (EventDispatcher as new () => TypedDispatcher<
         return result;
     }
 
-    private configToDataView(config: number[]): DataView {
+    private configToDataView(config: number[]): DataView<ArrayBuffer> {
         const view = new DataView(new ArrayBuffer(3));
         let value = 0;
 
@@ -260,7 +260,7 @@ export class IoPinService extends (EventDispatcher as new () => TypedDispatcher<
         return view;
     }
 
-    private pwmControlDataToDataView(data: PwmControlData): DataView {
+    private pwmControlDataToDataView(data: PwmControlData): DataView<ArrayBuffer> {
         const view = new DataView(new ArrayBuffer(7));
         view.setUint8(0, data.pin);
         view.setUint16(1, data.value, littleEndian);

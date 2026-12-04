@@ -81,7 +81,7 @@ export class AtlasTexture extends EntryTextureBase {
         ) {
             this.frame.x = this.imageRectForPacking.x;
             this.frame.y = this.imageRectForPacking.y;
-            this._updateUvs();
+            this.updateUvs();
         }
     }
 }

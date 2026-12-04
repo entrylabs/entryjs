@@ -1,10 +1,7 @@
 import Bayes, { fromJson } from './bayes';
 import * as Khaiii from 'khaiii';
 
-export const classes = [
-    'ai_learning_classification',
-    'ai_learning_text'
-];
+export { TEXT_CLASSES as classes } from './constants';
 
 const KhaiiModule = {
     isInitialized: false,

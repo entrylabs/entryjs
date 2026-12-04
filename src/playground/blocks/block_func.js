@@ -1,4 +1,5 @@
 import _cloneDeep from 'lodash/cloneDeep';
+import EntryFunc from '../../class/function';
 
 module.exports = {
     getBlocks() {
@@ -74,7 +75,7 @@ module.exports = {
                                 Entry.playground.selectedViewMode
                             );
                             Entry.variableContainer.selectFilter('func');
-                            Entry.variableContainer.select(Entry.Func.targetFunc);
+                            Entry.variableContainer.select(EntryFunc.targetFunc);
                         },
                     ],
                 },
@@ -93,7 +94,7 @@ module.exports = {
                         menuName(block) {
                             const func =
                                 Entry.variableContainer.getFunctionByBlockId(block.id) ||
-                                Entry.Func.targetFunc ||
+                                EntryFunc.targetFunc ||
                                 {};
                             const localVariables = func.localVariables || [];
                             if (localVariables.length) {
@@ -131,7 +132,7 @@ module.exports = {
                 events: {
                     updateFuncVariableList: [
                         function () {
-                            const func = Entry.Func.targetFunc || {};
+                            const func = EntryFunc.targetFunc || {};
                             func?.content
                                 ?.getBlockList(false, 'set_func_variable')
                                 ?.forEach((block) => {
@@ -206,7 +207,7 @@ module.exports = {
                         menuName(block) {
                             const func =
                                 Entry.variableContainer.getFunctionByBlockId(block.id) ||
-                                Entry.Func.targetFunc ||
+                                EntryFunc.targetFunc ||
                                 {};
                             const localVariables = func.localVariables || [];
                             if (localVariables.length) {
@@ -240,7 +241,7 @@ module.exports = {
                 events: {
                     updateFuncVariableList: [
                         function () {
-                            const func = Entry.Func.targetFunc || {};
+                            const func = EntryFunc.targetFunc || {};
                             func?.content
                                 ?.getBlockList(false, 'get_func_variable')
                                 ?.forEach((block) => {
@@ -592,8 +593,8 @@ module.exports = {
                 events: {
                     viewAdd: [
                         function () {
-                            if (Entry.Func.isEdit) {
-                                Entry.Func.refreshMenuCode();
+                            if (EntryFunc.isEdit) {
+                                EntryFunc.refreshMenuCode();
                             }
                         },
                     ],
@@ -613,8 +614,8 @@ module.exports = {
                 events: {
                     viewAdd: [
                         function () {
-                            if (Entry.Func.isEdit) {
-                                Entry.Func.refreshMenuCode();
+                            if (EntryFunc.isEdit) {
+                                EntryFunc.refreshMenuCode();
                             }
                         },
                     ],

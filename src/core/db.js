@@ -1,6 +1,4 @@
-'use strict';
-
-Entry.db = class DB {
+class DB {
     constructor() {
         this.data = {};
         this.typeMap = {};
@@ -16,7 +14,7 @@ Entry.db = class DB {
     }
 
     has(id) {
-        return this.data.hasOwnProperty(id);
+        return Object.prototype.hasOwnProperty.call(this.data, id);
     }
 
     remove(id) {
@@ -39,4 +37,8 @@ Entry.db = class DB {
         this.data = {};
         this.typeMap = {};
     }
-};
+}
+
+Entry.db = DB;
+
+export default DB;

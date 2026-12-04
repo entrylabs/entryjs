@@ -1,7 +1,7 @@
-import _truncate from 'lodash/truncate';
-import _trim from 'lodash/trim';
 import _cloneDeep from 'lodash/cloneDeep';
 import _find from 'lodash/find';
+import editView from './function/edit_view';
+import menuView from './function/menu_view';
 
 class EntryFunc {
     static isEdit = false;
@@ -205,275 +205,8 @@ class EntryFunc {
         return this?.content?.findByParamId(paramId);
     }
 
-    static changeFunctionName(name) {
-        Entry.Mutator.mutate(
-            'function_name',
-            {
-                template: `${Lang.Workspace.func}: ${_trim(
-                    _truncate(name, {
-                        length: 20,
-                    })
-                )}`,
-            },
-            { type: 'noChange', isRestore: undefined }
-        );
-    }
-
-    static initBlock(blockMenu) {
-        blockMenu.banClass('functionEdit', true);
-        blockMenu.banClass('useLocalVariables', true);
-        this.changeFunctionName('');
-    }
-
-    static registerFunction(func) {
-        const workspace = Entry && Entry.getMainWS();
-        if (!workspace) {
-            return;
-        }
-        const blockMenu = workspace.getBlockMenu();
-        const menuCode = blockMenu.code;
-
-        let index = undefined;
-        if (this._fieldLabel) {
-            index = menuCode.getThreadIndex(this._fieldLabel.thread);
-        }
-
-        this._targetFuncBlock = menuCode.createThread(
-            [
-                {
-                    type: `func_${func.id}`,
-                    category: 'func',
-                    x: -9999,
-                },
-            ],
-            index
-        );
-        func.blockMenuBlock = this._targetFuncBlock;
-    }
-
     static clearThreads() {
         this.threads = {};
-    }
-
-    static edit(func) {
-        let funcElement = func;
-        if (typeof func === 'string') {
-            funcElement = Entry.variableContainer.getFunction(/(func_)?(.*)/.exec(func)[2]);
-        }
-        if (!funcElement) {
-            console.error('no function');
-            return;
-        }
-        this.unbindFuncChangeEvent();
-        this.unbindWorkspaceStateChangeEvent();
-
-        this.cancelEdit();
-
-        this.targetFunc = funcElement;
-        EntryFunc.isEdit = true;
-        Entry.getMainWS().blockMenu.deleteRendered('variable');
-        if (this.initEditView(funcElement.content) === false) {
-            EntryFunc.isEdit = false;
-            return;
-        } // edit fail
-        this.bindFuncChangeEvent(funcElement);
-        this.updateMenu();
-        requestAnimationFrame(() => {
-            const schema = Entry.block[`func_${funcElement.id}`];
-            if (schema && schema.paramsBackupEvent) {
-                schema.paramsBackupEvent.notify();
-            }
-
-            this._backupContent = funcElement.content.stringify();
-            this._backupOption = {
-                type: funcElement.type,
-                useLocalVariables: funcElement.useLocalVariables,
-                localVariables: _cloneDeep(funcElement.localVariables),
-            };
-            Entry.getMainWS().overlayBoard.reDraw();
-        });
-    }
-
-    static initEditView(content) {
-        if (this.targetFunc) {
-            const defBlock = this.targetFunc.content.getEventMap('funcDef')[0];
-
-            if (defBlock) {
-                let outputBlock = defBlock.params[0];
-                let functionNmaeTemplate = '';
-                let booleanIndex = 0;
-                let stringIndex = 0;
-
-                while (outputBlock) {
-                    const value = outputBlock.params[0];
-                    const valueType = value.type;
-                    switch (outputBlock.type) {
-                        case 'function_field_label':
-                            functionNmaeTemplate = `${functionNmaeTemplate} ${value}`;
-                            break;
-                        case 'function_field_boolean':
-                            booleanIndex++;
-                            // eslint-disable-next-line max-len
-                            functionNmaeTemplate += ` <${Lang.Blocks.FUNCTION_logical_variable} ${booleanIndex}>`;
-                            break;
-                        case 'function_field_string':
-                            stringIndex++;
-                            // eslint-disable-next-line max-len
-                            functionNmaeTemplate += ` (${Lang.Blocks.FUNCTION_character_variable} ${stringIndex})`;
-                            break;
-                    }
-
-                    outputBlock = outputBlock.getOutputBlock();
-                }
-                this.changeFunctionName(functionNmaeTemplate);
-            }
-        }
-        if (!this.menuCode) {
-            this.setupMenuCode();
-        }
-        const workspace = Entry.getMainWS();
-        if (workspace.setMode(Entry.Workspace.MODE_OVERLAYBOARD) === false) {
-            this.endEdit('cancelEdit');
-            return false;
-        }
-        workspace.changeOverlayBoardCode(content);
-
-        this._workspaceStateEvent = workspace.changeEvent.attach(this, (message = 'cancelEdit') => {
-            this.endEdit(message);
-            if (workspace.getMode() === Entry.Workspace.MODE_VIMBOARD) {
-                workspace.blockMenu.banClass('functionInit');
-            }
-        });
-        content.board.alignThreads();
-
-        return true;
-    }
-
-    static endEdit(message) {
-        this.unbindFuncChangeEvent();
-        this.unbindWorkspaceStateChangeEvent();
-        const targetFuncId = this.targetFunc.id;
-
-        if (this.targetFunc && this.targetFunc.content) {
-            this.targetFunc.content.destroyView();
-        }
-
-        switch (message) {
-            case 'save':
-                this.save();
-                break;
-            case 'cancelEdit':
-                this.cancelEdit();
-                break;
-        }
-
-        this._backupContent = null;
-        this._backupOption = null;
-
-        delete this.targetFunc;
-        EntryFunc.isEdit = false;
-
-        const workspace = Entry.getMainWS();
-        const blockMenu = workspace.getBlockMenu();
-
-        blockMenu.deleteRendered('variable');
-
-        const blockSchema = Entry.block[`func_${targetFuncId}`];
-        if (blockSchema && blockSchema.destroyParamsBackupEvent) {
-            blockSchema.destroyParamsBackupEvent.notify();
-        }
-        this.updateMenu();
-    }
-
-    static save() {
-        this.targetFunc.generateBlock(true);
-        Entry.variableContainer.saveFunction(this.targetFunc);
-        this._restoreBoardToVimBoard();
-    }
-
-    static cancelEdit() {
-        if (!this.targetFunc) {
-            return;
-        }
-
-        if (!this.targetFunc.block) {
-            this._targetFuncBlock.destroy();
-            delete Entry.variableContainer.functions_[this.targetFunc.id];
-            delete Entry.variableContainer.selected;
-        } else {
-            if (this._backupContent) {
-                this.targetFunc.content.load(this._backupContent);
-                this.targetFunc.useLocalVariables = this._backupOption.useLocalVariables;
-                this.targetFunc.localVariables = this._backupOption.localVariables;
-                this.changeType(this.targetFunc, this._backupOption.type);
-                this._generateFunctionSchema(this.targetFunc.id);
-                this.generateWsBlock(this.targetFunc);
-            }
-        }
-        Entry.variableContainer.updateList();
-
-        this._restoreBoardToVimBoard();
-    }
-
-    static setupMenuCode() {
-        const workspace = Entry.getMainWS();
-        if (!workspace) {
-            return;
-        }
-        const blockMenu = workspace.getBlockMenu();
-        const menuCode = blockMenu.code;
-        const CATEGORY = 'func';
-        this._fieldLabel = menuCode
-            .createThread([
-                {
-                    type: 'function_field_label',
-                    copyable: false,
-                    category: CATEGORY,
-                    x: -9999,
-                },
-            ])
-            .getFirstBlock();
-
-        this._fieldString = menuCode
-            .createThread([
-                {
-                    type: 'function_field_string',
-                    category: CATEGORY,
-                    x: -9999,
-                    copyable: false,
-                    assemble: false,
-                    params: [{ type: this.requestParamBlock('string') }],
-                },
-            ])
-            .getFirstBlock();
-
-        this._fieldBoolean = menuCode
-            .createThread([
-                {
-                    type: 'function_field_boolean',
-                    copyable: false,
-                    assemble: false,
-                    category: CATEGORY,
-                    x: -9999,
-                    params: [{ type: this.requestParamBlock('boolean') }],
-                },
-            ])
-            .getFirstBlock();
-
-        this.menuCode = menuCode; // TODO Destroy 혹은 cleanProject 같은 로직이 동작했을때 삭제 필요
-        blockMenu.align();
-    }
-
-    static refreshMenuCode() {
-        if (!Entry.playground.mainWorkspace) {
-            return;
-        }
-        if (!this.menuCode) {
-            this.setupMenuCode();
-        }
-
-        this._fieldString.params[0].changeType(this.requestParamBlock('string'));
-        this._fieldBoolean.params[0].changeType(this.requestParamBlock('boolean'));
     }
 
     static requestParamBlock(type) {
@@ -527,31 +260,6 @@ class EntryFunc {
 
         Entry.block[type] = BlockSchema;
         return BlockSchema;
-    }
-
-    static updateMenu() {
-        const workspace = Entry.getMainWS();
-        if (!workspace) {
-            return;
-        }
-        const blockMenu = workspace.getBlockMenu();
-        if (this.targetFunc) {
-            !this.menuCode && this.setupMenuCode();
-            blockMenu.banClass('functionInit', true);
-            blockMenu.unbanClass('functionEdit', true);
-            if (this.targetFunc && this.targetFunc.useLocalVariables) {
-                blockMenu.unbanClass('useLocalVariables', true);
-            } else {
-                blockMenu.banClass('useLocalVariables', true);
-            }
-            Entry.variableContainer &&
-                Entry.variableContainer.updateFuncSettingView(this.targetFunc);
-        } else {
-            !workspace.isVimMode() && blockMenu.unbanClass('functionInit', true);
-            blockMenu.banClass('functionEdit', true);
-            blockMenu.banClass('useLocalVariables', true);
-        }
-        blockMenu.lastSelector === 'func' && blockMenu.align();
     }
 
     static generateBlock(func) {
@@ -628,7 +336,6 @@ class EntryFunc {
                     });
                     schemaTemplate += ` %${booleanIndex + stringIndex}`;
 
-                    // eslint-disable-next-line max-len
                     functionNmaeTemplate += ` <${Lang.Blocks.FUNCTION_logical_variable} ${booleanIndex}>`;
 
                     blockIds.push(outputBlock.id);
@@ -642,7 +349,6 @@ class EntryFunc {
                     stringIndex++;
                     schemaTemplate += ` %${booleanIndex + stringIndex}`;
 
-                    // eslint-disable-next-line max-len
                     functionNmaeTemplate += ` (${Lang.Blocks.FUNCTION_character_variable} ${stringIndex})`;
 
                     schemaParams.push({
@@ -744,40 +450,6 @@ class EntryFunc {
         this.bindFuncChangeEvent(targetFunc);
     }
 
-    static bindFuncChangeEvent(targetFunc) {
-        const selectedTargetFunc = targetFunc ? targetFunc : this.targetFunc;
-        if (!this._funcChangeEvent && selectedTargetFunc.content.getEventMap('funcDef')[0].view) {
-            this._funcChangeEvent = selectedTargetFunc.content
-                .getEventMap('funcDef')[0]
-                .view._contents[1].changeEvent.attach(this, this.generateWsBlock);
-        }
-    }
-
-    static unbindFuncChangeEvent() {
-        if (!this._funcChangeEvent) {
-            return;
-        }
-        this._funcChangeEvent.destroy();
-        delete this._funcChangeEvent;
-    }
-
-    static unbindWorkspaceStateChangeEvent() {
-        const event = this._workspaceStateEvent;
-        if (!event) {
-            return;
-        }
-
-        event.destroy();
-        delete this._workspaceStateEvent;
-    }
-
-    static reset() {
-        if (this.isEdit) {
-            this.endEdit();
-        }
-        this.menuCode = undefined;
-    }
-
     static changeType(func, type = 'normal') {
         func.destroy();
         func.type = type;
@@ -848,22 +520,6 @@ class EntryFunc {
         Entry.block[prefixedFunctionId] = BlockSchema;
     }
 
-    /**
-     * 이전 워크스페이스 보드 형태가 VIMBOARD 였던 경우면 VIMBOARD 로 돌린다.
-     * @private
-     */
-    static _restoreBoardToVimBoard() {
-        const ws = Entry.getMainWS();
-        if (ws && ws.overlayModefrom === Entry.Workspace.MODE_VIMBOARD) {
-            ws.setMode({
-                boardType: Entry.Workspace.MODE_VIMBOARD,
-                textType: Entry.Vim.TEXT_TYPE_PY,
-                runType: Entry.Vim.WORKSPACE_MODE,
-            });
-            Entry.variableContainer.functionAddButton_.addClass('disable');
-        }
-    }
-
     takeSnapshot() {
         this.snapshot_ = {
             localVariables: _cloneDeep(this.localVariables),
@@ -880,4 +536,17 @@ class EntryFunc {
     }
 }
 
+// 함수 편집 화면과 블록 메뉴를 다루는 정적 메서드는 function/ 에 나눠 두었다.
+// 클래스 정적 메서드처럼 열거되지 않게 붙인다.
+[editView, menuView].forEach((methods) => {
+    Object.entries(Object.getOwnPropertyDescriptors(methods)).forEach(([name, descriptor]) => {
+        Object.defineProperty(EntryFunc, name, {
+            ...descriptor,
+            enumerable: false,
+        });
+    });
+});
+
 Entry.Func = EntryFunc;
+
+export default EntryFunc;

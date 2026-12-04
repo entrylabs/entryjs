@@ -10,11 +10,11 @@ const ARDUINO_BOARD_IDS: string[] = ['010101', '040201', '080101'];
 
 export default class HardwareLite {
     private status: HWLiteStatus;
-    private webConnector: WebApiConnector;
-    private serial: WebSerialConnector;
-    private bluetooth: WebBluetoothConnector;
-    private flasher: WebUsbFlasher;
-    hwModule: EntryHWLiteBaseModule;
+    private webConnector?: WebApiConnector;
+    private serial?: WebSerialConnector;
+    private bluetooth?: WebBluetoothConnector;
+    private flasher?: WebUsbFlasher;
+    hwModule: EntryHWLiteBaseModule | null;
     static setExternalModule: any;
     static refreshHardwareLiteBlockMenu: any;
     static banClassAllHardwareLite: any;
@@ -22,7 +22,7 @@ export default class HardwareLite {
     private playground: any;
     private hwMonitor?: HardwareMonitor;
     static getStatus: any;
-    private customPromptPayload: String;
+    private customPromptPayload: String | null;
 
     constructor(playground: any) {
         this.playground = playground;
@@ -93,9 +93,9 @@ export default class HardwareLite {
 
     private _setHardwareMonitorTemplate() {
         if (!this.hwMonitor) {
-            this.hwMonitor = new HardwareMonitor(this.hwModule);
+            this.hwMonitor = new HardwareMonitor(this.hwModule!);
         } else {
-            this.hwMonitor.setHwModule(this.hwModule);
+            this.hwMonitor.setHwModule(this.hwModule!);
             this.hwMonitor.initView();
         }
         Entry.propertyPanel.addMode('hw', this.hwMonitor);
@@ -104,7 +104,7 @@ export default class HardwareLite {
 
     _updatePortData() {
         if (this.hwMonitor && Entry.propertyPanel && Entry.propertyPanel.selected === 'hw') {
-            this.hwMonitor.update(this.hwModule.getMonitorPort(), null);
+            this.hwMonitor.update(this.hwModule!.getMonitorPort(), null);
         }
     }
 
@@ -185,10 +185,10 @@ export default class HardwareLite {
             return;
         }
         try {
-            await this.webConnector.connect();
+            await this.webConnector!.connect();
             this.setStatus('connected');
             this.refreshHardwareLiteBlockMenu();
-            await this.webConnector.initialDevice();
+            await this.webConnector!.initialDevice();
             Entry.toast.success(
                 Lang.Msgs.hw_connection_success,
                 Lang.Msgs.hw_connection_success_desc2
@@ -233,28 +233,29 @@ export default class HardwareLite {
         Entry.do('objectRemoveHardwareLiteBlocks', this.hwModule);
     }
 
+    // setWebConnector, setFlasher 는 연결할 하드웨어 모듈을 정한 뒤에 부른다.
     setWebConnector() {
-        const webapiType = this.hwModule.webapiType;
+        const webapiType = this.hwModule!.webapiType;
 
         switch (webapiType) {
             case 'ble': {
-                if (!this.hwModule.bluetoothInfo) {
+                if (!this.hwModule!.bluetoothInfo) {
                     console.error('Invalid bluetooth hwModule');
                     this.getConnectFailedMenu();
                     return;
                 }
-                this.bluetooth = new WebBluetoothConnector(this.hwModule, this);
+                this.bluetooth = new WebBluetoothConnector(this.hwModule!, this);
                 this.webConnector = this.bluetooth;
                 break;
             }
             case 'serial':
             case undefined: {
-                if (!this.hwModule.portData) {
+                if (!this.hwModule!.portData) {
                     console.error('Invalid serial hwModule');
                     this.getConnectFailedMenu();
                     return;
                 }
-                this.serial = new WebSerialConnector(this.hwModule, this);
+                this.serial = new WebSerialConnector(this.hwModule!, this);
                 this.webConnector = this.serial;
             }
         }
@@ -267,7 +268,7 @@ export default class HardwareLite {
     }
 
     setFlasher() {
-        if (this.hwModule.supportFirmwareFlash) {
+        if (this.hwModule!.supportFirmwareFlash) {
             this.flasher = new WebUsbFlasher();
         }
     }
@@ -286,7 +287,7 @@ export default class HardwareLite {
         return this.customPromptPayload;
     }
 
-    setCustomPromptPayload(payload: String) {
+    setCustomPromptPayload(payload: String | null) {
         this.customPromptPayload = payload;
     }
 
@@ -307,7 +308,6 @@ export default class HardwareLite {
             this.hwModule.customPrompt.defaultValue || ''
         );
         this.setCustomPromptPayload(payload);
-        console.log('Entry.hwLite.customPromptPayload : ', this.customPromptPayload);
     }
 }
 

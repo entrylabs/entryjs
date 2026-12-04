@@ -3,7 +3,7 @@
  */
 'use strict';
 
-Entry.Queue = function() {
+Entry.Queue = function () {
     this.head = null;
     this.tail = null;
 };
@@ -13,9 +13,9 @@ function Node(data) {
     this.next = null;
 }
 
-(function(p) {
-    p.enqueue = function(data) {
-        var newNode = new Node(data);
+(function (p) {
+    p.enqueue = function (data) {
+        const newNode = new Node(data);
 
         if (this.head === null) {
             this.head = newNode;
@@ -26,8 +26,8 @@ function Node(data) {
         }
     };
 
-    p.dequeue = function() {
-        var newNode;
+    p.dequeue = function () {
+        let newNode;
         if (this.head !== null) {
             newNode = this.head.data;
             this.head = this.head.next;
@@ -35,13 +35,15 @@ function Node(data) {
         return newNode;
     };
 
-    p.clear = function() {
-        while (this.dequeue()) {}
+    p.clear = function () {
+        while (this.dequeue()) {
+            // 빌 때까지 꺼내기만 한다.
+        }
     };
 
-    p.toString = function() {
-        var curr = this.head;
-        var items = [];
+    p.toString = function () {
+        let curr = this.head;
+        const items = [];
         while (curr) {
             items.push(curr.data);
             curr = curr.next;

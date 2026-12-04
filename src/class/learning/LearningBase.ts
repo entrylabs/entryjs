@@ -10,7 +10,7 @@ class LearningBase {
     type = 'base';
     attrLength = 0;
     name: string = '';
-    view?: LearningView = null;
+    view?: LearningView | null = null;
     trained: boolean = false;
     chartEnable: boolean = false;
     fields: Array<String> = [];
@@ -39,7 +39,7 @@ class LearningBase {
         this.result = result;
         this.table = table;
         this.trainCallback = (value: any) => {
-            this.view.setValue(value);
+            this.view!.setValue(value);
         };
         this.trained = true;
         this.attrLength = table?.select?.[0]?.length || 0;
@@ -63,7 +63,7 @@ class LearningBase {
     }
 
     destroy() {
-        this.view.destroy();
+        this.view!.destroy();
         if (this.chart) {
             this.chart.destroy();
             this.chart = null;
@@ -71,7 +71,7 @@ class LearningBase {
     }
 
     setVisible(visible: boolean) {
-        this.view.setVisible(visible);
+        this.view!.setVisible(visible);
     }
 
     unbanBlocks(blockMenu: any) {

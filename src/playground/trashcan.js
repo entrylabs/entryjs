@@ -1,4 +1,6 @@
 'use strict';
+import Comment from './comment';
+
 Entry.FieldTrashcan = class FieldTrashcan {
     constructor(board) {
         if (board) {
@@ -34,7 +36,7 @@ Entry.FieldTrashcan = class FieldTrashcan {
     }
 
     _addControl() {
-        $(this.svgGroup).bind('mousedown', function(e) {
+        $(this.svgGroup).bind('mousedown', (e) => {
             if (Entry.Utils.isRightButton(e)) {
                 e.stopPropagation();
                 $('#entryWorkspaceBoard').css('background', 'white');
@@ -52,7 +54,7 @@ Entry.FieldTrashcan = class FieldTrashcan {
         }
 
         if (block) {
-            if (block instanceof Entry.Comment) {
+            if (block instanceof Comment) {
                 this.dragBlockObserver = block.observe(this, 'checkBlock', ['moveX', 'moveY']);
             } else {
                 this.dragBlockObserver = block.observe(this, 'checkBlock', ['x', 'y']);
@@ -70,7 +72,7 @@ Entry.FieldTrashcan = class FieldTrashcan {
                         Entry.Utils.playSound('entryDelete');
                         script?.changeEvent?.notify();
                     }
-                } else if (this.dragBlock instanceof Entry.Comment) {
+                } else if (this.dragBlock instanceof Comment) {
                     Entry.do('removeComment', this.dragBlock).isPass(true, true);
                 }
             }

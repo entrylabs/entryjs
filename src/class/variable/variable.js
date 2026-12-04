@@ -83,7 +83,12 @@ class Variable {
             this.VALUE_FONT = `9pt ${fontFamily}`;
         }
 
-        Entry.addEventListener('workspaceChangeMode', this.updateView.bind(this));
+        // 복제본 변수는 화면(view_)이 없어 updateView 가 아무 일도 하지 않고, 복제본을 지울 때 remove 도
+        // 부르지 않는다. 구독하면 복제본이 사라진 뒤에도 리스너가 남으므로 원본 변수만 구독한다.
+        if (!variable.isClone) {
+            this._updateViewListener = this.updateView.bind(this);
+            Entry.addEventListener('workspaceChangeMode', this._updateViewListener);
+        }
     }
 
     /**
@@ -153,7 +158,7 @@ class Variable {
             if (Entry.type === 'workspace') {
                 this.view_.cursor = 'move';
             }
-            this.view_.on(GEDragHelper.types.DOWN, function(evt) {
+            this.view_.on(GEDragHelper.types.DOWN, function (evt) {
                 if (Entry.type !== 'workspace') {
                     return;
                 }
@@ -163,7 +168,7 @@ class Variable {
                 };
             });
 
-            this.view_.on(GEDragHelper.types.MOVE, function(evt) {
+            this.view_.on(GEDragHelper.types.MOVE, function (evt) {
                 if (Entry.type !== 'workspace') {
                     return;
                 }
@@ -210,9 +215,7 @@ class Variable {
                 if (this.value_[0] !== 0 && Entry.isInteger(this.value_)) {
                     this.valueView_.text = `${this.getValue()}`;
                 } else {
-                    this.valueView_.text = Number(this.getValue())
-                        .toFixed(2)
-                        .replace('.00', '');
+                    this.valueView_.text = Number(this.getValue()).toFixed(2).replace('.00', '');
                 }
             } else {
                 this.valueView_.text = this.getValue();
@@ -544,6 +547,9 @@ class Variable {
         //this.parent.dialog = null;
         VariableBP.remove(this.id_);
         Entry.stage.removeVariable(this);
+        if (this._updateViewListener) {
+            Entry.removeEventListener('workspaceChangeMode', this._updateViewListener);
+        }
     }
 
     /**

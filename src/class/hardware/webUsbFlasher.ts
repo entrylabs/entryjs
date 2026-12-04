@@ -42,7 +42,7 @@ export default class WebUsbFlasher {
 
             this.flashState = 'start';
 
-            let chunkSize = 62;
+            const chunkSize = 62;
             let offset = 0;
             let sentPages = 0;
 
@@ -139,7 +139,7 @@ export default class WebUsbFlasher {
         this.claimInterface = iface.interfaceNumber;
     }
 
-    async transfer(data: Uint8Array) {
+    async transfer(data: Uint8Array<ArrayBuffer>) {
         if (this.isTransfer) {
             await this.device.transferOut(this.endpointNumber, new Uint8Array(data));
             return await this.device.transferIn(this.endpointNumber, 64);
@@ -177,7 +177,7 @@ export default class WebUsbFlasher {
         return new Uint8Array(response.data.buffer);
     }
 
-    async writeBuffer(buffer: Uint8Array): Promise<Uint8Array> {
+    async writeBuffer(buffer: Uint8Array<ArrayBuffer>): Promise<Uint8Array> {
         const response = await this.transfer(buffer);
         if (!response.data?.buffer) {
             throw Error('writeData failed');

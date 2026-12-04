@@ -1,7 +1,7 @@
-import { Rectangle, IRectangle } from "./geom/Rectangle";
-import { MaxRectsBin } from "./maxrects_bin";
-import { OversizedElementBin } from "./oversized_element_bin";
-import { Bin, IBin } from "./abstract_bin";
+import { Rectangle, IRectangle } from './geom/Rectangle';
+import { MaxRectsBin } from './maxrects_bin';
+import { OversizedElementBin } from './oversized_element_bin';
+import { Bin, IBin } from './abstract_bin';
 import { ImageRect } from './geom/ImageRect';
 
 export const EDGE_MAX_VALUE: number = 4096;
@@ -32,7 +32,7 @@ export class MaxRectsPacker {
      * @param {IOption} [options={}] (Optional) packing options
      * @memberof MaxRectsPacker
      */
-    constructor (
+    constructor(
         public width: number = EDGE_MAX_VALUE,
         public height: number = EDGE_MAX_VALUE,
         public border: number = 0,
@@ -42,16 +42,23 @@ export class MaxRectsPacker {
         this.bins = [];
     }
 
-    public add(rect:ImageRect) {
-        var width = rect.width;
-        var height = rect.height;
-        var binIndex:number = this.bins.length;
+    public add(rect: ImageRect) {
+        const width = rect.width;
+        const height = rect.height;
+        const binIndex: number = this.bins.length;
         if (width > this.width || height > this.height) {
             this.bins.push(new OversizedElementBin(binIndex, rect));
         } else {
-            let added = this.bins.find(bin => bin.add(rect));
+            const added = this.bins.find((bin) => bin.add(rect));
             if (!added) {
-                let bin = new MaxRectsBin(binIndex, this.width, this.height, this.border, this.padding, this.options);
+                const bin = new MaxRectsBin(
+                    binIndex,
+                    this.width,
+                    this.height,
+                    this.border,
+                    this.padding,
+                    this.options
+                );
                 bin.add(rect);
                 this.bins.push(bin);
             }
@@ -64,12 +71,14 @@ export class MaxRectsPacker {
      * @param {IRectangle[]} rects Array of bin/rectangles
      * @memberof MaxRectsPacker
      */
-    public addArray (rects: ImageRect[]) {
-        this.sort(rects).forEach((r:ImageRect) => this.add(r));
+    public addArray(rects: ImageRect[]) {
+        this.sort(rects).forEach((r: ImageRect) => this.add(r));
     }
 
-    private sort (rects: IRectangle[]) {
-        return rects.slice().sort((a, b) => Math.max(b.width, b.height) - Math.max(a.width, a.height));
+    private sort(rects: IRectangle[]) {
+        return rects
+            .slice()
+            .sort((a, b) => Math.max(b.width, b.height) - Math.max(a.width, a.height));
     }
 
     public empty() {

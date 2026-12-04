@@ -90,7 +90,10 @@ Entry.skeleton.basic_double_loop = {
             Math.max(Math.floor(blockView.contentHeight / 1000000) + 2, 30) +
             1;
 
-        return [{ x: 14, y: height1 - 3 }, { x: 14, y: height2 - 6 }];
+        return [
+            { x: 14, y: height1 - 3 },
+            { x: 14, y: height2 - 6 },
+        ];
     },
     contentPos(blockView) {
         // apply scale required.

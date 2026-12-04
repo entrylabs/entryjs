@@ -1,10 +1,8 @@
-'use strict';
-
 /*
  * Entry Collection object constructor.
  */
 
-Entry.Collection = class Collection {
+class Collection {
     constructor(data) {
         this.length = 0;
 
@@ -46,8 +44,7 @@ Entry.Collection = class Collection {
         Array.prototype.push.call(this, elem);
     }
 
-    unshift() {
-        const args = Array.prototype.slice.call(arguments, 0);
+    unshift(...args) {
         const hashMap = this._hashMap;
         for (let i = args.length - 1; i >= 0; i--) {
             const datum = args[i];
@@ -127,7 +124,7 @@ Entry.Collection = class Collection {
         return data;
     }
 
-    remove = function(datum) {
+    remove = function (datum) {
         const index = this.indexOf(datum);
         if (index > -1) {
             delete this._hashMap[datum.id];
@@ -135,8 +132,7 @@ Entry.Collection = class Collection {
         }
     };
 
-    splice(index, amount) {
-        const args = Array.prototype.slice.call(arguments, 2);
+    splice(index, amount, ...args) {
         const hashMap = this._hashMap;
         amount = amount === undefined ? this.length - index : amount;
 
@@ -200,4 +196,8 @@ Entry.Collection = class Collection {
 
     /* end function */
     destroy() {}
-};
+}
+
+Entry.Collection = Collection;
+
+export default Collection;

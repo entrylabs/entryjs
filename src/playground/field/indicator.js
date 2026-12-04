@@ -1,4 +1,6 @@
-Entry.FieldIndicator = class FieldIndicator extends Entry.Field {
+import Field from './field';
+
+Entry.FieldIndicator = class FieldIndicator extends Field {
     constructor(content, blockView, index) {
         super(content, blockView, index);
         this._block = blockView.block;

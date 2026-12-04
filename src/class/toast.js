@@ -39,7 +39,7 @@ Entry.Toast = class Toast {
         this.body_.appendChild(toast);
         const f = () => {
             toast.style.opacity = 1;
-            var timer = setInterval(() => {
+            const timer = setInterval(() => {
                 if (toast.style.opacity < 0.05) {
                     clearInterval(timer);
                     toast.style.display = 'none';
@@ -72,7 +72,7 @@ Entry.Toast = class Toast {
         this.body_.appendChild(toast);
         const f = () => {
             toast.style.opacity = 1;
-            var timer = setInterval(() => {
+            const timer = setInterval(() => {
                 if (toast.style.opacity < 0.05) {
                     clearInterval(timer);
                     toast.style.display = 'none';

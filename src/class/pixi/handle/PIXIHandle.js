@@ -163,7 +163,7 @@ export class PIXIHandle {
         const edge = new PIXIHandleEdge(BASE_ASSET);
         edge.interactive = true;
         edge.cursor = 'move';
-        edge.on(PIXIDragHelper.DOWN, function(e) {
+        edge.on(PIXIDragHelper.DOWN, function (e) {
             PIXIDragHelper.handleDrag(edge);
             const offset = handle.getEventCoordinate(e);
             offset.x -= handle.x;
@@ -171,7 +171,7 @@ export class PIXIHandle {
             this.offset = offset;
             handle.dispatchEditStartEvent();
         });
-        edge.on(PIXIDragHelper.MOVE, function(e) {
+        edge.on(PIXIDragHelper.MOVE, function (e) {
             if (handle.getDraggable()) {
                 const pos = handle.getEventCoordinate(e);
                 pos.x -= this.offset.x;
@@ -260,7 +260,7 @@ export class PIXIHandle {
             knob.pivot.set(4, 4);
             knob.interactive = true;
             knob.knobIndex = i;
-            knob.on(PIXIDragHelper.DOWN, function(e) {
+            knob.on(PIXIDragHelper.DOWN, function (e) {
                 const targetKnob = e.currentTarget;
                 PIXIDragHelper.handleDrag(targetKnob);
                 const otherKnobIndex =
@@ -270,7 +270,7 @@ export class PIXIHandle {
                 this.otherKnobPos = otherKnobPos;
                 handle.dispatchEditStartEvent();
             });
-            knob.on(PIXIDragHelper.MOVE, function(e) {
+            knob.on(PIXIDragHelper.MOVE, function (e) {
                 const pos = handle.getEventCoordinate(e);
                 if (handle.checkCenterPointState(handle.regX, handle.regY)) {
                     handle.setRegX(0);
@@ -290,7 +290,7 @@ export class PIXIHandle {
         background.interactive = true;
         background.anchor.set(0.5, 0.5);
 
-        background.on(PIXIDragHelper.DOWN, function(e) {
+        background.on(PIXIDragHelper.DOWN, function (e) {
             PIXIDragHelper.handleDrag(background);
             const offset = handle.getEventCoordinate(e);
             offset.x -= handle.x;
@@ -298,7 +298,7 @@ export class PIXIHandle {
             this.offset = offset;
             handle.dispatchEditStartEvent();
         });
-        background.on(PIXIDragHelper.MOVE, function(e) {
+        background.on(PIXIDragHelper.MOVE, function (e) {
             if (handle.getDraggable()) {
                 const pos = handle.getEventCoordinate(e);
                 pos.x -= this.offset.x;
@@ -394,6 +394,7 @@ export class PIXIHandle {
     }
 
     adjust(knobIndex, otherKnobPos, pos) {
+        let ratio;
         const newPoint = this.calcPos({ x: this.x, y: this.y }, otherKnobPos, pos);
         const newCenter = {
             x: (otherKnobPos.x + newPoint.x) / 2,
@@ -403,11 +404,11 @@ export class PIXIHandle {
             Math.pow(newPoint.x - otherKnobPos.x, 2) + Math.pow(newPoint.y - otherKnobPos.y, 2)
         );
         if (knobIndex % 4 == 0) {
-            var ratio = newLength / this.height;
+            ratio = newLength / this.height;
             this.height = newLength;
             this.setRegY(this.regY * ratio);
         } else if (knobIndex % 4 == 2) {
-            var ratio = newLength / this.width;
+            ratio = newLength / this.width;
             this.width = newLength;
             this.setRegX(this.regX * ratio);
         } else {
@@ -417,7 +418,7 @@ export class PIXIHandle {
                     Math.pow(this.x - otherKnobPos.x, 2) + Math.pow(this.y - otherKnobPos.y, 2)
                 );
             const newWidth = (this.width * newLength) / oldLength;
-            var ratio = newWidth / this.width;
+            ratio = newWidth / this.width;
             this.setWidth(newWidth);
             this.setRegX(this.regX * ratio);
             const newHeight = (this.height * newLength) / oldLength;
@@ -433,13 +434,14 @@ export class PIXIHandle {
     }
 
     updateKnobCursor() {
+        let i;
         const rotation = this.rotation;
         const cursorList = ['ns-resize', 'nwse-resize', 'ew-resize', 'nesw-resize'];
         const iter = Math.round(rotation / 45);
-        for (var i = 0; i < iter; i++) {
+        for (i = 0; i < iter; i++) {
             cursorList.unshift(cursorList.pop());
         }
-        for (var i = 0; i < 8; i++) {
+        for (i = 0; i < 8; i++) {
             this.knobs[i].cursor = cursorList[i % 4];
         }
     }
