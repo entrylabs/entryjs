@@ -6,11 +6,11 @@
 /*
  *
  */
-Entry.CodeView = function(code, board) {
+Entry.CodeView = function (code, board) {
     Entry.Model(this, false);
 
     this.code = code;
-    this.set({ board: board });
+    this.set({ board });
 
     this.svgThreadGroup = board.svgGroup.elem('g');
     this.svgThreadGroup.attr({
@@ -33,34 +33,35 @@ Entry.CodeView = function(code, board) {
 
     board.bindCodeView(this);
 
-    this.code._data.getAll().forEach(function(thread) {
+    this.code._data.getAll().forEach((thread) => {
         thread.createView(board);
     });
     code.observe(this, '_setBoard', ['board']);
 };
 
-(function(p) {
+(function (p) {
     p.schema = {
         board: null,
         scrollX: 0,
         scrollY: 0,
     };
 
-    p._setBoard = function() {
+    p._setBoard = function () {
         this.set({ board: this.code.board });
     };
 
-    p.reDraw = function() {
-        this.code.map(
-            function(thread) {
-                if (thread.view) thread.view.reDraw();
-                else thread.createView(this.board);
-            }.bind(this)
-        );
+    p.reDraw = function () {
+        this.code.map((thread) => {
+            if (thread.view) {
+                thread.view.reDraw();
+            } else {
+                thread.createView(this.board);
+            }
+        });
     };
 
-    p.destroy = function() {
-        this.code.map(function(thread) {
+    p.destroy = function () {
+        this.code.map((thread) => {
             thread.destroyView();
         });
     };

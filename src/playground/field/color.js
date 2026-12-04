@@ -4,11 +4,12 @@
 
 import { ColorPicker } from '@entrylabs/tool';
 import Extension from '../../extensions/extension';
+import Field from './field';
 
 /*
  *
  */
-Entry.FieldColor = class FieldColor extends Entry.Field {
+Entry.FieldColor = class FieldColor extends Field {
     constructor(content, blockView, index) {
         super(content, blockView, index);
         this._block = blockView.block;
@@ -43,7 +44,10 @@ Entry.FieldColor = class FieldColor extends Entry.Field {
             class: 'entry-field-color',
         });
 
-        let x, y, WIDTH, HEIGHT;
+        let x;
+        let y;
+        let WIDTH;
+        let HEIGHT;
 
         if (renderMode === Entry.BlockView.RENDER_MODE_TEXT) {
             const rect = this.svgGroup.elem('rect', {

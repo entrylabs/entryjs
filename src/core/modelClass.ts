@@ -47,7 +47,7 @@ export default abstract class ModelClass<T extends { [key: string]: any }> {
                     oldValue[key] = this.data[key];
                     // @ts-ignore
                     if (data[key] instanceof Array) {
-                        this.data[key] = data[key].concat();
+                        this.data[key] = (data[key] as unknown as unknown[]).concat() as any;
                     } else {
                         this.data[key] = data[key];
                     }

@@ -1,6 +1,7 @@
-'use strict';
+import Field from './field';
+import Board from '../board';
 
-Entry.FieldBlock = class FieldBlock extends Entry.Field {
+Entry.FieldBlock = class FieldBlock extends Field {
     constructor(content, blockView, index, mode, contentIndex) {
         super(content, blockView, index, mode, contentIndex);
         Entry.Model(this, false);
@@ -46,10 +47,7 @@ Entry.FieldBlock = class FieldBlock extends Entry.Field {
     getBlockList(excludePrimitive, type) {
         const { value } = this;
         try {
-            return _.chain(value.getBlockList(excludePrimitive, type))
-                .flatten()
-                .compact()
-                .value();
+            return _.chain(value.getBlockList(excludePrimitive, type)).flatten().compact().value();
         } catch (e) {
             console.log(e);
             return [];
@@ -90,7 +88,7 @@ Entry.FieldBlock = class FieldBlock extends Entry.Field {
         const valueBlockView = this._valueBlock.view;
         valueBlockView.renderByMode(this.renderMode, isReDraw);
 
-        if (this.getBoard().constructor !== Entry.Board) {
+        if (this.getBoard().constructor !== Board) {
             valueBlockView.removeControl();
         }
 
@@ -266,7 +264,7 @@ Entry.FieldBlock = class FieldBlock extends Entry.Field {
     requestAbsoluteCoordinate(blockView) {
         const board = this.getBoard();
         const { scale = 1 } = board || {};
-        var blockView = this._blockView;
+        blockView = this._blockView;
         const contentPos = blockView.contentPos;
         const pos = blockView.getAbsoluteCoordinate();
         pos.x += (this.box.x + contentPos.x) * scale;
@@ -275,7 +273,10 @@ Entry.FieldBlock = class FieldBlock extends Entry.Field {
     }
 
     requestPartHeight(blockView, forAll) {
-        return blockView ? (blockView.magnet.next ? blockView.magnet.next.y : blockView.height) : 0;
+        if (!blockView) {
+            return 0;
+        }
+        return blockView.magnet.next ? blockView.magnet.next.y : blockView.height;
     }
 
     getCount() {

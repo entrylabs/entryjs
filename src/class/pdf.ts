@@ -34,7 +34,7 @@ class EntryPDF {
     resize() {
         const container = document.getElementById('entryContainerWorkspaceId');
         const viewFrame = document.getElementById('pdfViewIframe') as HTMLIFrameElement;
-        const width = container.offsetWidth;
+        const width = container!.offsetWidth;
         viewFrame.width = `${width}px`;
         viewFrame.height = `${(width * 9) / 16}px`;
     }

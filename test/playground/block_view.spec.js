@@ -16,9 +16,9 @@
 
 global.Entry = {};
 global._ = require('lodash');
-// util/static 은 .ts 파일을 import 하고 babel 에 TypeScript preset 이 없어 로드할 수 없다.
-// BlockView 는 인스턴스 생성 시에만 STATIC 을 참조하므로 값만 채워준다.
-Entry.STATIC = { BLOCK_RENDER_MODEL: 1 };
+// 호스트 페이지는 jQuery 를 전역으로 준다. _startContentRender 가 옛 내용 요소의 jQuery 이벤트를 지울 때 쓴다.
+global.$ = require('jquery');
+require('../../src/util/static');
 
 require('../../src/core/model');
 require('../../src/core/observer');
@@ -115,4 +115,48 @@ test('버려진 필드는 슬롯 블록이 움직여도 깨어나지 않는다',
     slotBlockView.set({ x: 30, y: 30 });
 
     expect(wokenWith).toEqual([]);
+});
+
+test('리렌더로 버려지는 내용 요소와 그 하위에 jQuery 로 붙인 이벤트를 지운다', () => {
+    // 필드는 jQuery 로 이벤트를 붙인다(Field._bindRenderOptions). 요소만 떼고 이벤트를 남기면
+    // jQuery 데이터 저장소가 핸들러를 붙잡아, 버려진 필드와 그 블록, 스레드가 메모리에 남는다.
+    const contentSvgGroup = document.createElement('div');
+    const fieldGroup = document.createElement('span');
+    contentSvgGroup.appendChild(fieldGroup);
+    $(contentSvgGroup).on('mouseup', () => {});
+    $(fieldGroup).on('mouseup.fieldBindEvent touchend.fieldBindEvent', () => {});
+    expect($._data(fieldGroup, 'events')).toBeDefined();
+
+    const blockView = createBlockViewContext([]);
+    blockView.contentSvgGroup = contentSvgGroup;
+    contentSvgGroup.remove = () => {};
+    reRender(blockView);
+
+    expect($._data(contentSvgGroup, 'events')).toBeUndefined();
+    expect($._data(fieldGroup, 'events')).toBeUndefined();
+});
+
+test('슬롯 안 값 블록(class="block")과 그 하위의 jQuery 이벤트는 남긴다', () => {
+    // 슬롯 안 값 블록은 다시 그린 뒤에도 같은 뷰를 쓴다. 그 블록의 mousedown 을 지우면
+    // 안쪽 블록을 잡았을 때 바깥 블록째 끌려 나온다.
+    const contentSvgGroup = document.createElement('div');
+    const fieldGroup = document.createElement('span');
+    const childBlock = document.createElement('span');
+    childBlock.classList.add('block');
+    const childPath = document.createElement('span');
+    childBlock.appendChild(childPath);
+    fieldGroup.appendChild(childBlock);
+    contentSvgGroup.appendChild(fieldGroup);
+    $(fieldGroup).on('mouseup.fieldBindEvent', () => {});
+    $(childBlock).on('mousedown.blockViewMousedown', () => {});
+    $(childPath).on('dblclick', () => {});
+
+    const blockView = createBlockViewContext([]);
+    blockView.contentSvgGroup = contentSvgGroup;
+    contentSvgGroup.remove = () => {};
+    reRender(blockView);
+
+    expect($._data(fieldGroup, 'events')).toBeUndefined();
+    expect($._data(childBlock, 'events').mousedown).toHaveLength(1);
+    expect($._data(childPath, 'events').dblclick).toHaveLength(1);
 });

@@ -1,16 +1,21 @@
-'use strict';
+import Model from '../core/model';
+import STATIC from '../util/static';
 
-Entry.BlockRenderModel = class BlockRenderModel {
+class BlockRenderModel {
     constructor() {
         this.schema = {
             id: 0,
-            type: Entry.STATIC.BLOCK_RENDER_MODEL,
+            type: STATIC.BLOCK_RENDER_MODEL,
             x: 0,
             y: 0,
             width: 0,
             height: 0,
             magneting: false,
         };
-        Entry.Model(this);
+        Model(this);
     }
-};
+}
+
+Entry.BlockRenderModel = BlockRenderModel;
+
+export default BlockRenderModel;

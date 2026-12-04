@@ -23,7 +23,7 @@ Entry.AI_UTILIZE_BLOCK.audio = {
     },
 };
 
-Entry.AI_UTILIZE_BLOCK.audio.getBlocks = function() {
+Entry.AI_UTILIZE_BLOCK.audio.getBlocks = function () {
     return {
         audio_title: {
             skeleton: 'basic_text',
@@ -145,14 +145,14 @@ Entry.AI_UTILIZE_BLOCK.audio.getBlocks = function() {
             ],
             events: {
                 viewAdd: [
-                    function() {
+                    function () {
                         if (Entry.container.sttValue) {
                             Entry.container.sttValue.setVisible(true);
                         }
                     },
                 ],
                 viewDestroy: [
-                    function(block, notIncludeSelf) {
+                    function (block, notIncludeSelf) {
                         if (Entry.container.sttValue) {
                             Entry.container.sttValue.checkVisible(block, notIncludeSelf);
                         }
@@ -238,14 +238,14 @@ Entry.AI_UTILIZE_BLOCK.audio.getBlocks = function() {
             ],
             events: {
                 viewAdd: [
-                    function() {
+                    function () {
                         if (Entry.container.sttValue) {
                             Entry.container.sttValue.setVisible(true);
                         }
                     },
                 ],
                 viewDestroy: [
-                    function(block, notIncludeSelf) {
+                    function (block, notIncludeSelf) {
                         if (Entry.container.sttValue) {
                             Entry.container.sttValue.checkVisible(block, notIncludeSelf);
                         }
@@ -327,14 +327,14 @@ Entry.AI_UTILIZE_BLOCK.audio.getBlocks = function() {
             ],
             events: {
                 viewAdd: [
-                    function() {
+                    function () {
                         if (Entry.container.sttValue) {
                             Entry.container.sttValue.setVisible(true);
                         }
                     },
                 ],
                 viewDestroy: [
-                    function(block, notIncludeSelf) {
+                    function (block, notIncludeSelf) {
                         if (Entry.container.sttValue) {
                             Entry.container.sttValue.checkVisible(block, notIncludeSelf);
                         }
@@ -377,14 +377,14 @@ Entry.AI_UTILIZE_BLOCK.audio.getBlocks = function() {
             params: [],
             events: {
                 viewAdd: [
-                    function() {
+                    function () {
                         if (Entry.container.sttValue) {
                             Entry.container.sttValue.setVisible(true);
                         }
                     },
                 ],
                 viewDestroy: [
-                    function(block, notIncludeSelf) {
+                    function (block, notIncludeSelf) {
                         if (Entry.container.sttValue) {
                             Entry.container.sttValue.checkVisible(block, notIncludeSelf);
                         }

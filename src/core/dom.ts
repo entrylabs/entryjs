@@ -2,7 +2,7 @@ import { EntryDom, EntryDomConstructor } from '../../types/index';
 
 type HandleableClickEvent = JQuery.ClickEvent & { handled: boolean };
 
-const createEntryDom: EntryDomConstructor = function(tag, options) {
+const createEntryDom: EntryDomConstructor = function (tag, options) {
     const tagRegex = /<(\w+)>/;
     let dom: EntryDom;
 
@@ -29,11 +29,11 @@ const createEntryDom: EntryDomConstructor = function(tag, options) {
     options.href && dom.attr('href', options.href);
     options.parent && options.parent.append(dom);
 
-    dom.bindOnClick = function() {
+    dom.bindOnClick = function (...args: any[]) {
         let child: any;
         let func: Function;
 
-        const handler = function(e: HandleableClickEvent) {
+        const handler = function (e: HandleableClickEvent) {
             e.stopImmediatePropagation();
             if (e.handled) {
                 return;
@@ -42,11 +42,11 @@ const createEntryDom: EntryDomConstructor = function(tag, options) {
             func.call(this, e);
         };
 
-        if (arguments.length > 1) {
-            func = arguments[1] instanceof Function ? arguments[1] : function() {};
-            child = typeof arguments[0] === 'string' ? arguments[0] : '';
+        if (args.length > 1) {
+            func = args[1] instanceof Function ? args[1] : function () {};
+            child = typeof args[0] === 'string' ? args[0] : '';
         } else {
-            func = arguments[0] instanceof Function ? arguments[0] : function() {};
+            func = args[0] instanceof Function ? args[0] : function () {};
         }
 
         if (child) {

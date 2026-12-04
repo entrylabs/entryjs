@@ -3,8 +3,10 @@
  */
 'use strict';
 
-Entry.Console = function() {
-    if (!Entry.propertyPanel) return;
+Entry.Console = function () {
+    if (!Entry.propertyPanel) {
+        return;
+    }
     this.createView();
     Entry.propertyPanel.addMode('console', this);
     Entry.console = this;
@@ -13,8 +15,8 @@ Entry.Console = function() {
     this._inputData = null;
 };
 
-(function(p) {
-    p.createView = function() {
+(function (p) {
+    p.createView = function () {
         this.view = Entry.Dom('div', {
             id: 'entryConsole',
         });
@@ -32,26 +34,21 @@ Entry.Console = function() {
         });
         this._doc = this.codeMirror.getDoc();
 
-        this.codeMirror.on(
-            'beforeChange',
-            function(cm, change) {
-                if (!this._isEditing) change.cancel();
-                else if (change.origin === '+delete' && change.to.ch === 0) {
-                    change.cancel();
-                }
-            }.bind(this)
-        );
+        this.codeMirror.on('beforeChange', (cm, change) => {
+            if (!this._isEditing) {
+                change.cancel();
+            } else if (change.origin === '+delete' && change.to.ch === 0) {
+                change.cancel();
+            }
+        });
 
-        this.codeMirror.on(
-            'keyup',
-            function(cm, event) {
-                if (this._isEditing && event.keyCode === 13) {
-                    this.endInput();
-                }
-            }.bind(this)
-        );
+        this.codeMirror.on('keyup', (cm, event) => {
+            if (this._isEditing && event.keyCode === 13) {
+                this.endInput();
+            }
+        });
 
-        this.codeMirror.on('cursorActivity', function(cm, event) {
+        this.codeMirror.on('cursorActivity', (cm, event) => {
             cm.execCommand('goDocEnd');
         });
 
@@ -60,33 +57,37 @@ Entry.Console = function() {
         this.clear();
     };
 
-    p.getView = function() {
+    p.getView = function () {
         return this.view;
     };
 
-    p.clear = function() {
+    p.clear = function () {
         this.setEditing(true);
         this.codeMirror.setValue('Entry Console \n');
         this.codeMirror.execCommand('goDocEnd');
         this.setEditing(false);
     };
 
-    p.print = function(message, mode) {
-        if (!this.visible) return;
+    p.print = function (message, mode) {
+        if (!this.visible) {
+            return;
+        }
 
         if (mode !== 'ask') {
             this._doc.cm.options.readOnly = 'nocursor';
         }
         this.setEditing(true);
         this.codeMirror.execCommand('goDocEnd');
-        var cursor = this._doc.getCursor();
-        var pos = {
+        const cursor = this._doc.getCursor();
+        const pos = {
             line: cursor.line,
             ch: 0,
         };
-        this._doc.replaceRange(message + '\n', pos);
+        this._doc.replaceRange(`${message}\n`, pos);
         this._doc.addLineClass(cursor.line, 'text', mode);
-        if (mode === 'speak') this.setEditing(false);
+        if (mode === 'speak') {
+            this.setEditing(false);
+        }
         this.codeMirror.execCommand('goDocEnd');
         if (mode === 'ask') {
             this._doc.cm.options.readOnly = false;
@@ -95,27 +96,31 @@ Entry.Console = function() {
         }
     };
 
-    p.endInput = function() {
-        var cursor = this._doc.getCursor();
-        var lineInfo = this.codeMirror.lineInfo(cursor.line);
+    p.endInput = function () {
+        const cursor = this._doc.getCursor();
+        const lineInfo = this.codeMirror.lineInfo(cursor.line);
         if (lineInfo.textClass === 'answer') {
             this._inputData = lineInfo.text;
-            var pos = {
+            const pos = {
                 line: cursor.line,
                 ch: lineInfo.text.length,
             };
             this._doc.replaceRange('\n', pos);
-        } else this._inputData = this._doc.getLine(cursor.line - 1);
+        } else {
+            this._inputData = this._doc.getLine(cursor.line - 1);
+        }
         Entry.container.setInputValue(this._inputData);
         this.setEditing(false);
     };
 
-    p.stopInput = function(inputValue) {
+    p.stopInput = function (inputValue) {
         this.setEditing(false);
     };
 
-    p.setEditing = function(set) {
-        if (this._isEditing === set) return;
+    p.setEditing = function (set) {
+        if (this._isEditing === set) {
+            return;
+        }
         this._isEditing = set;
     };
 })(Entry.Console.prototype);

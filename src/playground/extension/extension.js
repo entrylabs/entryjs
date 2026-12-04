@@ -1,13 +1,11 @@
 /*
  *
  */
-"use strict";
+'use strict';
 
 /*
  *
  */
-Entry.BlockExtension = function(content, blockView) {
-};
+Entry.BlockExtension = function (content, blockView) {};
 
-(function(p) {
-})(Entry.BlockExtension.prototype);
+(function (p) {})(Entry.BlockExtension.prototype);

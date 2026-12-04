@@ -39,7 +39,7 @@ class SlideVariable extends Variable {
             'alphabetic'
         );
 
-        this.view_.on(GEDragHelper.types.DOWN, function(evt) {
+        this.view_.on(GEDragHelper.types.DOWN, function (evt) {
             if (Entry.type !== 'workspace') {
                 return;
             }
@@ -49,7 +49,7 @@ class SlideVariable extends Variable {
             };
         });
 
-        this.view_.on(GEDragHelper.types.MOVE, function(evt) {
+        this.view_.on(GEDragHelper.types.MOVE, function (evt) {
             if (Entry.type !== 'workspace' || slide.isAdjusting) {
                 return;
             }
@@ -96,7 +96,7 @@ class SlideVariable extends Variable {
         this.valueSetter_.regX = 0.5;
 
         GEDragHelper.handleDrag(this.valueSetter_);
-        this.valueSetter_.on(GEDragHelper.types.DOWN, function(evt) {
+        this.valueSetter_.on(GEDragHelper.types.DOWN, function (evt) {
             if (!Entry.engine.isState('run')) {
                 return;
             }
@@ -104,11 +104,11 @@ class SlideVariable extends Variable {
             this.offsetX = evt.stageX * 0.75 - this.x;
         });
 
-        this.valueSetter_.on(GEDragHelper.types.MOVE, function(evt) {
+        this.valueSetter_.on(GEDragHelper.types.MOVE, function (evt) {
             if (!Entry.engine.isState('run')) {
                 return;
             }
-            const value = (evt.stageX * 0.75) - this.offsetX + 5;
+            const value = evt.stageX * 0.75 - this.offsetX + 5;
             //박봉배 - value 값의 min/max 는 다른곳에서 체크 하므로, 이곳에서는 로직 삭제 하겠음.
             slide.setSlideCommandX(value);
         });
@@ -206,7 +206,6 @@ class SlideVariable extends Variable {
                 .ss(1)
                 .rr(6, 16, this.maxWidth + 4, 5, 2);
             this.valueSetter_.x = this.getSlidePosition(this.maxWidth);
-
 
             // this.valueSetter_.graphics
             //     .clear()

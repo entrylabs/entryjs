@@ -7,7 +7,7 @@
 import { GEDragHelper } from './GEDragHelper';
 import { GEHelper } from './GEHelper';
 
-export const GEHandle = function(canvas) {
+export const GEHandle = function (canvas) {
     if (typeof createjs != 'object') {
         throw 'createjs is not founded';
     }
@@ -43,8 +43,8 @@ export const GEHandle = function(canvas) {
     this.selectedObject = null;
 };
 
-(function(p) {
-    p.setChangeListener = function(object, func) {
+(function (p) {
+    p.setChangeListener = function (object, func) {
         this.onChangeFunction = func;
         this.callerObject = object;
         return this;
@@ -53,78 +53,78 @@ export const GEHandle = function(canvas) {
     /**
      * for undo and redo
      */
-    p.setEditStartListener = function(object, func) {
+    p.setEditStartListener = function (object, func) {
         this.onEditStartFunction = func;
         this.editStartCallerObject = object;
         return this;
     };
 
-    p.setEditEndListener = function(object, func) {
+    p.setEditEndListener = function (object, func) {
         this.onEditEndFunction = func;
         this.editEndCallerObject = object;
         return this;
     };
 
-    p.toggleCenter = function(isEnable) {
+    p.toggleCenter = function (isEnable) {
         this.centerEditable = isEnable;
         this.centerPoint.visible = isEnable;
     };
 
-    p.toggleRotation = function(isEnable) {
+    p.toggleRotation = function (isEnable) {
         this.rotationEditable = isEnable;
         this.rotateKnob.visible = isEnable;
     };
 
-    p.toggleDirection = function(isEnable) {
+    p.toggleDirection = function (isEnable) {
         this.directionEditable = isEnable;
         this.directionArrow.visible = isEnable;
     };
 
-    p.toggleResize = function(isEnable) {
+    p.toggleResize = function (isEnable) {
         this.resizeEditable = isEnable;
         for (let i = 0; i < 8; i++) {
             this.knobs[i].visible = isEnable;
         }
     };
 
-    p.toggleFont = function(isEnable) {
+    p.toggleFont = function (isEnable) {
         this.fontEditable = isEnable;
         this.fontKnob.visible = isEnable;
     };
 
-    p.setX = function(xPos) {
+    p.setX = function (xPos) {
         this.x = xPos;
         this.container.x = xPos;
         this.background.x = xPos;
     };
 
-    p.setY = function(yPos) {
+    p.setY = function (yPos) {
         this.y = yPos;
         this.container.y = yPos;
         this.background.y = yPos;
     };
 
-    p.setWidth = function(width) {
+    p.setWidth = function (width) {
         this.width = width;
         this.background.scaleX = width / 100;
     };
 
-    p.setHeight = function(height) {
+    p.setHeight = function (height) {
         this.height = height;
         this.background.scaleY = height / 100;
     };
 
-    p.setRegX = function(regX) {
+    p.setRegX = function (regX) {
         this.regX = regX;
         this.centerPoint.x = regX;
     };
 
-    p.setRegY = function(regY) {
+    p.setRegY = function (regY) {
         this.regY = regY;
         this.centerPoint.y = regY;
     };
 
-    p.setRotation = function(rotation) {
+    p.setRotation = function (rotation) {
         rotation = (rotation + 360) % 360;
         this.rotation = rotation;
         rotation *= GEHelper.rotateWrite;
@@ -133,24 +133,24 @@ export const GEHandle = function(canvas) {
         this.updateKnobCursor();
     };
 
-    p.setDirection = function(direction) {
+    p.setDirection = function (direction) {
         direction = (direction + 360) % 360;
         this.direction = direction;
         this.directionArrow.rotation = direction * GEHelper.rotateWrite;
     };
 
-    p.setVisible = function(visible) {
+    p.setVisible = function (visible) {
         this.visible = visible;
         this.container.visible = visible;
         this.background.visible = visible;
     };
 
-    p.setFont = function(fontSize) {
+    p.setFont = function (fontSize) {
         this.font = fontSize;
         this.fontKnob.y = fontSize - this.height / 2;
     };
 
-    p.createHandle = function() {
+    p.createHandle = function () {
         const handle = this;
         const container = GEHelper.newContainer();
         container.mouseEnabled = true;
@@ -167,14 +167,14 @@ export const GEHandle = function(canvas) {
         edge.mouseEnabled = true;
         GEDragHelper.handleDrag(edge);
 
-        edge.on(GEDragHelper.types.DOWN, function(e) {
+        edge.on(GEDragHelper.types.DOWN, function (e) {
             const offset = handle.getEventCoordinate(e);
             offset.x -= handle.x;
             offset.y -= handle.y;
             this.offset = offset;
             handle.dispatchEditStartEvent();
         });
-        edge.on(GEDragHelper.types.MOVE, function(e) {
+        edge.on(GEDragHelper.types.MOVE, function (e) {
             if (handle.getDraggable()) {
                 const pos = handle.getEventCoordinate(e);
                 pos.x -= this.offset.x;
@@ -267,11 +267,7 @@ export const GEHandle = function(canvas) {
         GEDragHelper.handleDrag(centerPoint);
         centerPoint.scaleX = 1.52;
         centerPoint.scaleY = 1.52;
-        centerPoint.graphics
-            .ss(3.5, 2, 0)
-            .s('#FFFFFF')
-            .beginFill(this.centerColor)
-            .dc(0, 0, 5.5);
+        centerPoint.graphics.ss(3.5, 2, 0).s('#FFFFFF').beginFill(this.centerColor).dc(0, 0, 5.5);
         centerPoint.on(GEDragHelper.types.DOWN, (e) => {
             handle.dispatchEditStartEvent();
         });
@@ -306,7 +302,7 @@ export const GEHandle = function(canvas) {
             knob.knobIndex = i;
             //knob.cursor = "move";
 
-            knob.on(GEDragHelper.types.DOWN, function(e) {
+            knob.on(GEDragHelper.types.DOWN, function (e) {
                 const otherKnobIndex =
                     this.knobIndex + 4 > 7 ? this.knobIndex + 4 - 8 : this.knobIndex + 4;
                 const otherKnob = handle.knobs[otherKnobIndex];
@@ -314,7 +310,7 @@ export const GEHandle = function(canvas) {
                 this.otherKnobPos = otherKnobPos;
                 handle.dispatchEditStartEvent();
             });
-            knob.on(GEDragHelper.types.MOVE, function(e) {
+            knob.on(GEDragHelper.types.MOVE, function (e) {
                 const pos = handle.getEventCoordinate(e);
                 if (handle.checkCenterPointState(handle.regX, handle.regY)) {
                     handle.setRegX(0);
@@ -339,14 +335,14 @@ export const GEHandle = function(canvas) {
             .s('rgba(254,254,254,0.01)')
             .beginFill('rgba(254,254,254,1)')
             .dr(-50, -50, 100, 100);
-        background.on(GEDragHelper.types.DOWN, function(e) {
+        background.on(GEDragHelper.types.DOWN, function (e) {
             const offset = handle.getEventCoordinate(e);
             offset.x -= handle.x;
             offset.y -= handle.y;
             this.offset = offset;
             handle.dispatchEditStartEvent();
         });
-        background.on(GEDragHelper.types.MOVE, function(e) {
+        background.on(GEDragHelper.types.MOVE, function (e) {
             if (handle.getDraggable()) {
                 const pos = handle.getEventCoordinate(e);
                 pos.x -= this.offset.x;
@@ -366,7 +362,7 @@ export const GEHandle = function(canvas) {
         this.canvas.addChild(this.container);
     };
 
-    p.checkCenterPointState = function(x, y) {
+    p.checkCenterPointState = function (x, y) {
         const standard = 718;
         const res = Math.sqrt(x * x + y * y);
         if (res > standard && Entry.engine.isState('stop')) {
@@ -379,14 +375,14 @@ export const GEHandle = function(canvas) {
         return false;
     };
 
-    p.render = function() {
+    p.render = function () {
         this.renderBorder();
         this.renderEdge();
         this.renderRotateKnob();
         this.renderKnobs();
     };
 
-    p.renderEdge = function() {
+    p.renderEdge = function () {
         const width = this.width;
         const height = this.height;
         const t = 10; //thickness
@@ -402,11 +398,11 @@ export const GEHandle = function(canvas) {
             .dr(sx + width, sy + t, t, height - t);
     };
 
-    p.renderRotateKnob = function() {
+    p.renderRotateKnob = function () {
         this.rotateKnob.y = -this.height / 2;
     };
 
-    p.renderBorder = function() {
+    p.renderBorder = function () {
         const width = this.width;
         const height = this.height;
         this.border.graphics
@@ -422,7 +418,7 @@ export const GEHandle = function(canvas) {
             .cp();
     };
 
-    p.renderKnobs = function() {
+    p.renderKnobs = function () {
         const width = this.width / 2;
         const height = this.height / 2;
         this.knobs.forEach((knob, i) => {
@@ -431,14 +427,14 @@ export const GEHandle = function(canvas) {
         });
     };
 
-    p.getEventCoordinate = function(e) {
+    p.getEventCoordinate = function (e) {
         return {
             x: e.stageX * 0.75 - 240,
             y: e.stageY * 0.75 - 135,
         };
     };
 
-    p.getGlobalCoordinate = function(childObject) {
+    p.getGlobalCoordinate = function (childObject) {
         const container = this.container;
         const rotation = -(((this.container.rotation * Math.PI) / 180) * GEHelper.rotateRead);
         return {
@@ -447,7 +443,7 @@ export const GEHandle = function(canvas) {
         };
     };
 
-    p.getLocalCoordinate = function(pos) {
+    p.getLocalCoordinate = function (pos) {
         const container = this.container;
         const rotation = ((this.container.rotation * Math.PI) / 180) * GEHelper.rotateRead;
         pos.x -= this.x;
@@ -458,7 +454,7 @@ export const GEHandle = function(canvas) {
         };
     };
 
-    p.adjust = function(knobIndex, otherKnobPos, pos) {
+    p.adjust = function (knobIndex, otherKnobPos, pos) {
         const newPoint = this.calcPos({ x: this.x, y: this.y }, otherKnobPos, pos);
         const newCenter = {
             x: (otherKnobPos.x + newPoint.x) / 2,
@@ -497,7 +493,7 @@ export const GEHandle = function(canvas) {
         this.dispatchOnChangeEvent();
     };
 
-    p.updateKnobCursor = function() {
+    p.updateKnobCursor = function () {
         const rotation = this.rotation * GEHelper.rotateRead;
         const cursorList = ['ns-resize', 'nwse-resize', 'ew-resize', 'nesw-resize'];
         const iter = Math.round(rotation / 45);
@@ -509,7 +505,7 @@ export const GEHandle = function(canvas) {
         }
     };
 
-    p.calcPos = function(pos1, pos2, targetPos) {
+    p.calcPos = function (pos1, pos2, targetPos) {
         if (pos1.x == pos2.x) {
             return {
                 x: pos1.x,
@@ -532,29 +528,29 @@ export const GEHandle = function(canvas) {
         }
     };
 
-    p.dispatchOnChangeEvent = function() {
+    p.dispatchOnChangeEvent = function () {
         if (this.onChangeFunction) {
             this.onChangeFunction.call(this.callerObject, this);
         }
     };
 
-    p.dispatchEditStartEvent = function() {
+    p.dispatchEditStartEvent = function () {
         if (this.onEditStartFunction) {
             this.onEditStartFunction.call(this.editStartCallerObject, this);
         }
     };
 
-    p.dispatchEditEndEvent = function() {
+    p.dispatchEditEndEvent = function () {
         if (this.onEditEndFunction) {
             this.onEditEndFunction.call(this.editEndCallerObject, this);
         }
     };
 
-    p.setDraggable = function(bool) {
+    p.setDraggable = function (bool) {
         this.draggable = bool;
     };
 
-    p.getDraggable = function() {
+    p.getDraggable = function () {
         return this.draggable;
     };
 })(GEHandle.prototype);

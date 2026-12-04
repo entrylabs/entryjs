@@ -85,10 +85,8 @@ const createParamBlock = ({
                         setValue: () => {
                             const table = Entry.aiLearning?.getTableData?.();
                             if (table) {
-                                const {
-                                    select = [],
-                                    fields = [],
-                                } = Entry.aiLearning?.getTableData?.();
+                                const { select = [], fields = [] } =
+                                    Entry.aiLearning?.getTableData?.();
                                 return (
                                     fields[select?.[0]?.[i / 2]] || Lang.AiLearning.model_attr_str
                                 );
@@ -109,8 +107,8 @@ const createParamBlock = ({
             },
             paramsKeyMap,
             class: 'ai_learning',
-            isNotFor: Array.isArray(type) 
-                ? type.map(element => `${element}_attr_${index}`) 
+            isNotFor: Array.isArray(type)
+                ? type.map((element) => `${element}_attr_${index}`)
                 : [`${type}_attr_${index}`],
             func: createFunc(paramsKeyMap),
             syntax: {
@@ -619,7 +617,11 @@ module.exports = {
                     TYPE: 0,
                 },
                 class: 'ai_learning',
-                isNotFor: ['ai_learning_svm', 'ai_learning_logistic_regression', 'ai_learning_decisiontree'],
+                isNotFor: [
+                    'ai_learning_svm',
+                    'ai_learning_logistic_regression',
+                    'ai_learning_decisiontree',
+                ],
                 async func(sprite, script) {
                     const type = script.getField('TYPE', script);
                     const result = Entry.aiLearning?.getTrainResult();

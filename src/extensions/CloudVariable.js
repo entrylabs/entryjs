@@ -207,6 +207,25 @@ class CloudVariableExtension {
         Entry.toast?.alert(Lang?.Msgs?.warn || 'Warning', message, true);
     }
 
+    // 지금 서버 데이터로 실시간 변수·리스트의 화면 값을 다시 맞춘다.
+    // 작품을 늦게 읽어 welcome 때 변수가 아직 없었던 경우에 쓴다.
+    applyAll() {
+        if (!this.#data || !Entry.variableContainer) {
+            return;
+        }
+        const { variables_ = [], lists_ = [] } = Entry.variableContainer;
+        [...variables_, ...lists_].forEach((variable) => {
+            if (!variable.isRealTime_) {
+                return;
+            }
+            const target = { id: variable.id_, variableType: variable.type };
+            const item = this.#data.get(target);
+            if (item) {
+                this.#applyValue({ ...target, value: item.value });
+            }
+        });
+    }
+
     setDefaultData(defaultData) {
         this.#defaultData = defaultData;
         defaultData.forEach(this.#applyValue);
@@ -451,7 +470,7 @@ class CloudVariableExtension {
         if (!this.#cvSocket) {
             return;
         }
-        const variable = this?.#data?.get(target);
+        const variable = this.#data?.get(target);
         if (!variable) {
             return;
         }

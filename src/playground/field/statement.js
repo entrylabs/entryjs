@@ -5,7 +5,7 @@
 /*
  *
  */
-Entry.FieldStatement = function(content, blockView, index) {
+Entry.FieldStatement = function (content, blockView, index) {
     Entry.Model(this, false);
 
     this._blockView = blockView;
@@ -33,7 +33,7 @@ Entry.FieldStatement = function(content, blockView, index) {
     this.renderStart(blockView.getBoard());
 };
 
-(function(p) {
+(function (p) {
     p.schema = {
         x: 0,
         y: 0,
@@ -44,7 +44,7 @@ Entry.FieldStatement = function(content, blockView, index) {
 
     p.magnet = { next: { x: 0, y: 0 } };
 
-    p.renderStart = function(board) {
+    p.renderStart = function (board) {
         this.svgGroup = this._blockView.statementSvgGroup.elem('g');
         this.statementSvgGroup = this.svgGroup.elem('g');
         this._nextGroup = this.statementSvgGroup;
@@ -57,7 +57,7 @@ Entry.FieldStatement = function(content, blockView, index) {
         this._board = board;
     };
 
-    p._initThread = function(board) {
+    p._initThread = function (board) {
         const thread = this.getValue();
         this._thread = thread;
         thread.createView(board);
@@ -79,7 +79,7 @@ Entry.FieldStatement = function(content, blockView, index) {
         this.calcHeight();
     };
 
-    p.align = function(x, y, animate) {
+    p.align = function (x, y, animate) {
         animate = animate === undefined ? true : animate;
         const svgGroup = this.svgGroup;
         const commentGroup = this.commentGroup;
@@ -127,7 +127,7 @@ Entry.FieldStatement = function(content, blockView, index) {
         }
     };
 
-    p.calcHeight = function() {
+    p.calcHeight = function () {
         const height = this._thread.view.requestPartHeight(null);
         if (this.height === height) {
             return;
@@ -135,11 +135,11 @@ Entry.FieldStatement = function(content, blockView, index) {
         this.set({ height });
     };
 
-    p.getValue = function() {
+    p.getValue = function () {
         return this.block.statements[this._index];
     };
 
-    p.requestAbsoluteCoordinate = function() {
+    p.requestAbsoluteCoordinate = function () {
         const { scale = 1 } = this._board || {};
         const pos = this._blockView.getAbsoluteCoordinate();
         pos.x += this.x * scale;
@@ -147,17 +147,17 @@ Entry.FieldStatement = function(content, blockView, index) {
         return pos;
     };
 
-    p.dominate = function() {
+    p.dominate = function () {
         this._blockView.dominate();
     };
 
-    p.destroy = function() {
+    p.destroy = function () {
         while (this._events.length) {
             this._events.pop().destroy();
         }
     };
 
-    p._updateBG = function() {
+    p._updateBG = function () {
         const dragBlock = this._board.dragBlock;
         if (!dragBlock || !dragBlock.dragInstance) {
             return;
@@ -223,7 +223,7 @@ Entry.FieldStatement = function(content, blockView, index) {
         }
     };
 
-    p.insertTopBlock = function(newBlock) {
+    p.insertTopBlock = function (newBlock) {
         if (this._posObserver) {
             this._posObserver.destroy();
         }
@@ -236,11 +236,11 @@ Entry.FieldStatement = function(content, blockView, index) {
         return block;
     };
 
-    p.getNextBlock = function() {
+    p.getNextBlock = function () {
         return this.firstBlock;
     };
 
-    p.checkTopBlock = function() {
+    p.checkTopBlock = function () {
         const firstBlock = this._thread.getFirstBlock();
         if (firstBlock && this.firstBlock !== firstBlock) {
             this.firstBlock = firstBlock;
@@ -251,13 +251,13 @@ Entry.FieldStatement = function(content, blockView, index) {
         }
     };
 
-    p.pointer = function(pointer) {
+    p.pointer = function (pointer) {
         pointer = pointer || [];
         pointer.unshift(this._index);
         return this.block.pointer(pointer);
     };
 
-    p.isParamBlockType = function() {
+    p.isParamBlockType = function () {
         return false;
     };
 })(Entry.FieldStatement.prototype);

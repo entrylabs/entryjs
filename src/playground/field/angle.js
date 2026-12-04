@@ -3,8 +3,9 @@
 'use strict';
 
 import { Angle } from '@entrylabs/tool';
+import Field from './field';
 
-Entry.FieldAngle = class FieldAngle extends Entry.Field {
+Entry.FieldAngle = class FieldAngle extends Field {
     constructor(content, blockView, index) {
         super(content, blockView, index);
 
@@ -52,7 +53,7 @@ Entry.FieldAngle = class FieldAngle extends Entry.Field {
             y: (_.result(this.position, 'y') || 0) - CONTENT_HEIGHT / 2,
             rx: 3,
             ry: 3,
-            width: width,
+            width,
             height: CONTENT_HEIGHT,
             fill: '#fff',
             'fill-opacity': 0.4,
@@ -65,7 +66,7 @@ Entry.FieldAngle = class FieldAngle extends Entry.Field {
         this.box.set({
             x: 0,
             y: 0,
-            width: width,
+            width,
             height: CONTENT_HEIGHT,
         });
     }
@@ -166,7 +167,7 @@ Entry.FieldAngle = class FieldAngle extends Entry.Field {
      * @private
      */
     _getSubstringValue() {
-        let returnValue = String(this.getValue());
+        const returnValue = String(this.getValue());
         if (returnValue.length === 1) {
             return '0';
         } else {
@@ -205,15 +206,19 @@ Entry.FieldAngle = class FieldAngle extends Entry.Field {
     }
 
     getTextWidth() {
-        if (!this.textElement) return this.X_PADDING;
+        if (!this.textElement) {
+            return this.X_PADDING;
+        }
         return this.getTextBBox().width + this.X_PADDING;
     }
 
     getText() {
         const value = this.getValue();
         const reg = /&value/gm;
-        if (reg.test(value)) return value.replace(reg, '');
-        return value + '\u00B0';
+        if (reg.test(value)) {
+            return value.replace(reg, '');
+        }
+        return `${value}\u00B0`;
     }
 
     destroyOption() {
@@ -235,9 +240,11 @@ Entry.FieldAngle = class FieldAngle extends Entry.Field {
 
     static _refineDegree(value) {
         const reg = /&value/gm;
-        if (reg.test(value)) return value;
+        if (reg.test(value)) {
+            return value;
+        }
 
-        let refinedDegree = String(value).match(/[\d|\-|.|\+]+/g)[0] || 0;
+        let refinedDegree = String(value).match(/[\d|\-|.|+]+/g)[0] || 0;
         if (refinedDegree > 360) {
             refinedDegree %= 360;
         } else if (refinedDegree < 0) {

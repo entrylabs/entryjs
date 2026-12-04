@@ -1,6 +1,8 @@
 /// <reference path="./index.d.ts" />
 
-import { ISkeleton, EntryBlock, UnknownAny } from './index';
+// index.d.ts 의 IEntry 네임스페이스(Container, Playground 등)는 아래 IEntry 인터페이스와 이름이 같아
+// 별칭으로 가져온다.
+import { ISkeleton, EntryBlock, UnknownAny, IEntry as EntryTypes } from './index';
 
 declare interface EntryOptions {
     hardwareEnable?: boolean;
@@ -19,7 +21,7 @@ export declare interface IEntry extends EntryOptions {
     Func: any;
     externalModulesLite: any;
     loadAudio_: (filename: string[], name: string) => void;
-    loadLiteTestModule: (file: file, name: string) => Promise<void>;
+    loadLiteTestModule: (file: File, name: string) => Promise<void>;
     loadLiteTestModuleUploader: () => void;
     HWLite: typeof import('../src/class/hw_lite').default;
     HW: typeof import('../src/class/hw').default;
@@ -42,17 +44,21 @@ export declare interface IEntry extends EntryOptions {
     skeleton: { [name: string]: ISkeleton };
     options: EntryOptions;
     engine: any;
-    toast: IEntry.WorkspaceToast;
-    playground: IEntry.Playground;
+    toast: EntryTypes.WorkspaceToast;
+    playground: EntryTypes.Playground;
     workspace: any;
     console: any;
     propertyPanel: import('../src/class/property_panel').default;
-    container: IEntry.Container;
-    stage: IEntry.Stage;
+    container: EntryTypes.Container;
+    stage: EntryTypes.Stage;
     Utils: any;
     GlobalSvg: any;
     Workspace: any;
     DragInstance: any;
+
+    // 하드웨어 블록 청크 (src/playground/blocks/hardwareLoader.js)
+    loadHardwareModules: () => Promise<void>;
+    isHardwareModulesLoaded: () => boolean;
 
     // 엔트리에서 네임스페이스에 할당되어있는 특정 객체들
     HARDWARE_LIST: { [hardwareName: string]: any };
@@ -67,8 +73,8 @@ export declare interface IEntry extends EntryOptions {
     TEXT_ALIGN_LEFT: number;
     TEXT_ALIGN_CENTER: number;
     TEXT_ALIGN_RIGHT: number;
-    block: {
-        [blockName: string]: EntryBlock;
+    // 블록 정의 맵에 헬퍼 함수 두 개가 함께 들어 있다. 인덱스 시그니처와 충돌하지 않도록 교차 타입으로 둔다.
+    block: { [blockName: string]: EntryBlock } & {
         changeBlockText: (key: string, text: string) => void;
         changeBlockEvent: (key: string, event: string, callback: Function) => void;
     };

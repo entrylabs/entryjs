@@ -123,13 +123,14 @@ Entry.ZoomController = class ZoomController {
                 }
                 break;
             case this.ZOOM_MODE.RESET:
-            default:
+            default: {
                 const resetIndex = this.ZOOM_RANGE.indexOf(1);
                 if (this.ZOOM_LEVEL !== resetIndex) {
                     this.ZOOM_LEVEL = 2;
                     this.setScale(this.ZOOM_RANGE[this.ZOOM_LEVEL]);
                 }
                 break;
+            }
         }
     }
 
@@ -146,7 +147,7 @@ Entry.ZoomController = class ZoomController {
         if (!this.nowBoard) {
             return;
         }
-        var svgDom = this.nowBoard.svgDom;
+        const svgDom = this.nowBoard.svgDom;
         this.x = svgDom.width() - (this.CONTROLLER_WIDTH + 22.5);
         this.y = 8;
         this.align();
@@ -160,7 +161,7 @@ Entry.ZoomController = class ZoomController {
     }
 
     align() {
-        var position = this.getPosition();
+        const position = this.getPosition();
         this.boardMap.forEach((zoomGroup) => {
             zoomGroup.svgZoom.attr({
                 transform: `translate(${position.x}, ${position.y})`,

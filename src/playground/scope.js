@@ -1,4 +1,5 @@
-'use strict';
+import Block from './block';
+import STATIC from '../util/static';
 
 class Scope {
     constructor(block, executor) {
@@ -14,8 +15,8 @@ class Scope {
 
     getParam(index) {
         const param = this.block.params[index];
-        if (param instanceof Entry.Block) {
-            const newScope = new Entry.Scope(param, this.executor);
+        if (param instanceof Block) {
+            const newScope = new Scope(param, this.executor);
             const result = newScope.run(this.entity, true);
             return result;
         } else {
@@ -35,9 +36,9 @@ class Scope {
 
     getParams() {
         return this.block.params.map((param) => {
-            if (param instanceof Entry.Block) {
+            if (param instanceof Block) {
                 const fieldBlock = param;
-                const newScope = new Entry.Scope(fieldBlock, this.executor);
+                const newScope = new Scope(fieldBlock, this.executor);
                 return newScope.run(this.entity, true);
             } else {
                 return this.filterReservedKeywords(param);
@@ -46,7 +47,7 @@ class Scope {
     }
 
     _setBlockState(fieldBlock, valueState) {
-        const newScope = new Entry.Scope(fieldBlock, this.executor);
+        const newScope = new Scope(fieldBlock, this.executor);
         const result = Entry.block[fieldBlock.type].func.call(newScope, this.entity, newScope);
         const blockId = fieldBlock.data.id;
 
@@ -117,7 +118,7 @@ class Scope {
                 return executorValueMap[blockId];
             }
 
-            const newScope = new Entry.Scope(block, this.executor);
+            const newScope = new Scope(block, this.executor);
             const result = Entry.block[block.type].func.call(newScope, this.entity, newScope);
 
             if (result instanceof Promise) {
@@ -181,7 +182,7 @@ class Scope {
 
     die() {
         this.block = null;
-        return Entry.STATIC.BREAK;
+        return STATIC.BREAK;
     }
 
     run(entity, isValue) {
@@ -210,3 +211,5 @@ class Scope {
 }
 
 Entry.Scope = Scope;
+
+export default Scope;

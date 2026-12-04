@@ -1,6 +1,6 @@
 class ExternalProgramLauncher {
     public programNotInstalled = false;
-    private loadingView: Window;
+    private loadingView: Window | null;
 
     public executeUrl(schemeUrl: string, notInstalledCallback: () => void) {
         if (navigator.userAgent.indexOf('MSIE') > 0 || navigator.userAgent.indexOf('Trident') > 0) {
@@ -13,7 +13,7 @@ class ExternalProgramLauncher {
                     // @ts-ignore IE 에 실제 있는 프로퍼티이다.
                     ieVersion = document.documentMode;
                 } else {
-                    ieVersion = navigator.userAgent.match(/(?:MSIE) ([0-9.]+)/)[1];
+                    ieVersion = navigator.userAgent.match(/(?:MSIE) ([0-9.]+)/)![1];
                 }
 
                 if (ieVersion < 9) {
@@ -37,7 +37,8 @@ class ExternalProgramLauncher {
         }
 
         function executeIe(customUrl: string) {
-            navigator.msLaunchUri(
+            // executeUrl 에서 msLaunchUri 가 있을 때만 부른다.
+            navigator.msLaunchUri!(
                 customUrl,
                 () => {},
                 () => {
@@ -54,7 +55,7 @@ class ExternalProgramLauncher {
             const fnTimeout = setTimeout(() => {
                 let isInstalled = false;
                 try {
-                    iFrame.contentWindow.location.href = customUrl;
+                    iFrame.contentWindow!.location.href = customUrl;
                     isInstalled = true;
                 } catch (e) {
                     if (e.name === 'NS_ERROR_UNKNOWN_PROTOCOL') {
@@ -103,7 +104,7 @@ class ExternalProgramLauncher {
             let isInstalled;
 
             try {
-                iFrame.contentWindow.location.href = customUrl;
+                iFrame.contentWindow!.location.href = customUrl;
                 isInstalled = true;
             } catch (err) {
                 isInstalled = false;
@@ -126,7 +127,7 @@ class ExternalProgramLauncher {
         const settings = this.getLoadingViewStyle();
 
         this.loadingView = window.open('/views/hwLoading.html', 'entry_hw_launcher', settings);
-        let fnInterval: NodeJS.Timeout = undefined;
+        let fnInterval: NodeJS.Timeout | undefined = undefined;
         fnInterval = setTimeout(() => {
             this.runViewer(schemeUrl, callback);
             clearInterval(fnInterval);
@@ -134,16 +135,16 @@ class ExternalProgramLauncher {
     }
 
     private runViewer(schemeUrl: string, callback: (programInstalled: boolean) => void) {
-        this.loadingView.document.write(
-            // eslint-disable-next-line max-len
+        // 팝업이 차단되면 window.open 이 null 을 돌려줘 여기서 예외가 난다. 지금 동작 그대로 둔다.
+        this.loadingView!.document.write(
             `<iframe src='${schemeUrl}' onload='opener.Entry.hw.programLauncher.set()' style='display:none;width:0;height:0'></iframe>`
         );
         let tryCounter = 0;
         const programNotInstalled = false;
-        let tryExecutionTimeout: NodeJS.Timeout = undefined;
+        let tryExecutionTimeout: NodeJS.Timeout | undefined = undefined;
         tryExecutionTimeout = setInterval(() => {
             try {
-                this.loadingView.location.href;
+                this.loadingView!.location.href;
             } catch (e) {
                 this.programNotInstalled = true;
             }
@@ -151,13 +152,13 @@ class ExternalProgramLauncher {
             if (programNotInstalled || tryCounter > 10) {
                 clearInterval(tryExecutionTimeout);
                 let nCloseCounter = 0;
-                let nCloseInterval: NodeJS.Timeout = undefined;
+                let nCloseInterval: NodeJS.Timeout | undefined = undefined;
                 nCloseInterval = setInterval(() => {
                     nCloseCounter++;
-                    if (this.loadingView.closed || nCloseCounter > 2) {
+                    if (this.loadingView!.closed || nCloseCounter > 2) {
                         clearInterval(nCloseInterval);
                     } else {
-                        this.loadingView.close();
+                        this.loadingView!.close();
                     }
                     this.programNotInstalled = false;
                     tryCounter = 0;

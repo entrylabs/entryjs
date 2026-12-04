@@ -3,9 +3,8 @@
 const path = require('path');
 const HtmlWebpackPlugin = require('html-webpack-plugin');
 
-const isWebGLEnabled = process.argv.some(
-    (arg) => arg.startsWith('--webgl') && arg.split('=')[1] === 'true'
-);
+// webpack-cli 5 는 모르는 CLI 인자(--webgl=true)를 거부하므로 환경 변수로 받는다.
+const isWebGLEnabled = process.env.ENTRY_WEBGL === 'true';
 const templateName = (() => {
     if (process.env.NODE_ENV === 'serve') {
         return isWebGLEnabled ? 'example_webgl.ejs' : 'example.ejs';
@@ -39,6 +38,7 @@ module.exports = {
         devMiddleware: {
             publicPath: '/',
         },
+        // webpack-dev-server 5 는 proxy 를 배열로만 받는다.
         proxy: [
             {
                 context: ['/lib/entry-js'],

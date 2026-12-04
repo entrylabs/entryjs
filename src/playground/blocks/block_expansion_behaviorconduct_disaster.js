@@ -148,7 +148,7 @@ Entry.EXPANSION_BLOCK.behaviorConductDisaster.getBlocks = function () {
                         if (result) {
                             const items = result.data.response.body.items.item.filter(
                                 (i) =>
-                                    i.hasOwnProperty('actRmks') &&
+                                    Object.prototype.hasOwnProperty.call(i, 'actRmks') &&
                                     i.safetyCate3 == params.subCategory2
                             );
                             if (index) {

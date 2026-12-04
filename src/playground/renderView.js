@@ -169,12 +169,9 @@ Entry.RenderView = class RenderView {
         if (isImmediate) {
             run.call(this);
         } else {
-            setTimeout(
-                function() {
-                    run.call(this);
-                }.bind(this),
-                0
-            );
+            setTimeout(() => {
+                run.call(this);
+            }, 0);
         }
 
         function run() {
@@ -192,15 +189,12 @@ Entry.RenderView = class RenderView {
             });
 
             //double check
-            setTimeout(
-                function() {
-                    const bBox = this.svgGroup.getBBox();
-                    if (Math.round(bBox.width) !== width || Math.round(bBox.height) !== height) {
-                        this.resize();
-                    }
-                }.bind(this),
-                1000
-            );
+            setTimeout(() => {
+                const bBox = this.svgGroup.getBBox();
+                if (Math.round(bBox.width) !== width || Math.round(bBox.height) !== height) {
+                    this.resize();
+                }
+            }, 1000);
         }
     }
 
@@ -212,17 +206,14 @@ Entry.RenderView = class RenderView {
         this.align();
         this.resize(isImmediate);
         if (this._scale !== 1) {
-            window.setTimeout(
-                function() {
-                    this.svgBlockGroup.attr(
-                        'transform',
-                        'scale(%scale)'.replace('%scale', this._scale)
-                    );
-                    this.align();
-                    this.resize();
-                }.bind(this),
-                0
-            );
+            window.setTimeout(() => {
+                this.svgBlockGroup.attr(
+                    'transform',
+                    'scale(%scale)'.replace('%scale', this._scale)
+                );
+                this.align();
+                this.resize();
+            }, 0);
         }
     }
 

@@ -1,11 +1,9 @@
-'use strict';
-
 /*
  * Entry Observer object Constructor
  * @param {object} obj
  */
 
-Entry.Observer = class Observer {
+class Observer {
     constructor(parent, object, funcName, attrs) {
         this.parent = parent;
         this.object = object;
@@ -14,7 +12,7 @@ Entry.Observer = class Observer {
         parent.push(this);
     }
 
-    destroy = function() {
+    destroy = function () {
         const parent = this.parent;
         const index = parent.indexOf(this);
         if (index > -1) {
@@ -22,4 +20,8 @@ Entry.Observer = class Observer {
         }
         return this;
     };
-};
+}
+
+Entry.Observer = Observer;
+
+export default Observer;

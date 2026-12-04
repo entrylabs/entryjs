@@ -42,7 +42,10 @@ export class ServiceHelper {
 
     private characteristics?: BluetoothRemoteGATTCharacteristic[];
 
-    constructor(private service: BluetoothRemoteGATTService, private emitter?: EventEmitter) {}
+    constructor(
+        private service: BluetoothRemoteGATTService,
+        private emitter?: EventEmitter
+    ) {}
 
     private async getCharacteristic(
         uuid: BluetoothCharacteristicUUID

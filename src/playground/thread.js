@@ -1,11 +1,15 @@
-'use strict';
+import Block from './block';
+import Collection from '../core/collection';
+import Event from '../core/event';
+import generateHash from '../util/functions/generateHash';
+import Comment from './comment';
 
-Entry.Thread = class Thread {
+class Thread {
     constructor(thread, code, parent) {
-        this.id = Entry.generateHash();
-        this._data = new Entry.Collection();
+        this.id = generateHash();
+        this._data = new Collection();
         this._code = code;
-        this.changeEvent = new Entry.Event(this);
+        this.changeEvent = new Event(this);
         this.changeEvent.attach(this, this.handleChange);
         this._event = null;
         this.parent = parent ? parent : code;
@@ -24,15 +28,15 @@ Entry.Thread = class Thread {
 
         for (let i = 0; i < thread.length; i++) {
             const block = thread[i];
-            if (block instanceof Entry.Block || block instanceof Entry.Comment || block.isDummy) {
+            if (block instanceof Block || block instanceof Comment || block.isDummy) {
                 block.setThread(this);
                 this._data.push(block);
             } else if (block.type === 'comment') {
-                const commment = new Entry.Comment(block);
+                const commment = new Comment(block);
                 commment.setThread(this);
                 this._data.push(commment);
             } else {
-                this._data.push(new Entry.Block(block, this));
+                this._data.push(new Block(block, this));
             }
         }
 
@@ -108,7 +112,7 @@ Entry.Thread = class Thread {
     }
 
     clone(code, mode) {
-        const newThread = new Entry.Thread([], code || this._code);
+        const newThread = new Thread([], code || this._code);
         return newThread.load(
             this.getBlocks().reduce((acc, block) => [...acc, block.clone(newThread)], []),
             mode
@@ -116,7 +120,7 @@ Entry.Thread = class Thread {
     }
 
     toJSON(isNew, index = 0, excludeData, option) {
-        if (index instanceof Entry.Block) {
+        if (index instanceof Block) {
             index = this.indexOf(index);
         }
 
@@ -124,9 +128,9 @@ Entry.Thread = class Thread {
         const data = this._data;
         for (index; index < data.length; index++) {
             const block = data[index];
-            if (block instanceof Entry.Block) {
+            if (block instanceof Block) {
                 array.push(block.toJSON(isNew, excludeData, option));
-            } else if (block instanceof Entry.Comment) {
+            } else if (block instanceof Comment) {
                 array.push(block.toJSON());
             }
         }
@@ -228,7 +232,7 @@ Entry.Thread = class Thread {
             const params = block.params || [];
             for (let k = 0; k < params.length; k++) {
                 const param = params[k];
-                if (param && param.constructor == Entry.Block) {
+                if (param && param.constructor == Block) {
                     if (inspectBlock(param)) {
                         return true;
                     }
@@ -265,7 +269,7 @@ Entry.Thread = class Thread {
 
         const parent = this.parent;
 
-        if (parent instanceof Entry.Block) {
+        if (parent instanceof Block) {
             pointer.unshift(parent.indexOfStatements(this));
         }
 
@@ -284,7 +288,7 @@ Entry.Thread = class Thread {
     getBlockList(excludePrimitive, type, index) {
         return _.chain(this._data)
             .map((block) => {
-                if (block.constructor !== Entry.Block) {
+                if (block.constructor !== Block) {
                     return;
                 }
                 if (Array.isArray(type)) {
@@ -343,4 +347,8 @@ Entry.Thread = class Thread {
             this._event = block?._schema?.event;
         }
     }
-};
+}
+
+Entry.Thread = Thread;
+
+export default Thread;

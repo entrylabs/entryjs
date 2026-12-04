@@ -72,14 +72,11 @@ class EntryBlockHelper {
         this._elementsContainer.addClass('entryBlockHelperContent textModeElem selectAble');
         blockHelperContent.appendChild(this._elementsContainer);
 
-        const blockHelperLink = Entry.createElement(
-            'div',
-            'entryBlockHelperLinkWorkspace'
-        );
+        const blockHelperLink = Entry.createElement('div', 'entryBlockHelperLinkWorkspace');
         blockHelperLink.addClass('blockHelperLink');
         const helperLink = Entry.createElement('a', 'entryBlockHelperLink');
         helperLink.addClass('linkTextElem');
-        helperLink.setAttribute('target' ,'_blank');
+        helperLink.setAttribute('target', '_blank');
         blockHelperLink.appendChild(helperLink);
         blockHelperContent.appendChild(blockHelperLink);
         this.blockHelperLink_ = helperLink;
@@ -172,7 +169,7 @@ class EntryBlockHelper {
                 this._elementsTitle.removeClass('entryRemove');
                 elements = elements.split('%next');
                 while (elements.length) {
-                    (function(elems) {
+                    (function (elems) {
                         const contents = elems.split('-- ');
                         const box = Entry.createElement('div');
                         box.addClass('entryBlockHelperElementsContainer');
@@ -187,7 +184,7 @@ class EntryBlockHelper {
                         box.appendChild(left);
                         box.appendChild(right);
                         this._elementsContainer.appendChild(box);
-                    }.bind(this)(elements.shift()));
+                    }).bind(this)(elements.shift());
                 }
             } else {
                 this._elementsTitle.addClass('entryRemove');
