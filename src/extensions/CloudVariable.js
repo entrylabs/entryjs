@@ -72,7 +72,17 @@ class CloudVariableExtension {
             }
             this.#receive(operation);
         });
-        socket.on('create', this.#createVariable.bind(this));
+        // 다른 접속이 만든 항목. 서버에는 이미 저장돼 있으니 내 데이터에만 더하고 다시 보내지 않는다.
+        socket.on('create', (variable) => {
+            if (!this.#data) {
+                return;
+            }
+            try {
+                this.createDmet(variable);
+            } catch (e) {
+                console.warn(e);
+            }
+        });
         socket.on('reset', (variables) => {
             try {
                 this.#data = new dmet(variables);
