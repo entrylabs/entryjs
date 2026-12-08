@@ -26,7 +26,9 @@ import {
  *   - 그 밖의 파라미터는 getParams() 와 같은 코드(R.param)로 평가하고, 마지막 처리는
  *     Scope.run() 과 같은 메서드(_applyValues)를 쓴다.
  *   - 실행 전에 블록 구조(블록 객체, 타입, 파라미터 수)를 먼저 모두 확인한다. 하나라도
- *     다르면(실행 중 블록 수정) 아무것도 평가하지 않고 MISS 를 돌려 기존 경로로 실행한다.
+ *     다르면 아무것도 평가하지 않고 MISS 를 돌려 기존 경로로 실행한다. 컴파일 결과를 블록 객체에
+ *     캐시하므로, 작품을 멈추고 블록을 고친 뒤 다시 실행하면 이 경우가 된다. 실행 중에는 편집 화면을
+ *     막(curtain)이 덮어 블록을 고칠 수 없지만, 코드로 블록을 바꾸는 경우를 대비해 같은 확인을 한다.
  *
  * 보안 (new Function)
  *   - 생성 소스에는 작품 데이터(블록 값, 변수 id, 블록 타입 이름, 문자열)를 넣지 않는다.
@@ -170,7 +172,7 @@ function assertSafeSource(source) {
 //  - 런타임을 만들 때 원본 func 와 직접 계산에 같은 표본 입력을 넣어 비교한다(selfTest).
 //    paramsKeyMap 이 예상과 다르거나 결과가 하나라도 다르면 그 블록은 직접 계산하지 않는다.
 //  - 생성 코드는 실행할 때마다 블록의 func 가 검사한 함수와 같은지 확인한다. 다르면 MISS 로
-//    돌아가고 런타임을 다시 만든다(블록 코드가 실행 중에 바뀐 경우).
+//    돌아가고 런타임을 다시 만든다(Entry.block 의 블록 정의가 바뀐 경우를 대비한 안전장치).
 const INTRINSIC_KEYS = {
     number: { NUM: 0 },
     text: { NAME: 0 },
@@ -883,7 +885,7 @@ function compile(block) {
 /**
  * Scope.run() 에서 부른다. 컴파일된 경로로 실행했으면 그 결과를, 아니면 MISS 를 돌려준다.
  * MISS 일 때는 아무것도 평가하지 않은 상태라 기존 경로로 처음부터 실행하면 된다.
- * 실행 중 블록 구조가 바뀌었을 때도 MISS 다.
+ * 캐시해 둔 블록 구조와 지금 구조가 다를 때(멈춘 뒤 블록을 고친 경우 등)도 MISS 다.
  */
 function run(scope, entity) {
     if (!available) {
@@ -901,7 +903,7 @@ function run(scope, entity) {
     const result = compiled.runner(scope, entity, compiled.nodes);
     if (result === MISS) {
         stats.misses++;
-        // 실행 중 블록 구조가 바뀌었다. 다음 실행 때 다시 컴파일한다.
+        // 블록 구조가 캐시와 다르다. 다음 실행 때 다시 컴파일한다.
         block[COMPILED] = undefined;
         if (isRuntimeStale()) {
             // 블록 func 가 바뀌었다. 자가 검사부터 다시 하고, 만든 함수는 모두 버린다.

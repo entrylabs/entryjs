@@ -534,6 +534,8 @@ describe('blockCompiler — interpreter 와 tick 단위로 같은 결과', () =>
     });
 });
 
+// 실제 화면에서는 실행 중에 막(curtain)이 편집 화면을 덮어 블록을 고칠 수 없다.
+// 아래 '실행 중' 테스트는 코드로 블록을 바꾸는 경우를 대비한 안전장치(MISS 경로)를 확인한다.
 describe('blockCompiler — 흐름을 바꾸는 블록과 실행 중 구조 변경', () => {
     test('중첩 반복과 빈 몸통, 빈 조건 몸통', async () => {
         await compareModes(
