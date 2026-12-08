@@ -1,5 +1,6 @@
 import Block from './block';
 import STATIC from '../util/static';
+import generateHash from '../util/functions/generateHash';
 
 class Scope {
     constructor(block, executor) {
@@ -7,6 +8,25 @@ class Scope {
         this.type = block ? block.type : null; //legacy
         this.executor = executor;
         this.entity = executor.entity;
+    }
+
+    /**
+     * 블록을 실행할 때마다 바뀌는 식별값. 내부에서는 쓰지 않지만 외부 모듈이 읽을 수 있어
+     * 이름은 유지하고, 해시는 실제로 읽을 때만 만든다.
+     */
+    get key() {
+        if (this._key === undefined) {
+            this._key = generateHash();
+        }
+        return this._key;
+    }
+
+    set key(value) {
+        this._key = value;
+    }
+
+    resetKey() {
+        this._key = undefined;
     }
 
     callReturn() {
@@ -35,15 +55,20 @@ class Scope {
     }
 
     getParams() {
-        return this.block.params.map((param) => {
+        const params = this.block.params;
+        const length = params.length;
+        // push 로 채워야 구멍 없는 배열이 되어 V8 에서 빠르다 (new Array(length) 는 느림)
+        const values = [];
+        for (let i = 0; i < length; i++) {
+            const param = params[i];
             if (param instanceof Block) {
-                const fieldBlock = param;
-                const newScope = new Scope(fieldBlock, this.executor);
-                return newScope.run(this.entity, true);
+                const newScope = new Scope(param, this.executor);
+                values.push(newScope.run(this.entity, true));
             } else {
-                return this.filterReservedKeywords(param);
+                values.push(this.filterReservedKeywords(param));
             }
-        });
+        }
+        return values;
     }
 
     _setBlockState(fieldBlock, valueState) {
@@ -186,12 +211,31 @@ class Scope {
     }
 
     run(entity, isValue) {
+        if (Entry.useBlockCompiler !== false && Entry.BlockCompiler) {
+            const result = Entry.BlockCompiler.run(this, entity);
+            if (result !== Entry.BlockCompiler.MISS) {
+                return result;
+            }
+        }
         const schema = this.block.getSchema();
         if (this.isCondition) {
             return schema.func.call(this, entity, this);
         }
         const values = this.getParams();
-        const isPromise = values.some((value) => value instanceof Promise);
+        let isPromise = false;
+        for (let i = 0; i < values.length; i++) {
+            if (values[i] instanceof Promise) {
+                isPromise = true;
+                break;
+            }
+        }
+        return this._applyValues(entity, schema, values, isPromise);
+    }
+
+    /**
+     * 파라미터 평가가 끝난 뒤의 처리. run() 과 blockCompiler 가 함께 쓴다.
+     */
+    _applyValues(entity, schema, values, isPromise) {
         if (!schema.func) {
             return;
         }

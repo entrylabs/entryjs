@@ -1,0 +1,1567 @@
+/**
+ * blockCompiler — 기존 interpreter 와 동작이 같은지, 생성 소스에 작품 데이터가 들어가지 않는지 확인한다.
+ *
+ * 같은 작품을 Entry.useBlockCompiler = false / 기본값(켜짐) 으로 각각 돌리고, execute() 호출 하나하나마다
+ * 변수 값, 실행 로그, 종료·대기 상태, 에러 보고를 기록해 두 기록이 완전히 같은지 비교한다.
+ */
+
+global.Entry = {};
+global._ = require('lodash');
+global.BigNumber = require('../../extern/util/bignumber.min.js');
+
+const anyValue = new Proxy(function stub() {}, {
+    get: (target, key) => (key === Symbol.toPrimitive ? () => 'stub' : anyValue),
+    apply: () => anyValue,
+});
+global.EntryStatic = anyValue;
+global.Lang = anyValue;
+
+jest.mock('../../src/graphicEngine/GEHelper', () => ({ GEHelper: {} }));
+jest.mock('../../src/class/DataTable', () => ({}));
+jest.mock('../../src/class/entryModuleLoader', () => ({}));
+jest.mock('fontfaceonload', () => () => {});
+
+require('../../src/util/utils');
+// src/util/static.js:28 과 같은 값 (static.js 는 entry 전체를 불러와서 직접 넣는다)
+Entry.STATIC = { CONTINUE: 1, BREAK: 2, PASS: 3 };
+
+Entry.block = { converters: anyValue };
+Object.assign(
+    Entry.block,
+    require('../../src/playground/blocks/block_flow').getBlocks(),
+    require('../../src/playground/blocks/block_calc').getBlocks(),
+    require('../../src/playground/blocks/block_judgement').getBlocks(),
+    require('../../src/playground/blocks/block_variable').getBlocks()
+);
+// 함수 매개변수 블록. function.js createParamBlock 처럼 원본 스키마를 프로토타입으로 이어받는다.
+const funcBlocks = require('../../src/playground/blocks/block_func').getBlocks();
+Entry.block.function_param_string = funcBlocks.function_param_string;
+Entry.block.function_param_boolean = funcBlocks.function_param_boolean;
+Entry.block.get_func_variable = funcBlocks.get_func_variable;
+function registerParamSchema(type, prototype) {
+    const ParamSchema = function () {};
+    ParamSchema.prototype = prototype;
+    Entry.block[type] = new ParamSchema();
+}
+registerParamSchema('stringParam_ab12', Entry.block.function_param_string);
+registerParamSchema('stringParam_ef56', Entry.block.function_param_string);
+registerParamSchema('booleanParam_cd34', Entry.block.function_param_boolean);
+// block_entry.js 의 number·text·True·False 와 같은 func (block_entry.js 는 의존성이 많아 옮겨 적는다)
+Object.assign(Entry.block, {
+    number: {
+        skeleton: 'basic_string_field',
+        paramsKeyMap: { NUM: 0 },
+        func: (sprite, script) => script.getField('NUM', script),
+    },
+    text: {
+        skeleton: 'basic_text',
+        paramsKeyMap: { NAME: 0 },
+        func: (sprite, script) => script.getField('NAME', script),
+    },
+    True: { skeleton: 'basic_boolean_field', func: () => true },
+    False: { skeleton: 'basic_boolean_field', func: () => false },
+});
+
+// 테스트용 블록
+const log = [];
+Object.assign(Entry.block, {
+    // 값 하나를 기록하는 명령 블록 (컴파일 대상 파라미터를 가진 일반 명령 블록)
+    test_log: {
+        skeleton: 'basic',
+        paramsKeyMap: { VALUE: 0 },
+        func(sprite, script) {
+            log.push(script.getValue('VALUE', script));
+        },
+    },
+    // 값 두 개를 기록하는 명령 블록 (왼쪽 파라미터를 먼저 평가하는지 확인용)
+    test_log_pair: {
+        skeleton: 'basic',
+        paramsKeyMap: { LEFT: 0, RIGHT: 1 },
+        func(sprite, script) {
+            log.push([script.getValue('LEFT', script), script.getValue('RIGHT', script)]);
+        },
+    },
+    // N tick 동안 자기 Scope 를 돌려주는 블록 (wait 계열과 같은 방식, script 에 상태 저장)
+    test_wait_ticks: {
+        skeleton: 'basic',
+        paramsKeyMap: { COUNT: 0 },
+        func(sprite, script) {
+            if (!script.isStart) {
+                script.isStart = true;
+                script.left = script.getNumberValue('COUNT', script);
+            }
+            if (script.left > 0) {
+                script.left--;
+                return script;
+            }
+            delete script.isStart;
+            return script.callReturn();
+        },
+    },
+    // Promise 를 돌려주는 값 블록 (AI·확장 블록처럼)
+    test_async_value: {
+        skeleton: 'basic_string_field',
+        paramsKeyMap: { VALUE: 0 },
+        func(sprite, script) {
+            const value = script.getValue('VALUE', script);
+            return new Promise((resolve) => setTimeout(() => resolve(`async:${value}`), 0));
+        },
+    },
+    // 평가될 때마다 기록을 남기는 값 블록 (평가 횟수·순서 확인용, 순수 블록이 아님)
+    test_counter: {
+        skeleton: 'basic_string_field',
+        paramsKeyMap: {},
+        func() {
+            log.push('counter');
+            return log.length;
+        },
+    },
+});
+
+Entry.skeleton = new Proxy(
+    { basic_event: { executable: false } },
+    { get: (target, key) => target[key] || { executable: true } }
+);
+const events = [];
+Entry.dispatchEvent = (name) => {
+    events.push(name);
+};
+Entry.engine = { isState: (state) => state === 'run', state: 'run' };
+Entry.toast = { alert: () => {} };
+const errors = [];
+Entry.Utils.stopProjectWithToast = (scope, message, error) => {
+    // 에러 메시지까지 기록해 두 모드에서 같은지 비교한다
+    errors.push([
+        scope.block && scope.block.data.id,
+        message,
+        error && error.name,
+        error && error.message,
+    ]);
+};
+Entry.Utils.generateId = () => 'id';
+
+require('../../src/playground/scope');
+require('../../src/playground/blockCompiler');
+require('../../src/playground/executors');
+
+// ---- Block·Thread 스텁 ----
+let blockSeq = 0;
+class Block {
+    constructor(type, params = [], statements = []) {
+        this.type = type;
+        this.params = params;
+        this.statements = statements;
+        this.data = { id: `b${blockSeq++}` };
+        this.view = null;
+        this.next = null;
+    }
+    getSchema() {
+        if (!this._schema) {
+            this._schema = Entry.block[this.type];
+        }
+        return this._schema;
+    }
+    getNextBlock() {
+        return this.next;
+    }
+}
+class Thread {
+    constructor(blocks) {
+        for (let i = 0; i < blocks.length - 1; i++) {
+            blocks[i].next = blocks[i + 1];
+        }
+        this.first = blocks[0] || null;
+    }
+    getFirstBlock() {
+        return this.first;
+    }
+}
+Entry.Block = Block;
+Entry.Thread = Thread;
+
+const variables = {};
+// 리스트·함수(지역변수)는 테스트마다 채운다
+const lists = {};
+const functions = {};
+Entry.variableContainer = {
+    getVariable: (id) => variables[id],
+    getList: (id) => lists[id],
+    getFunction: (id) => functions[id],
+};
+function resetVariables(initial) {
+    Object.keys(variables).forEach((key) => delete variables[key]);
+    Object.entries(initial).forEach(([id, value]) => {
+        variables[id] = {
+            value,
+            isRealTime_: false,
+            getValue() {
+                return this.value;
+            },
+            setValue(v) {
+                this.value = v;
+            },
+        };
+    });
+}
+
+// ---- 블록 만들기 ----
+const num = (n) => new Block('number', [n]);
+const txt = (t) => new Block('text', [t]);
+// 실제 get_variable 처럼 파라미터는 드롭다운과 글자 칸 2개
+const getVar = (id) => new Block('get_variable', [id, null]);
+const calc = (l, op, r) => new Block('calc_basic', [l, op, r]);
+const cmp = (l, op, r) => new Block('boolean_basic_operator', [l, op, r]);
+const andOr = (l, op, r) => new Block('boolean_and_or', [l, op, r]);
+const not = (v) => new Block('boolean_not', [null, v, null]);
+const setVar = (id, value) => new Block('set_variable', [id, value, null]);
+const logBlock = (value) => new Block('test_log', [value]);
+const hat = () => new Block('when_run_button_click', []);
+Entry.block.when_run_button_click = { skeleton: 'basic_event', func: () => {} };
+
+function script(blocks) {
+    const all = [hat(), ...blocks];
+    new Thread(all);
+    return all[0];
+}
+
+// ---- 실행·기록 ----
+const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+function describeResult(result) {
+    if (result === undefined) {
+        return 'undefined';
+    }
+    const types = (blocks) => blocks.map((block) => block.type);
+    if (Array.isArray(result)) {
+        return { array: types(result) };
+    }
+    return { blocks: types(result.blocks), promises: result.promises.length };
+}
+
+async function record(
+    build,
+    {
+        initial = {},
+        maxTicks = 200,
+        onTick,
+        runs = 1,
+        funcExecutor = false,
+        register,
+        localVariables,
+    } = {}
+) {
+    log.length = 0;
+    errors.length = 0;
+    events.length = 0;
+    resetVariables(initial);
+    const program = build();
+    // funcExecutor: block_func.js 의 함수 블록이 만드는 executor 처럼 표시한다
+    // runs: executor 가 끝나면 같은 시작 블록으로 새 executor 를 만든다 (함수를 여러 번 부르는 경우)
+    const createExecutor = () => {
+        const created = new Entry.Executor(program.first, {}, {});
+        if (funcExecutor) {
+            created.isFuncExecutor = true;
+            created.parentScope = { block: { type: 'parent_func_block', data: { id: 'parent' } } };
+        }
+        // register: 함수 블록이 넣는 params·paramMap (호출마다 새로 만든다)
+        if (register) {
+            created.register = register();
+        }
+        // localVariables: 함수 블록이 executor 에 넣는 지역변수 목록 (호출마다 새로 만든다)
+        if (localVariables) {
+            created.localVariables = localVariables();
+        }
+        return created;
+    };
+    let executor = createExecutor();
+    let run = 1;
+    const trace = [];
+    for (let t = 0; t < maxTicks; t++) {
+        if (executor.isEnd()) {
+            if (run >= runs) {
+                break;
+            }
+            run++;
+            executor = createExecutor();
+        }
+        if (onTick) {
+            onTick(t, program, executor);
+        }
+        // execute 의 반환값(실행한 블록 목록)은 code.tick 이 변수 감시 알림에 쓴다
+        let result = null;
+        if (!executor.isPause()) {
+            result = describeResult(executor.execute(true));
+        }
+        trace.push(
+            JSON.stringify({
+                t,
+                vars: Object.fromEntries(Object.entries(variables).map(([k, v]) => [k, v.value])),
+                log: log.slice(),
+                errors: errors.slice(),
+                end: executor.isEnd(),
+                paused: executor.isPause(),
+                looped: !!executor.isLooped,
+                result,
+                events: events.length,
+            })
+        );
+        await tick();
+    }
+    return trace;
+}
+
+async function compareModes(build, options = {}) {
+    const run = async (useBlock) => {
+        // 컴파일러 쪽은 값을 지워 기본 상태(켜짐)로 돌린다
+        if (useBlock) {
+            delete Entry.useBlockCompiler;
+        } else {
+            Entry.useBlockCompiler = false;
+        }
+        blockSeq = 0;
+        try {
+            return await record(build, options);
+        } finally {
+            Entry.useBlockCompiler = false;
+        }
+    };
+    const interpreted = await run(false);
+
+    const hitsBefore = Entry.BlockCompiler._stats.hits;
+    const blockCompiled = await run(true);
+    // 컴파일 경로를 실제로 탔는지 확인한다 (컴파일 실패로 둘 다 interpreter 가 되는 것을 막음)
+    expect(Entry.BlockCompiler._stats.hits).toBeGreaterThan(hitsBefore);
+    expect(blockCompiled).toEqual(interpreted);
+    return interpreted;
+}
+
+const program = (blocks) => () => ({ first: script(blocks) });
+
+describe('blockCompiler — interpreter 와 tick 단위로 같은 결과', () => {
+    test('반복·조건·계산·변수 (벤치마크 작품)', async () => {
+        const trace = await compareModes(
+            program([
+                new Block(
+                    'repeat_basic',
+                    [num('5'), null],
+                    [
+                        new Thread([
+                            setVar('i', calc(getVar('i'), 'PLUS', num('1'))),
+                            new Block(
+                                '_if',
+                                [cmp(getVar('i'), 'GREATER', num('2')), null],
+                                [new Thread([setVar('j', calc(getVar('j'), 'PLUS', num('2')))])]
+                            ),
+                        ]),
+                    ]
+                ),
+                logBlock(getVar('j')),
+            ]),
+            { initial: { i: 0, j: 0 } }
+        );
+        expect(JSON.parse(trace[trace.length - 1]).log).toEqual([6]);
+    });
+
+    test('문자열·지수 표기·한글·NaN·예약어 값', async () => {
+        await compareModes(
+            program([
+                logBlock(calc(txt('1e+21'), 'PLUS', txt('1e+21'))),
+                logBlock(calc(txt('안녕'), 'PLUS', txt('하세요'))),
+                logBlock(calc(txt('abc'), 'MULTI', num('3'))),
+                logBlock(calc(num('0.1'), 'PLUS', num('0.2'))),
+                logBlock(calc(num('10'), 'DIVIDE', num('0'))),
+                logBlock(txt('__proto__')),
+                logBlock(calc(txt(['__proto__']), 'PLUS', txt('x'))),
+                logBlock(cmp(txt('10'), 'EQUAL', num(10))),
+                logBlock(cmp(txt(''), 'EQUAL', num('0'))),
+                logBlock(cmp(txt('가'), 'LESS', txt('나'))),
+            ])
+        );
+    });
+
+    test('만약-아니면, 그리고·또는, 아니다, 참·거짓', async () => {
+        await compareModes(
+            program([
+                new Block(
+                    'repeat_basic',
+                    [num('4'), null],
+                    [
+                        new Thread([
+                            setVar('i', calc(getVar('i'), 'PLUS', num('1'))),
+                            new Block(
+                                'if_else',
+                                [
+                                    andOr(
+                                        cmp(getVar('i'), 'GREATER', num('1')),
+                                        'AND',
+                                        not(cmp(getVar('i'), 'EQUAL', num('3')))
+                                    ),
+                                    null,
+                                    null,
+                                ],
+                                [
+                                    new Thread([logBlock(txt('yes'))]),
+                                    new Thread([
+                                        logBlock(
+                                            andOr(new Block('True'), 'OR', new Block('False'))
+                                        ),
+                                    ]),
+                                ]
+                            ),
+                        ]),
+                    ]
+                ),
+            ]),
+            { initial: { i: 0 } }
+        );
+    });
+
+    test('~가 될 때까지 반복 (repeat_while_true until)', async () => {
+        await compareModes(
+            program([
+                new Block(
+                    'repeat_while_true',
+                    [cmp(getVar('i'), 'GREATER_OR_EQUAL', num('3')), 'until', null],
+                    [new Thread([setVar('i', calc(getVar('i'), 'PLUS', num('1')))])]
+                ),
+                logBlock(getVar('i')),
+            ]),
+            { initial: { i: 0 } }
+        );
+    });
+
+    test('여러 tick 동안 자기 Scope 를 돌려주는 블록 (script 상태 유지)', async () => {
+        await compareModes(
+            program([
+                new Block(
+                    'repeat_basic',
+                    [num('2'), null],
+                    [
+                        new Thread([
+                            new Block('test_wait_ticks', [calc(num('1'), 'PLUS', num('1'))]),
+                            logBlock(txt('after wait')),
+                        ]),
+                    ]
+                ),
+            ])
+        );
+    });
+
+    test('Promise 를 돌려주는 값 블록이 섞인 경우', async () => {
+        await compareModes(
+            program([
+                setVar('i', new Block('test_async_value', [calc(num('1'), 'PLUS', num('2'))])),
+                logBlock(getVar('i')),
+                logBlock(calc(new Block('test_async_value', [num('5')]), 'PLUS', txt('!'))),
+                logBlock(txt('end')),
+            ]),
+            { initial: { i: 0 } }
+        );
+    });
+
+    test('실시간 변수(값이 Promise)가 계산·비교 블록 안에 있는 경우', async () => {
+        await compareModes(
+            program([
+                logBlock(calc(calc(getVar('n'), 'PLUS', num('1')), 'MULTI', num('2'))),
+                setVar('m', calc(getVar('m'), 'PLUS', getVar('n'))),
+                logBlock(andOr(cmp(getVar('n'), 'GREATER', num('1')), 'AND', new Block('True'))),
+                logBlock(getVar('m')),
+            ]),
+            {
+                initial: { n: 3, m: 10 },
+                onTick(t) {
+                    if (t === 0) {
+                        const variable = Entry.variableContainer.getVariable('n');
+                        variable.getValue = () => Promise.resolve(3);
+                    }
+                },
+            }
+        );
+    });
+
+    test('순수하지 않은 값 블록은 평가 횟수와 순서가 같다', async () => {
+        await compareModes(
+            program([
+                logBlock(calc(new Block('test_counter'), 'PLUS', calc(num('1'), 'PLUS', num('1')))),
+                setVar(
+                    'i',
+                    calc(calc(num('2'), 'MULTI', num('3')), 'MINUS', new Block('test_counter'))
+                ),
+                logBlock(getVar('i')),
+            ]),
+            { initial: { i: 0 } }
+        );
+    });
+
+    test('런타임 에러: 없는 변수, 음수 반복 — 같은 블록으로 보고하고 다음 블록으로 진행', async () => {
+        const trace = await compareModes(
+            program([
+                logBlock(calc(getVar('missing'), 'PLUS', num('1'))),
+                new Block(
+                    'repeat_basic',
+                    [calc(num('0'), 'MINUS', num('3')), null],
+                    [new Thread([])]
+                ),
+                logBlock(txt('after error')),
+            ])
+        );
+        const last = JSON.parse(trace[trace.length - 1]);
+        expect(last.errors.length).toBe(2);
+        expect(last.log).toEqual(['after error']);
+    });
+
+    test('실행 중 블록 수정: 값 변경, 블록 교체, 블록 추가', async () => {
+        const build = () => {
+            const counter = num('1');
+            const body = setVar('i', calc(getVar('i'), 'PLUS', counter));
+            const loop = new Block('repeat_basic', [num('8'), null], [new Thread([body])]);
+            return { first: script([loop, logBlock(getVar('i'))]), counter, body };
+        };
+        await compareModes(build, {
+            initial: { i: 0 },
+            onTick(t, prog) {
+                if (t === 2) {
+                    prog.counter.params[0] = '10'; // 숫자 칸 값 수정
+                }
+                if (t === 4) {
+                    prog.body.params[1].params[2] = num('100'); // 블록 교체
+                }
+                if (t === 6) {
+                    prog.body.params[1].params[2] = new Block('test_counter'); // 순수하지 않은 블록으로 교체
+                }
+            },
+        });
+    });
+});
+
+describe('blockCompiler — 흐름을 바꾸는 블록과 실행 중 구조 변경', () => {
+    test('중첩 반복과 빈 몸통, 빈 조건 몸통', async () => {
+        await compareModes(
+            program([
+                new Block(
+                    'repeat_basic',
+                    [num('3'), null],
+                    [
+                        new Thread([
+                            new Block(
+                                'repeat_basic',
+                                [num('2'), null],
+                                [new Thread([setVar('i', calc(getVar('i'), 'PLUS', num('1')))])]
+                            ),
+                            new Block('repeat_basic', [num('2'), null], [new Thread([])]),
+                            new Block('_if', [new Block('True'), null], [new Thread([])]),
+                            logBlock(getVar('i')),
+                        ]),
+                    ]
+                ),
+            ]),
+            { initial: { i: 0 } }
+        );
+    });
+
+    test('계속 반복하기 안에서 이 코드 멈추기', async () => {
+        const stop = new Block('stop_object', ['thisThread', null]);
+        await compareModes(
+            program([
+                new Block(
+                    'repeat_inf',
+                    [null],
+                    [
+                        new Thread([
+                            setVar('i', calc(getVar('i'), 'PLUS', num('1'))),
+                            new Block(
+                                '_if',
+                                [cmp(getVar('i'), 'EQUAL', num('4')), null],
+                                [new Thread([stop])]
+                            ),
+                        ]),
+                    ]
+                ),
+                logBlock(txt('never')),
+            ]),
+            { initial: { i: 0 } }
+        );
+    });
+
+    test('반복 중단하기·다음 반복으로', async () => {
+        await compareModes(
+            program([
+                new Block(
+                    'repeat_basic',
+                    [num('6'), null],
+                    [
+                        new Thread([
+                            setVar('i', calc(getVar('i'), 'PLUS', num('1'))),
+                            new Block(
+                                '_if',
+                                [cmp(getVar('i'), 'EQUAL', num('2')), null],
+                                [new Thread([new Block('continue_repeat', [null])])]
+                            ),
+                            new Block(
+                                '_if',
+                                [cmp(getVar('i'), 'EQUAL', num('4')), null],
+                                [new Thread([new Block('stop_repeat', [null])])]
+                            ),
+                            logBlock(getVar('i')),
+                        ]),
+                    ]
+                ),
+                logBlock(txt('after loop')),
+            ]),
+            { initial: { i: 0 } }
+        );
+    });
+
+    test('실행 중 구조 변경: 몸통에 블록 추가, 다음 블록 삭제', async () => {
+        const build = () => {
+            const first = setVar('i', calc(getVar('i'), 'PLUS', num('1')));
+            const body = new Thread([first]);
+            const loop = new Block('repeat_basic', [num('6'), null], [body]);
+            const tail = logBlock(txt('tail'));
+            const last = logBlock(getVar('i'));
+            const hatBlock = script([loop, tail, last]);
+            return { first: hatBlock, firstInBody: first, loop, tail, last };
+        };
+        await compareModes(build, {
+            initial: { i: 0 },
+            onTick(t, prog) {
+                if (t === 2) {
+                    prog.firstInBody.next = logBlock(txt('inserted')); // 몸통 끝에 블록 추가
+                }
+                if (t === 4) {
+                    prog.loop.next = prog.last; // tail 블록 삭제
+                }
+            },
+        });
+    });
+});
+
+describe('blockCompiler — 반복·조건 블록', () => {
+    test('조건 반복의 숫자 조건값(isLooped 가 숫자), while 과 until', async () => {
+        await compareModes(
+            program([
+                new Block(
+                    'repeat_while_true',
+                    [getVar('n'), 'while', null],
+                    [new Thread([setVar('n', calc(getVar('n'), 'MINUS', num('1')))])]
+                ),
+                new Block(
+                    'repeat_while_true',
+                    [calc(getVar('n'), 'MINUS', num('3')), 'until', null],
+                    [new Thread([setVar('n', calc(getVar('n'), 'PLUS', num('1')))])]
+                ),
+                new Block('repeat_while_true', [txt('abc'), 'until', null], [new Thread([])]),
+                logBlock(getVar('n')),
+            ]),
+            { initial: { n: 4 } }
+        );
+    });
+
+    test('반복 횟수: 소수·문자열·0·Infinity 상한, 반복 중 횟수 값 변경', async () => {
+        const build = () => {
+            const count = txt('2.9');
+            const loops = [
+                new Block('repeat_basic', [count, null], [new Thread([logBlock(txt('a'))])]),
+                new Block('repeat_basic', [txt('abc'), null], [new Thread([logBlock(txt('x'))])]),
+                new Block('repeat_basic', [num('0'), null], [new Thread([logBlock(txt('y'))])]),
+                new Block(
+                    'repeat_basic',
+                    [txt('Infinity'), null],
+                    [
+                        new Thread([
+                            setVar('i', calc(getVar('i'), 'PLUS', num('1'))),
+                            new Block(
+                                '_if',
+                                [cmp(getVar('i'), 'EQUAL', num('5')), null],
+                                [new Thread([new Block('stop_object', ['thisThread', null])])]
+                            ),
+                        ]),
+                    ]
+                ),
+            ];
+            return { first: script(loops), count };
+        };
+        await compareModes(build, {
+            initial: { i: 0 },
+            onTick(t, prog) {
+                if (t === 1) {
+                    prog.count.params[0] = '100'; // 이미 시작한 반복은 횟수를 다시 읽지 않는다
+                }
+            },
+        });
+    });
+
+    test('만약-아니면: 빈 몸통, 한쪽만 빈 몸통, 조건 안의 반복', async () => {
+        await compareModes(
+            program([
+                new Block(
+                    'repeat_basic',
+                    [num('4'), null],
+                    [
+                        new Thread([
+                            setVar('i', calc(getVar('i'), 'PLUS', num('1'))),
+                            new Block(
+                                'if_else',
+                                [cmp(getVar('i'), 'GREATER', num('2')), null, null],
+                                [new Thread([]), new Thread([logBlock(txt('else'))])]
+                            ),
+                            new Block(
+                                'if_else',
+                                [cmp(getVar('i'), 'EQUAL', num('2')), null, null],
+                                [
+                                    new Thread([
+                                        new Block(
+                                            'repeat_basic',
+                                            [num('2'), null],
+                                            [new Thread([logBlock(txt('in'))])]
+                                        ),
+                                    ]),
+                                    new Thread([]),
+                                ]
+                            ),
+                            new Block(
+                                'if_else',
+                                [new Block('False'), null, null],
+                                [new Thread([]), new Thread([])]
+                            ),
+                            new Block(
+                                '_if',
+                                [new Block('False'), null],
+                                [new Thread([logBlock(txt('no'))])]
+                            ),
+                        ]),
+                    ]
+                ),
+                logBlock(getVar('i')),
+            ]),
+            { initial: { i: 0 } }
+        );
+    });
+
+    test('실행 중 반복 조건을 Promise 블록·순수하지 않은 블록으로 교체', async () => {
+        const build = () => {
+            const loop = new Block(
+                'repeat_while_true',
+                [cmp(getVar('i'), 'LESS', num('6')), 'while', null],
+                [new Thread([setVar('i', calc(getVar('i'), 'PLUS', num('1')))])]
+            );
+            return { first: script([loop, logBlock(getVar('i'))]), loop };
+        };
+        await compareModes(build, {
+            initial: { i: 0 },
+            onTick(t, prog) {
+                if (t === 2) {
+                    prog.loop.params[0] = cmp(
+                        new Block('test_async_value', [getVar('i')]),
+                        'LESS',
+                        num('6')
+                    );
+                }
+                if (t === 6) {
+                    prog.loop.params[0] = cmp(new Block('test_counter'), 'LESS', num('9'));
+                }
+            },
+        });
+    });
+
+    test('변수 값이 Promise 인 경우 (실시간 변수)', async () => {
+        await compareModes(
+            program([
+                new Block(
+                    'repeat_basic',
+                    [getVar('n'), null],
+                    [new Thread([logBlock(txt('loop'))])]
+                ),
+                new Block('_if', [getVar('n'), null], [new Thread([logBlock(txt('if'))])]),
+                logBlock(txt('end')),
+            ]),
+            {
+                initial: { n: 2 },
+                onTick(t) {
+                    if (t === 0) {
+                        const variable = Entry.variableContainer.getVariable('n');
+                        variable.getValue = () => Promise.resolve(2);
+                    }
+                },
+            }
+        );
+    });
+
+    test('반복 블록 자체를 실행 중 교체·삭제', async () => {
+        const build = () => {
+            const inner = setVar('i', calc(getVar('i'), 'PLUS', num('1')));
+            const loop = new Block('repeat_basic', [num('5'), null], [new Thread([inner])]);
+            const after = logBlock(getVar('i'));
+            const hatBlock = script([loop, after]);
+            return { first: hatBlock, loop, inner, after };
+        };
+        await compareModes(build, {
+            initial: { i: 0 },
+            onTick(t, prog) {
+                if (t === 2) {
+                    // 몸통을 다른 스레드로 바꾼다
+                    prog.loop.statements[0] = new Thread([logBlock(txt('new body'))]);
+                }
+            },
+        });
+    });
+});
+
+describe('blockCompiler — 함수 블록의 executor', () => {
+    const body = () => [
+        setVar('i', calc(getVar('i'), 'PLUS', num('1'))),
+        new Block(
+            'if_else',
+            [cmp(getVar('i'), 'GREATER', num('2')), null, null],
+            [new Thread([logBlock(txt('big'))]), new Thread([logBlock(txt('small'))])]
+        ),
+        new Block(
+            'repeat_basic',
+            [num('2'), null],
+            [new Thread([setVar('j', calc(getVar('j'), 'PLUS', getVar('i')))])]
+        ),
+        logBlock(getVar('j')),
+    ];
+
+    test('함수 executor 에서도 같은 결과 (에러는 부모 Scope 로 보고)', async () => {
+        await compareModes(
+            program([...body(), logBlock(calc(getVar('missing'), 'PLUS', num('1')))]),
+            { initial: { i: 0, j: 0 }, funcExecutor: true }
+        );
+    });
+
+    test('같은 시작 블록으로 executor 를 여러 번 만든다', async () => {
+        await compareModes(program(body()), {
+            initial: { i: 0, j: 0 },
+            funcExecutor: true,
+            runs: 4,
+        });
+    });
+
+    test('호출 사이에 함수 내용이 바뀐다', async () => {
+        const build = () => {
+            const blocks = body();
+            return { first: script(blocks), blocks };
+        };
+        await compareModes(build, {
+            initial: { i: 0, j: 0 },
+            funcExecutor: true,
+            runs: 4,
+            onTick(t, prog) {
+                if (t === 5) {
+                    // 두 번째 블록(만약-아니면)을 지운다
+                    prog.blocks[0].next = prog.blocks[2];
+                }
+                if (t === 9) {
+                    // 반복 몸통에 블록을 넣는다
+                    prog.blocks[2].statements[0].first.next = logBlock(txt('added'));
+                }
+            },
+        });
+    });
+
+    test('바깥에서 executor.scope 를 처음 블록으로 되돌린다 (function_value 블록)', async () => {
+        const build = () => {
+            const blocks = [
+                new Block(
+                    'repeat_basic',
+                    [num('3'), null],
+                    [new Thread([setVar('i', calc(getVar('i'), 'PLUS', num('1')))])]
+                ),
+                logBlock(getVar('i')),
+            ];
+            return { first: script(blocks), blocks };
+        };
+        await compareModes(build, {
+            initial: { i: 0 },
+            funcExecutor: true,
+            onTick(t, prog, executor) {
+                if (t === 2) {
+                    executor.scope = new Entry.Scope(prog.blocks[0], executor);
+                }
+            },
+        });
+    });
+});
+
+describe('blockCompiler — 함수 매개변수 블록 (stringParam_*, booleanParam_*)', () => {
+    const strParam = () => new Block('stringParam_ab12', []);
+    const strParam2 = () => new Block('stringParam_ef56', []);
+    const boolParam = () => new Block('booleanParam_cd34', []);
+    const paramMap = { stringParam_ab12: 0, booleanParam_cd34: 1, stringParam_ef56: 2 };
+    const body = () => [
+        setVar('i', calc(getVar('i'), 'PLUS', strParam())),
+        new Block(
+            'if_else',
+            [boolParam(), null, null],
+            [new Thread([logBlock(calc(strParam(), 'MULTI', num('2')))]), new Thread([])]
+        ),
+        new Block(
+            'repeat_basic',
+            [strParam(), null],
+            [new Thread([setVar('j', calc(getVar('j'), 'PLUS', strParam2()))])]
+        ),
+        new Block(
+            'repeat_while_true',
+            [cmp(getVar('i'), 'GREATER', calc(strParam(), 'MULTI', num('3'))), 'until', null],
+            [new Thread([setVar('i', calc(getVar('i'), 'PLUS', num('1')))])]
+        ),
+        logBlock(andOr(boolParam(), 'AND', cmp(strParam2(), 'EQUAL', txt('abc')))),
+    ];
+
+    test('매개변수가 든 계산·조건·반복을 컴파일하고 결과가 같다', async () => {
+        const first = body()[0];
+        const plan = Entry.BlockCompiler._makePlan(first);
+        expect(plan.nodes.map((node) => node.type)).toEqual([
+            'calc_basic',
+            'get_variable',
+            'stringParam_ab12',
+        ]);
+        for (const params of [
+            ['3', true, 'abc'],
+            [2.5, false, 'x'],
+            ['', 1, 'abc'],
+            ['한글', 0, undefined],
+        ]) {
+            await compareModes(program(body()), {
+                initial: { i: 0, j: 0 },
+                funcExecutor: true,
+                register: () => ({ params, paramMap }),
+            });
+        }
+    });
+
+    test('없는 매개변수(paramMap 에 없음)와 register 가 빈 경우의 에러가 같다', async () => {
+        await compareModes(program(body()), {
+            initial: { i: 0, j: 0 },
+            funcExecutor: true,
+            register: () => ({ params: ['1'], paramMap: { stringParam_ab12: 0 } }),
+        });
+        await compareModes(
+            program([logBlock(calc(num('1'), 'PLUS', strParam())), logBlock(num('2'))]),
+            { funcExecutor: true, register: () => ({}) }
+        );
+    });
+
+    test('매개변수 값이 Promise 인 경우', async () => {
+        await compareModes(program(body()), {
+            initial: { i: 0, j: 0 },
+            funcExecutor: true,
+            register: () => ({
+                params: [Promise.resolve('2'), true, Promise.resolve('abc')],
+                paramMap,
+            }),
+        });
+    });
+
+    test('스키마가 없는 매개변수 블록(지워진 함수)은 원래 경로로 같은 에러를 낸다', async () => {
+        await compareModes(
+            program([
+                logBlock(calc(num('1'), 'PLUS', num('2'))),
+                logBlock(calc(num('1'), 'PLUS', new Block('stringParam_gone', []))),
+                // 왼쪽의 순수하지 않은 값이 먼저 평가된 뒤에 에러가 나야 한다
+                new Block('test_log_pair', [
+                    new Block('test_counter', []),
+                    calc(num('1'), 'PLUS', new Block('stringParam_gone', [])),
+                ]),
+                logBlock(num('3')),
+            ]),
+            { funcExecutor: true, register: () => ({ params: ['1'], paramMap }) }
+        );
+    });
+
+    test('실행 중 매개변수 func 가 바뀌면 바뀐 func 를 따른다', async () => {
+        const original = Entry.block.function_param_string.func;
+        try {
+            await compareModes(program(body()), {
+                initial: { i: 0, j: 0 },
+                funcExecutor: true,
+                register: () => ({ params: ['2', true, 'abc'], paramMap }),
+                onTick(t) {
+                    Entry.block.function_param_string.func = t >= 3 ? () => '5' : original;
+                },
+            });
+        } finally {
+            Entry.block.function_param_string.func = original;
+        }
+    });
+});
+
+describe('blockCompiler — 생성 소스에 작품 데이터가 들어가지 않는다', () => {
+    const malicious = [
+        '"); alert(1); //',
+        "'; fetch('https://evil.example'); '",
+        '`${alert(1)}`',
+        '\\u0061lert(1)',
+        '</script><script>alert(1)</script>',
+        '__proto__',
+        'constructor',
+    ];
+
+    test('블록 값·변수 id 에 악성 문자열이 있어도 소스는 숫자와 고정 토큰뿐이다', () => {
+        malicious.forEach((payload) => {
+            const block = logBlock(calc(getVar(payload), payload, txt(payload)));
+            const plan = Entry.BlockCompiler._makePlan(block);
+            const source = Entry.BlockCompiler._generateSource(plan);
+            expect(source).not.toContain(payload);
+            expect(source).not.toMatch(/["'`\\]/);
+            expect(() => Entry.BlockCompiler._assertSafeSource(source)).not.toThrow();
+        });
+    });
+
+    test('악성 문자열이 값으로 들어가도 실행 결과는 그 문자열 그대로다', async () => {
+        await compareModes(
+            program(malicious.map((payload) => logBlock(calc(txt(payload), 'PLUS', txt('')))))
+        );
+    });
+
+    test('허용 목록에 없는 블록 타입은 컴파일 대상이 아니다', () => {
+        const block = logBlock(new Block('alert(1)', [txt('x')]));
+        expect(Entry.BlockCompiler._makePlan(block)).toBeNull();
+    });
+
+    test('검사기는 따옴표·백틱·허용되지 않은 식별자를 막는다', () => {
+        const check = Entry.BlockCompiler._assertSafeSource;
+        expect(() => check('return function () { return "x"; };')).toThrow();
+        expect(() => check('return function () { return `x`; };')).toThrow();
+        expect(() => check('return function () { fetch(R); };')).toThrow();
+        expect(() => check('return function () { window.x = 1; };')).toThrow();
+        expect(() => check('return function (s) { return s.params; };')).not.toThrow();
+    });
+
+    test('같은 구조의 블록은 생성 함수 하나를 함께 쓴다 (구조 키 캐시)', () => {
+        Entry.BlockCompiler._clearCache();
+        Entry.useBlockCompiler = true;
+        resetVariables({ a: 1, b: 2 });
+        const run = (block) => new Entry.Scope(block, new Entry.Executor(block, {}, null)).run({});
+        run(logBlock(calc(getVar('a'), 'PLUS', num('1'))));
+        run(logBlock(calc(getVar('b'), 'MINUS', num('99'))));
+        expect(Entry.BlockCompiler._cacheSize()).toBe(1);
+        run(logBlock(cmp(getVar('a'), 'LESS', num('1'))));
+        expect(Entry.BlockCompiler._cacheSize()).toBe(2);
+        Entry.useBlockCompiler = false;
+    });
+});
+
+describe('blockCompiler — 값 블록 직접 계산 (intrinsic)', () => {
+    const TYPES = Entry.BlockCompiler.PURE_VALUE_TYPES;
+
+    afterEach(() => {
+        Entry.BlockCompiler._clearCache();
+    });
+
+    test('순수 값 블록 모두 자가 검사를 통과해 직접 계산한다', () => {
+        Entry.BlockCompiler._clearCache();
+        const runtime = Entry.BlockCompiler._runtime();
+        TYPES.forEach((type, index) => {
+            expect([type, typeof runtime.I[index]]).toEqual([type, 'function']);
+            expect(runtime.F[index]).toBe(Entry.block[type].func);
+        });
+    });
+
+    // 시드가 있는 난수 (실패를 재현할 수 있게)
+    function random(seed) {
+        let state = seed;
+        return () => {
+            state = (state * 1103515245 + 12345) % 2147483648;
+            return state / 2147483648;
+        };
+    }
+    const PIECES = [
+        () => 0,
+        () => -0,
+        (r) => Math.floor(r() * 2000) - 1000,
+        (r) => (r() - 0.5) * 1e6,
+        (r) => r() * 1e-7,
+        (r) => String(Math.floor(r() * 200) - 100),
+        (r) => String((r() - 0.5) * 100),
+        (r) => `${Math.floor(r() * 9)}e${Math.floor(r() * 40) - 20}`,
+        (r) => ` ${Math.floor(r() * 9)} `,
+        (r) => `0x${Math.floor(r() * 255).toString(16)}`,
+        (r) => `0${Math.floor(r() * 99)}`,
+        () => '',
+        () => '   ',
+        () => 'abc',
+        () => '한글',
+        () => '1,000',
+        () => '.5',
+        () => '5.',
+        () => '-',
+        () => NaN,
+        () => Infinity,
+        () => -Infinity,
+        () => true,
+        () => false,
+        () => null,
+        () => undefined,
+        () => 2 ** 53 + 2,
+        () => '9007199254740993',
+        () => 0.1,
+        () => 0.2,
+        () => '1e+21',
+        () => 1e21,
+    ];
+    const OPERATORS = {
+        calc_basic: ['PLUS', 'MINUS', 'MULTI', 'DIVIDE', 'MOD?'],
+        boolean_basic_operator: [
+            'EQUAL',
+            'NOT_EQUAL',
+            'GREATER',
+            'LESS',
+            'GREATER_OR_EQUAL',
+            'LESS_OR_EQUAL',
+            'X',
+        ],
+        boolean_and_or: ['AND', 'OR', 'X'],
+    };
+    const describeValue = (v) => (typeof v === 'string' ? JSON.stringify(v) : String(v));
+
+    function runOriginal(type, args) {
+        const schema = Entry.block[type];
+        const block = { type, params: args, data: {}, getSchema: () => schema };
+        const scope = new Entry.Scope(block, { entity: {} });
+        scope.values = args;
+        try {
+            return { value: schema.func.call(scope, scope.entity, scope) };
+        } catch (e) {
+            return { threw: e.message };
+        }
+    }
+    function runDirect(type, args) {
+        try {
+            return {
+                value: Entry.BlockCompiler._intrinsics[type]({ executor: { entity: {} } }, ...args),
+            };
+        } catch (e) {
+            return { threw: e.message };
+        }
+    }
+
+    test.each(Object.keys(OPERATORS))(
+        '%s: 무작위 입력 3만 개에서 원본 func 와 결과가 같다',
+        (type) => {
+            const r = random(20261208);
+            const pick = () => PIECES[Math.floor(r() * PIECES.length)](r);
+            const operators = OPERATORS[type];
+            const mismatches = [];
+            for (let i = 0; i < 30000 && mismatches.length < 5; i++) {
+                const args = [pick(), operators[Math.floor(r() * operators.length)], pick()];
+                const original = runOriginal(type, args);
+                const direct = runDirect(type, args);
+                const same =
+                    original.threw !== undefined || direct.threw !== undefined
+                        ? original.threw === direct.threw
+                        : Object.is(original.value, direct.value);
+                if (!same) {
+                    mismatches.push(
+                        `${args.map(describeValue).join(' ')} → ${describeValue(original.value)} / ${describeValue(direct.value)}`
+                    );
+                }
+            }
+            expect(mismatches).toEqual([]);
+        }
+    );
+
+    test('calc_basic: 운영 설정(BigNumber ERRORS false)에서 전체 정밀도 실수 20만 개도 원본과 같다', async () => {
+        const saved = BigNumber.config().ERRORS;
+        BigNumber.config({ ERRORS: false });
+        Entry.BlockCompiler._clearCache();
+        try {
+            const runtime = Entry.BlockCompiler._runtime();
+            // 표본(전체 정밀도 실수 포함) 자가 검사를 통과했고 BigInt 경로가 켜졌다
+            expect(typeof runtime.I[TYPES.indexOf('calc_basic')]).toBe('function');
+            expect(Entry.BlockCompiler._exactDecimalEnabled()).toBe(true);
+            const r = random(20261209);
+            const floats = [
+                () => Math.sin(r() * 100) * 300,
+                () => r() / 3,
+                () => (r() - 0.5) * 1e25,
+                () => (r() - 0.5) * 1e-9,
+                () => Math.floor(r() * 1000) / 10,
+                () => Number((r() * 100).toFixed(Math.floor(r() * 6))),
+                () => Math.floor((r() - 0.5) * 2 ** 60),
+                () => String(Math.cos(r() * 9)),
+                () => (r() < 0.5 ? 5e-324 : 1.7976931348623157e308),
+                () => PIECES[Math.floor(r() * PIECES.length)](r),
+            ];
+            const pick = () => floats[Math.floor(r() * floats.length)]();
+            const operators = ['PLUS', 'MINUS', 'MULTI', 'DIVIDE'];
+            const mismatches = [];
+            for (let i = 0; i < 200000 && mismatches.length < 5; i++) {
+                const args = [pick(), operators[i % 4], pick()];
+                const original = runOriginal('calc_basic', args);
+                const direct = runDirect('calc_basic', args);
+                const same =
+                    original.threw !== undefined || direct.threw !== undefined
+                        ? original.threw === direct.threw
+                        : Object.is(original.value, direct.value);
+                if (!same) {
+                    mismatches.push(
+                        `${args.map(describeValue).join(' ')} → ${describeValue(original.value)} / ${describeValue(direct.value)}`
+                    );
+                }
+            }
+            expect(mismatches).toEqual([]);
+
+            // 작품 실행에서도 같은 결과 (실수 누적: 사인값 × 0.1 을 더하고 곱하기)
+            await compareModes(
+                program([
+                    new Block(
+                        'repeat_basic',
+                        [num('40'), null],
+                        [
+                            new Thread([
+                                setVar('i', calc(getVar('i'), 'PLUS', num('0.1'))),
+                                setVar('j', calc(getVar('j'), 'MULTI', num('1.0000001'))),
+                                setVar('k', calc(getVar('k'), 'MINUS', getVar('i'))),
+                                logBlock(calc(getVar('j'), 'MULTI', getVar('k'))),
+                            ]),
+                        ]
+                    ),
+                ]),
+                { initial: { i: 0, j: 1 / 3, k: Math.PI } }
+            );
+        } finally {
+            BigNumber.config({ ERRORS: saved });
+            Entry.BlockCompiler._clearCache();
+        }
+    });
+
+    test('boolean_not·number·text: 표본 전부에서 원본 func 와 결과가 같다', () => {
+        const r = random(7);
+        const mismatches = [];
+        for (let i = 0; i < 5000; i++) {
+            const value = PIECES[i % PIECES.length](r);
+            [
+                ['boolean_not', [null, value, null]],
+                ['number', [value]],
+                ['text', [value]],
+            ].forEach(([type, args]) => {
+                const original = runOriginal(type, args);
+                const direct = runDirect(type, args);
+                if (!Object.is(original.value, direct.value)) {
+                    mismatches.push(`${type} ${describeValue(value)}`);
+                }
+            });
+        }
+        expect(mismatches).toEqual([]);
+    });
+
+    test('동작이 다른 func 는 자가 검사에서 걸러져 직접 계산하지 않는다', () => {
+        const schema = Entry.block.calc_basic;
+        const original = schema.func;
+        // BigNumber 를 쓰지 않는 덧셈 (0.1 + 0.2 결과가 다르다)
+        schema.func = function (sprite, script) {
+            const left = script.getNumberValue('LEFTHAND', script);
+            const right = script.getNumberValue('RIGHTHAND', script);
+            return left + right;
+        };
+        try {
+            Entry.BlockCompiler._clearCache();
+            const runtime = Entry.BlockCompiler._runtime();
+            expect(runtime.I[TYPES.indexOf('calc_basic')]).toBe(null);
+            expect(typeof runtime.I[TYPES.indexOf('boolean_not')]).toBe('function');
+        } finally {
+            schema.func = original;
+        }
+    });
+
+    test('실행 중 블록 func 가 바뀌면 바뀐 func 를 따른다 (두 모드 같은 결과)', async () => {
+        const schema = Entry.block.calc_basic;
+        const original = schema.func;
+        try {
+            await compareModes(
+                program([
+                    new Block(
+                        'repeat_basic',
+                        [num('6'), null],
+                        [
+                            new Thread([
+                                setVar('i', calc(getVar('i'), 'PLUS', num('1'))),
+                                logBlock(calc(getVar('i'), 'MULTI', num('10'))),
+                            ]),
+                        ]
+                    ),
+                ]),
+                {
+                    initial: { i: 0 },
+                    onTick(t) {
+                        if (t === 0) {
+                            schema.func = original;
+                            Entry.BlockCompiler._clearCache();
+                        }
+                        if (t === 3) {
+                            // 확장 기능 등이 블록 func 를 바꾸는 경우
+                            schema.func = function (...args) {
+                                return `wrapped:${original.apply(this, args)}`;
+                            };
+                        }
+                    },
+                }
+            );
+        } finally {
+            schema.func = original;
+        }
+    });
+});
+
+describe('blockCompiler — 함수 지역변수·리스트 항목 블록', () => {
+    // block_func.js 의 Entry.Func.getValue 와 같은 동작 (지역변수 목록에서 id 로 찾고 없거나 거짓이면 0)
+    const makeFunc = () => ({
+        localVariables: [],
+        getValue(variableId, localVariables) {
+            const found = _.find(
+                localVariables || this.localVariables,
+                (localVariable) => localVariable.id === variableId
+            );
+            return found?.value || 0;
+        },
+    });
+    const funcVar = (id) => new Block('get_func_variable', [id]);
+    const item = (listId, index) =>
+        new Block('value_of_index_from_list', [null, listId, null, index, null]);
+    const makeList = (values) => {
+        const array = values.map((data) => ({ data }));
+        return { getArray: () => array };
+    };
+    // Math.random 을 실행마다 같은 순서로 돌려준다 (RANDOM 인덱스 비교용)
+    let savedRandom;
+    function seedRandom() {
+        let state = 7;
+        Math.random = () => {
+            state = (state * 1103515245 + 12345) % 2147483648;
+            return state / 2147483648;
+        };
+    }
+    function setup(listValues) {
+        Object.keys(lists).forEach((key) => delete lists[key]);
+        Object.entries(listValues).forEach(([id, values]) => {
+            lists[id] = values === undefined ? { getArray: () => undefined } : makeList(values);
+        });
+        Object.keys(functions).forEach((key) => delete functions[key]);
+        functions.f1 = makeFunc();
+        seedRandom();
+    }
+    const localVariables = () => [
+        { id: 'f1_a', value: 3 },
+        { id: 'f1_b', value: '2.5' },
+        { id: 'f1_c', value: '' },
+    ];
+    beforeAll(() => {
+        savedRandom = Math.random;
+    });
+    afterAll(() => {
+        Math.random = savedRandom;
+    });
+
+    const body = () => [
+        new Block(
+            'repeat_basic',
+            [num('4'), null],
+            [
+                new Thread([
+                    setVar('i', calc(getVar('i'), 'PLUS', num('1'))),
+                    // 계산 안의 리스트 항목 (인덱스도 계산)
+                    setVar(
+                        's',
+                        calc(
+                            getVar('s'),
+                            'PLUS',
+                            calc(item('L', getVar('i')), 'MULTI', funcVar('f1_a'))
+                        )
+                    ),
+                    logBlock(calc(funcVar('f1_b'), 'PLUS', item('L', txt('LAST')))),
+                    logBlock(item('L', txt('RANDOM'))),
+                    logBlock(cmp(funcVar('f1_c'), 'EQUAL', item('L', num('1')))),
+                ]),
+            ]
+        ),
+        logBlock(funcVar('f1_missing')),
+        logBlock(item('L', txt('FIRST'))),
+    ];
+
+    test('계산·비교 안의 지역변수·리스트 항목을 컴파일하고 결과가 같다', async () => {
+        setup({ L: [10, '20', 'abc', 0.5, -3] });
+        const plan = Entry.BlockCompiler._makePlan(body()[0].statements[0].first.next);
+        expect(plan.nodes.map((node) => node.type)).toEqual([
+            'calc_basic',
+            'get_variable',
+            'calc_basic',
+            'value_of_index_from_list',
+            'get_variable',
+            'get_func_variable',
+        ]);
+        await compareModes(
+            () => {
+                setup({ L: [10, '20', 'abc', 0.5, -3] });
+                return { first: script(body()) };
+            },
+            { initial: { i: 0, s: 0 }, funcExecutor: true, localVariables }
+        );
+    });
+
+    test('범위 밖·빈 리스트·없는 리스트·배열이 없는 리스트의 에러가 같다', async () => {
+        for (const listValues of [{ L: [1, 2] }, { L: [] }, {}, { L: undefined }]) {
+            await compareModes(
+                () => {
+                    setup(listValues);
+                    return {
+                        first: script([
+                            logBlock(calc(num('1'), 'PLUS', item('L', num('2')))),
+                            logBlock(calc(num('1'), 'PLUS', item('L', num('3')))),
+                            logBlock(calc(num('1'), 'PLUS', item('L', num('1.5')))),
+                            logBlock(calc(num('1'), 'PLUS', item('L', txt('abc')))),
+                            logBlock(calc(num('1'), 'PLUS', item('L', txt('LAST')))),
+                            logBlock(num('9')),
+                        ]),
+                    };
+                },
+                { funcExecutor: true, localVariables }
+            );
+        }
+    });
+
+    test('없는 함수·지역변수 목록이 없는 executor 의 결과와 에러가 같다', async () => {
+        await compareModes(
+            () => {
+                setup({ L: [1] });
+                return {
+                    first: script([
+                        logBlock(calc(funcVar('f1_a'), 'PLUS', num('1'))),
+                        logBlock(calc(funcVar('f9_a'), 'PLUS', num('1'))),
+                        logBlock(calc(funcVar(''), 'PLUS', num('1'))),
+                        logBlock(num('9')),
+                    ]),
+                };
+            },
+            // 지역변수 목록이 없으면 함수 자신의 목록을 쓴다
+            { funcExecutor: true }
+        );
+    });
+
+    test('리스트 항목·지역변수 값이 Promise 인 경우', async () => {
+        await compareModes(
+            () => {
+                setup({ L: [Promise.resolve('7'), 2] });
+                return {
+                    first: script([
+                        logBlock(calc(item('L', num('1')), 'PLUS', funcVar('f1_a'))),
+                        logBlock(cmp(item('L', num('2')), 'LESS', funcVar('f1_a'))),
+                    ]),
+                };
+            },
+            {
+                funcExecutor: true,
+                localVariables: () => [{ id: 'f1_a', value: Promise.resolve('5') }],
+            }
+        );
+    });
+
+    test('빌드로 변수 이름이 바뀐 func 에서도 직접 계산하고, 비정상 id 는 원본과 같은 에러를 낸다', async () => {
+        // 운영 빌드의 get_func_variable 처럼 지역 변수 이름만 다른 func (에러 메시지가 달라진다)
+        const schema = Entry.block.get_func_variable;
+        const original = schema.func;
+        schema.func = function (e, t) {
+            const o = t.getField('VARIABLE', t);
+            const r = o.split('_');
+            const i = Entry.variableContainer.getFunction(r[0]);
+            return i.getValue(o, t.executor.localVariables);
+        };
+        try {
+            Entry.BlockCompiler._clearCache();
+            const runtime = Entry.BlockCompiler._runtime();
+            const index = Entry.BlockCompiler.PURE_VALUE_TYPES.indexOf('get_func_variable');
+            expect(typeof runtime.I[index]).toBe('function');
+            await compareModes(
+                () => {
+                    setup({ L: [1] });
+                    functions.g = { getValue: 1 };
+                    return {
+                        first: script([
+                            logBlock(calc(funcVar('f1_a'), 'PLUS', num('1'))),
+                            logBlock(calc(funcVar(0), 'PLUS', num('1'))),
+                            logBlock(calc(funcVar('constructor_a'), 'PLUS', num('1'))),
+                            logBlock(calc(funcVar('g_a'), 'PLUS', num('1'))),
+                            logBlock(calc(funcVar(['f1_a']), 'PLUS', num('1'))),
+                            logBlock(num('9')),
+                        ]),
+                    };
+                },
+                { funcExecutor: true, localVariables }
+            );
+            // 에러 메시지에 원본 func 의 변수 이름이 그대로 나와야 한다 (원본 func 로 계산했다는 뜻)
+            expect(errors.map((error) => error[3])).toEqual([
+                'o.split is not a function',
+                'i.getValue is not a function',
+                'i.getValue is not a function',
+                'o.split is not a function',
+            ]);
+        } finally {
+            schema.func = original;
+            Entry.BlockCompiler._clearCache();
+        }
+    });
+
+    test('무작위 인덱스 2만 개에서 리스트 항목 직접 계산이 원본 func 와 같다', () => {
+        setup({ L: [10, '20', 'abc', 0.5, -3, null, undefined, ''], E: [], U: undefined });
+        const r = (() => {
+            let state = 20261208;
+            return () => {
+                state = (state * 1103515245 + 12345) % 2147483648;
+                return state / 2147483648;
+            };
+        })();
+        const indexPieces = [
+            () => Math.floor(r() * 12) - 2,
+            () => String(Math.floor(r() * 12) - 2),
+            () => r() * 10,
+            () => ` ${Math.floor(r() * 9)} `,
+            () => `${Math.floor(r() * 9)}e0`,
+            () => `0x${Math.floor(r() * 9)}`,
+            () => ['FIRST', 'LAST', 'RANDOM', '', 'abc', '한글'][Math.floor(r() * 6)],
+            () => [NaN, Infinity, -0, true, false, null, undefined][Math.floor(r() * 7)],
+        ];
+        const listIds = ['L', 'E', 'U', 'missing'];
+        const schema = Entry.block.value_of_index_from_list;
+        const mismatches = [];
+        for (let i = 0; i < 20000 && mismatches.length < 5; i++) {
+            const index = indexPieces[Math.floor(r() * indexPieces.length)]();
+            const args = [null, listIds[Math.floor(r() * listIds.length)], null, index, null];
+            const block = {
+                type: 'value_of_index_from_list',
+                params: args,
+                data: {},
+                getSchema: () => schema,
+            };
+            const scope = new Entry.Scope(block, { entity: {} });
+            scope.values = args;
+            // RANDOM 은 두 쪽이 같은 난수를 받도록 같은 시드로 맞춘다
+            const seed = r();
+            const run = (fn) => {
+                Math.random = () => seed;
+                try {
+                    return { value: fn() };
+                } catch (e) {
+                    return { threw: e.message };
+                }
+            };
+            const original = run(() => schema.func.call(scope, scope.entity, scope));
+            const direct = run(() =>
+                Entry.BlockCompiler._intrinsics.value_of_index_from_list(
+                    { executor: { entity: {} } },
+                    ...args
+                )
+            );
+            const same =
+                original.threw !== undefined || direct.threw !== undefined
+                    ? original.threw === direct.threw
+                    : Object.is(original.value, direct.value);
+            if (!same) {
+                mismatches.push(
+                    `${args[1]}[${String(index)}] → ${JSON.stringify(original)} / ${JSON.stringify(direct)}`
+                );
+            }
+        }
+        expect(mismatches).toEqual([]);
+    });
+});

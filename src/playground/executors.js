@@ -4,8 +4,22 @@
 import Thread from './thread';
 import Scope from './scope';
 import STATIC from '../util/static';
-import generateHash from '../util/functions/generateHash';
 import generateId from '../util/functions/generateId';
+
+function isEmptyPlainObject(obj) {
+    if (!obj || typeof obj !== 'object') {
+        return false;
+    }
+    // eslint-disable-next-line no-unused-vars
+    for (const key in obj) {
+        return false;
+    }
+    return true;
+}
+
+function isOfflinePage() {
+    return window.location.href.indexOf('file://') === 0;
+}
 
 class Executor {
     constructor(block, entity, code) {
@@ -37,19 +51,18 @@ class Executor {
         }
 
         const entity = this.entity;
-        const isOffline = window.location.href.indexOf('file://') === 0;
         while (true) {
             let returnVal = null;
             executedBlocks.push(this.scope.block);
             try {
                 const schema = this.scope.block.getSchema();
-                if (schema.class === 'ai_learning' && isOffline) {
+                if (schema.class === 'ai_learning' && isOfflinePage()) {
                     throw new Entry.Utils.OfflineError();
                 }
                 if (schema && Entry.skeleton[schema.skeleton].executable) {
                     Entry.dispatchEvent('blockExecute', this.scope.block && this.scope.block.view);
                     returnVal = this.scope.run(entity);
-                    this.scope.key = generateHash();
+                    this.scope.resetKey();
                 }
             } catch (e) {
                 if (e.name === 'AsyncError') {
@@ -79,49 +92,15 @@ class Executor {
             if (returnVal instanceof Promise) {
                 promises.push(returnVal);
                 this.paused = true;
-                returnVal
-                    .then((returnVal) => {
-                        this.valueMap = {};
-                        this.valueState = {};
-                        this.paused = false;
-                        if (returnVal === STATIC.CONTINUE || returnVal === this.scope) {
-                            return;
-                        }
-                        if (this.scope.block && Entry.engine.isState('run')) {
-                            this.scope = new Scope(this.scope.block.getNextBlock(), this);
-                        }
-                        if (this.scope.block === null && this._callStack.length) {
-                            const oldScope = this.scope;
-                            this.scope = this._callStack.pop();
-                            if (this.scope.isLooped !== oldScope.isLooped) {
-                                this.isLooped = true;
-                            }
-                        }
-                    })
-                    .catch((e) => {
-                        this.paused = false;
-                        if (e.name === 'AsyncError') {
-                            returnVal = STATIC.BREAK;
-                        } else if (e.name === 'IncompatibleError') {
-                            Entry.Utils.stopProjectWithToast(this.scope, 'IncompatibleError', e);
-                        } else if (this.isFuncExecutor) {
-                            //function executor
-                            Entry.Utils.stopProjectWithToast(this.parentScope, undefined, e);
-                        } else if (e.name === 'RangeError') {
-                            Entry.toast.alert(
-                                Lang.Workspace.RecursiveCallWarningTitle,
-                                Lang.Workspace.RecursiveCallWarningContent
-                            );
-                            Entry.Utils.stopProjectWithToast(this.scope, undefined, e);
-                        } else {
-                            Entry.Utils.stopProjectWithToast(this.scope, undefined, e);
-                        }
-                    });
+                this._waitPromise(returnVal);
                 break;
-            } else if (returnVal === undefined || returnVal === null || returnVal === STATIC.PASS) {
+            } else if (
+                returnVal === undefined ||
+                returnVal === null ||
+                returnVal === STATIC.PASS
+            ) {
                 this.scope = new Scope(this.scope.block.getNextBlock(), this);
-                this.valueMap = {};
-                this.valueState = {};
+                this._resetValueCache();
                 if (this.scope.block === null) {
                     if (this._callStack.length) {
                         const oldScope = this.scope;
@@ -135,17 +114,73 @@ class Executor {
                     }
                 }
             } else if (returnVal === STATIC.CONTINUE) {
-                this.valueMap = {};
-                this.valueState = {};
+                this._resetValueCache();
             } else if (returnVal === this.scope) {
-                this.valueMap = {};
-                this.valueState = {};
+                this._resetValueCache();
                 break;
             } else if (returnVal === STATIC.BREAK) {
                 break;
             }
         }
         return { promises, blocks: executedBlocks };
+    }
+
+    /**
+     * 블록이 Promise 를 돌려줬을 때의 처리. execute() 루프 안에 두면 콜백이 루프 변수를 잡아
+     * babel(ES5 변환)이 루프 전체를 반복마다 클로저를 만드는 함수로 바꾸므로 메서드로 뺐다.
+     */
+    _waitPromise(promise) {
+        promise
+            .then((returnVal) => {
+                this._resetValueCache();
+                this.paused = false;
+                if (returnVal === STATIC.CONTINUE || returnVal === this.scope) {
+                    return;
+                }
+                if (this.scope.block && Entry.engine.isState('run')) {
+                    this.scope = new Scope(this.scope.block.getNextBlock(), this);
+                }
+                if (this.scope.block === null && this._callStack.length) {
+                    const oldScope = this.scope;
+                    this.scope = this._callStack.pop();
+                    if (this.scope.isLooped !== oldScope.isLooped) {
+                        this.isLooped = true;
+                    }
+                }
+            })
+            .catch((e) => {
+                this.paused = false;
+                if (e.name === 'AsyncError') {
+                    // 원래 코드는 여기서 루프 변수 returnVal 에 BREAK 를 넣었지만,
+                    // 루프를 이미 빠져나온 뒤라 쓰이지 않는 값이었다.
+                } else if (e.name === 'IncompatibleError') {
+                    Entry.Utils.stopProjectWithToast(this.scope, 'IncompatibleError', e);
+                } else if (this.isFuncExecutor) {
+                    //function executor
+                    Entry.Utils.stopProjectWithToast(this.parentScope, undefined, e);
+                } else if (e.name === 'RangeError') {
+                    Entry.toast.alert(
+                        Lang.Workspace.RecursiveCallWarningTitle,
+                        Lang.Workspace.RecursiveCallWarningContent
+                    );
+                    Entry.Utils.stopProjectWithToast(this.scope, undefined, e);
+                } else {
+                    Entry.Utils.stopProjectWithToast(this.scope, undefined, e);
+                }
+            });
+    }
+
+    /**
+     * valueMap·valueState 를 비운다. 비어 있으면 새 객체를 만들지 않는다.
+     * 이 객체에 값을 쓰는 곳은 scope.js 의 _setExecutorValueMap·_setChildBlockState 뿐이다.
+     */
+    _resetValueCache() {
+        if (!isEmptyPlainObject(this.valueMap)) {
+            this.valueMap = {};
+        }
+        if (!isEmptyPlainObject(this.valueState)) {
+            this.valueState = {};
+        }
     }
 
     checkExecutorError(error) {

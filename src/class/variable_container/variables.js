@@ -1,6 +1,25 @@
 // VariableContainer 의 변수·리스트를 설정·추가·삭제하고 이름을 바꾸거나 찾는 메서드.
 // variable_container.js 가 클래스 메서드와 같은 속성(열거 안 됨)으로 prototype 에 붙인다.
 
+/**
+ * _.find(collection, { id_ }) 와 같은 결과를 돌려준다.
+ * 블록이 실행될 때마다 불려서, 흔한 경우(배열 + 문자열 id)만 단순 반복문으로 찾는다.
+ * lodash matches 는 원시값 하나를 비교할 때 `v != null && v.id_ === id` 로 판단하므로 결과가 같다.
+ * 그 밖의 경우(배열이 아님, 문자열이 아닌 id)는 예전처럼 _.find 에 맡긴다.
+ */
+function findById(collection, id) {
+    if (typeof id !== 'string' || !Array.isArray(collection)) {
+        return _.find(collection, { id_: id });
+    }
+    for (let i = 0; i < collection.length; i++) {
+        const item = collection[i];
+        if (item != null && item.id_ === id) {
+            return item;
+        }
+    }
+    return undefined;
+}
+
 const variables = {
     /**
      * @param {!Array.<variable model>} variables
@@ -92,10 +111,9 @@ const variables = {
      * @return {Entry.Variable}
      */
     getVariable(id_, entity = {}) {
-        const criteria = { id_ };
-        let variable = _.find(this.variables_, criteria);
+        let variable = findById(this.variables_, id_);
         if (entity.isClone && variable.object_) {
-            variable = _.find(entity.variables, criteria);
+            variable = findById(entity.variables, id_);
         }
 
         return variable;
@@ -106,10 +124,9 @@ const variables = {
      * @return {Entry.List}
      */
     getList(listId, { isClone, lists } = {}) {
-        const criteria = { id_: listId };
-        let list = _.find(this.lists_, criteria);
+        let list = findById(this.lists_, listId);
         if (isClone && list.object_) {
-            list = _.find(lists, criteria);
+            list = findById(lists, listId);
         }
 
         return list;
