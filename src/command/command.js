@@ -2,7 +2,7 @@
 
 Entry.Command = {};
 
-(function(c) {
+(function (c) {
     c[Entry.STATIC.COMMAND_TYPES.do] = {
         recordable: Entry.STATIC.RECORDABLE.SKIP,
         log(objectId) {

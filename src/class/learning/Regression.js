@@ -9,17 +9,7 @@ import _isNaN from 'lodash/isNaN';
 import LearningBase from './LearningBase';
 import Utils from './Utils';
 
-export const classes = [
-    'ai_learning_train',
-    'ai_learning_regression',
-    'regression_attr_1',
-    'regression_attr_2',
-    'regression_attr_3',
-    'regression_attr_4',
-    'regression_attr_5',
-    'regression_attr_6',
-    'ai_learning_train_chart',
-];
+export { REGRESSION_CLASSES as classes } from './constants';
 
 class Regression extends LearningBase {
     type = 'regression';
@@ -61,8 +51,8 @@ class Regression extends LearningBase {
                         `<em>${Lang.AiLearning.model_attr_str} ${index + 1}</em>: ${field}`
                 )}
                 <em>${Lang.AiLearning.predict}</em>${this.predictFields[0]}<em>${
-                Lang.AiLearning.equation
-            }</em>${this.result.equation}
+                    Lang.AiLearning.equation
+                }</em>${this.result.equation}
             `,
         });
     }
@@ -75,17 +65,19 @@ class Regression extends LearningBase {
             let percent = 0;
             this.trainCallback(1);
             const { inputs, outputs } = convertToTfData(this.table, this.trainParam);
-            const { model, trainHistory, a, b, graphData = [], rsquared, normResult } = await train(
-                inputs,
-                outputs,
-                this.trainParam,
-                undefined,
-                () => {
-                    currentEpoch = currentEpoch + 1;
-                    percent = _floor((currentEpoch / this.trainParam.epochs) * 100);
-                    this.trainCallback(Math.min(percent, 100));
-                }
-            );
+            const {
+                model,
+                trainHistory,
+                a,
+                b,
+                graphData = [],
+                rsquared,
+                normResult,
+            } = await train(inputs, outputs, this.trainParam, undefined, () => {
+                currentEpoch = currentEpoch + 1;
+                percent = _floor((currentEpoch / this.trainParam.epochs) * 100);
+                this.trainCallback(Math.min(percent, 100));
+            });
             this.model = model;
             const { acc = [] } = trainHistory?.history || {};
             const accuracy = _max(acc) || 0;
@@ -119,8 +111,8 @@ class Regression extends LearningBase {
                             `<em>${Lang.AiLearning.model_attr_str} ${index + 1}</em> ${field}`
                     )}
                     <em>${Lang.AiLearning.predict}</em> ${this.predictFields[0]}<em>${
-                    Lang.AiLearning.equation
-                }</em>${this.result.equation}
+                        Lang.AiLearning.equation
+                    }</em>${this.result.equation}
                 `,
             });
         } catch (e) {

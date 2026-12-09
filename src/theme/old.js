@@ -81,7 +81,7 @@ module.exports = {
         },
         common: {
             WHITE: '#FFFFFF',
-            DARK: '#000000'
-        }
+            DARK: '#000000',
+        },
     },
 };

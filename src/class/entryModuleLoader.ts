@@ -1,5 +1,5 @@
-import fetch from 'isomorphic-fetch';
-import cryptojs from 'crypto-js';
+// 전체를 가져오면 메인 번들에 crypto-js 전체(약 60KB)가 들어가므로 SHA1 만 가져온다.
+import SHA1 from 'crypto-js/sha1';
 import { EntryBlock, EntryBlockModule, EntryHardwareBlockModule } from '../../types/index';
 
 type EntryBlockRegisterSchema = {
@@ -32,7 +32,7 @@ class EntryModuleLoader {
             }
         }
 
-        const key = cryptojs.SHA1(blockFile);
+        const key = SHA1(blockFile);
         // sha1 key를 이용한 블럭 파일 검증.
         if (window.navigator.onLine) {
             try {
@@ -64,7 +64,7 @@ class EntryModuleLoader {
             throw new Error('MODULE NOT EXIST');
         }
         let result = await response.text();
-        const key = cryptojs.SHA1(result).toString();
+        const key = SHA1(result).toString();
         const isValid = Entry.HARDWARE_LITE_LIST.some(
             (item: any) => item.name == name && item.sha1 == key
         );
@@ -80,7 +80,10 @@ class EntryModuleLoader {
     }
 
     async loadScript(name: string, code: string, isLite?: boolean) {
-        return await new Promise(async (resolve, reject) => {
+        // 외부 모듈은 내장 하드웨어 모듈의 블록과 목록을 덮어쓴다. 내장 모듈이 늦게 와서
+        // 거꾸로 덮어쓰지 않도록 먼저 받는다.
+        await Entry.loadHardwareModules();
+        return await new Promise<void>(async (resolve, reject) => {
             const scriptElementId = `entryModuleScript${Date.now()}`;
             const scriptElement = document.createElement('script');
             scriptElement.id = scriptElementId;
@@ -332,7 +335,7 @@ Entry.loadLiteTestModule = async (file: File, name: string) => {
 };
 
 Entry.loadLiteTestModuleUploader = () => {
-    const headerBtns = document.querySelector('section');
+    const headerBtns = document.querySelector('section')!;
     const fileInput = document.createElement('input');
     fileInput.type = 'file';
     const nameInput = document.createElement('input');
@@ -340,8 +343,8 @@ Entry.loadLiteTestModuleUploader = () => {
     const loadButton = document.createElement('button');
     loadButton.innerText = '적용';
     const handleUpdate = async () => {
-        const file = fileInput.files[0];
-        fileInput.value = null;
+        const file = fileInput.files![0];
+        fileInput.value = null!;
         await Entry.loadLiteTestModule(file, nameInput.value);
     };
 

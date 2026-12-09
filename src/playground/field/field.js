@@ -1,15 +1,13 @@
 /*
  *
  */
-'use strict';
-
 const _cache = new Map();
 let invisibleCanvas = undefined;
 let invisibleContext = undefined;
 /*
  *
  */
-Entry.Field = class Field {
+class Field {
     constructor(content, blockView, index) {
         this.TEXT_LIMIT_LENGTH = 20;
 
@@ -169,7 +167,7 @@ Entry.Field = class Field {
         if (contents && !_.isEmpty(contents.reference)) {
             const reference = contents.reference.concat();
             if (reference[0][0] === '%') {
-                data = this._block.params[parseInt(reference.shift().substr(1)) - 1];
+                data = this._block.params[parseInt(reference.shift().substr(1), 10) - 1];
             }
             if (!data) {
                 return data;
@@ -195,7 +193,7 @@ Entry.Field = class Field {
             const index = ref.pop();
             let targetBlock = this._block.params[this._index];
             if (ref.length && ref[0][0] === '%') {
-                targetBlock = this._block.params[parseInt(ref.shift().substr(1)) - 1];
+                targetBlock = this._block.params[parseInt(ref.shift().substr(1), 10) - 1];
             }
             if (ref.length) {
                 targetBlock = targetBlock.getDataByPointer(ref);
@@ -446,4 +444,8 @@ Entry.Field = class Field {
         }
         return bBox;
     }
-};
+}
+
+Entry.Field = Field;
+
+export default Field;

@@ -1,11 +1,11 @@
-// 'use strict';
+import Observer from './observer';
 
 /*
  * Entry Model object generator.
  * @param {object} obj
  */
-Entry.Model = function(obj, isSeal) {
-    const model = Entry.Model;
+function Model(obj, isSeal) {
+    const model = Model;
     model.generateSchema(obj);
     model.generateSetter(obj);
     model.generateObserve(obj);
@@ -14,10 +14,10 @@ Entry.Model = function(obj, isSeal) {
     }
 
     return obj;
-};
+}
 
-(function(m) {
-    m.generateSchema = function(obj) {
+(function (m) {
+    m.generateSchema = function (obj) {
         let schema = obj.schema;
         if (schema === undefined) {
             return;
@@ -30,7 +30,7 @@ Entry.Model = function(obj, isSeal) {
         }
         obj.data = {};
         for (const key in schema) {
-            (function(localKey) {
+            (function (localKey) {
                 obj.data[localKey] = schema[localKey];
                 Object.defineProperty(obj, localKey, {
                     get() {
@@ -42,11 +42,11 @@ Entry.Model = function(obj, isSeal) {
         obj._toJSON = this._toJSON;
     };
 
-    m.generateSetter = function(obj) {
+    m.generateSetter = function (obj) {
         obj.set = this.set;
     };
 
-    m.set = function(data, isSilent) {
+    m.set = function (data, isSilent) {
         const oldValue = {};
         const keys = Object.keys(data);
         for (const key in this.data) {
@@ -68,7 +68,7 @@ Entry.Model = function(obj, isSeal) {
         }
     };
 
-    m.generateObserve = function(obj) {
+    m.generateObserve = function (obj) {
         obj.observers = [];
         obj.observe = this.observe;
         obj.unobserve = this.unobserve;
@@ -81,15 +81,15 @@ Entry.Model = function(obj, isSeal) {
      * @param {?object} attrs includes which property to watch. Should be array or null.
      * @param {boolean} isNotify
      */
-    m.observe = function(object, funcName, attrs, isNotify) {
-        const observer = new Entry.Observer(this.observers, object, funcName, attrs);
+    m.observe = function (object, funcName, attrs, isNotify) {
+        const observer = new Observer(this.observers, object, funcName, attrs);
         if (isNotify !== false) {
             object[funcName]([]);
         }
         return observer;
     };
 
-    m.unobserve = function(observer) {
+    m.unobserve = function (observer) {
         observer.destroy();
     };
 
@@ -97,7 +97,7 @@ Entry.Model = function(obj, isSeal) {
      * @param {object|string} key
      * @param {} oldValue
      */
-    m.notify = function(keys, oldValue) {
+    m.notify = function (keys, oldValue) {
         if (typeof keys === 'string') {
             keys = [keys];
         }
@@ -120,7 +120,7 @@ Entry.Model = function(obj, isSeal) {
             }
 
             observeData.object[observeData.funcName](
-                attrs.forEach((key) => ({
+                attrs.map((key) => ({
                     name: key,
                     object: that,
                     oldValue: oldValue[key],
@@ -129,11 +129,15 @@ Entry.Model = function(obj, isSeal) {
         });
     };
 
-    m._toJSON = function() {
+    m._toJSON = function () {
         const json = {};
         for (const key in this.data) {
             json[key] = this.data[key];
         }
         return json;
     };
-})(Entry.Model);
+})(Model);
+
+Entry.Model = Model;
+
+export default Model;

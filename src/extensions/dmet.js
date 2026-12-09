@@ -579,7 +579,9 @@ class dmetList {
             delete this.#object[oldData.key];
             this.#array.splice(oldIndex, 1);
             return this.getOperation({ type: 'delete', key });
-        } catch (e) {}
+        } catch (e) {
+            // 없는 키면 아무것도 하지 않고 undefined 를 돌려준다.
+        }
     }
 
     #replace({ key, data, newKey = CommonUtils.generateId() }) {
@@ -593,7 +595,9 @@ class dmetList {
             item.data = data;
             this.#object[newKey] = item;
             return this.getOperation({ type: 'replace', key, data, newKey });
-        } catch (e) {}
+        } catch (e) {
+            // 없는 키면 아무것도 하지 않고 undefined 를 돌려준다.
+        }
     }
 }
 
@@ -817,7 +821,7 @@ class dmet {
     }
 
     unsubscribe(key) {
-        this.#subscriber.delete(key, callback);
+        this.#subscriber.delete(key);
     }
 
     notify(...args) {

@@ -8,16 +8,7 @@ import _isNaN from 'lodash/isNaN';
 import LearningBase from './LearningBase';
 import Utils from './Utils';
 
-export const classes = [
-    'ai_learning_train',
-    'ai_learning_logistic_regression',
-    'logistic_regression_attr_1',
-    'logistic_regression_attr_2',
-    'logistic_regression_attr_3',
-    'logistic_regression_attr_4',
-    'logistic_regression_attr_5',
-    'logistic_regression_attr_6',
-];
+export { LOGISTIC_REGRESSION_CLASSES as classes } from './constants';
 
 class LogisticRegression extends LearningBase {
     type = 'logistic_regression';
@@ -90,16 +81,8 @@ class LogisticRegression extends LearningBase {
         this.trainCallback(1);
 
         const { validationRate = 0.25, testRate = 0.2 } = this.trainParam;
-        const {
-            trainData,
-            validateData,
-            testArr,
-            select,
-            fields,
-            valueMap,
-            dataLength,
-            numClass,
-        } = getData(validationRate, testRate, this.table, this.trainParam);
+        const { trainData, validateData, testArr, select, fields, valueMap, dataLength, numClass } =
+            getData(validationRate, testRate, this.table, this.trainParam);
 
         this.valueMap = Object.fromEntries(
             Object.entries(valueMap).map(([key, value]) => [value, key])

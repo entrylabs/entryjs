@@ -1,4 +1,6 @@
-Entry.FieldLineBreak = class FieldLineBreak extends Entry.Field {
+import Field from './field';
+
+Entry.FieldLineBreak = class FieldLineBreak extends Field {
     constructor(content, blockView, index) {
         super();
         this._block = blockView.block;

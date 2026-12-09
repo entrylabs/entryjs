@@ -8,34 +8,13 @@ import _isNaN from 'lodash/isNaN';
 import Utils from './Utils';
 const SVM = require('libsvm-js/asm');
 
-export const classes = [
-    'ai_learning_train',
-    'ai_learning_svm',
-    'svm_attr_1',
-    'svm_attr_2',
-    'svm_attr_3',
-    'svm_attr_4',
-    'svm_attr_5',
-    'svm_attr_6',
-];
+import {
+    SVM_CLASSES as classes,
+    SVM_KERNEL_STRING_TYPE as KERNEL_STRING_TYPE,
+    SVM_OPTION_DEFAULT_VALUE as OPTION_DEFAULT_VALUE,
+} from './constants';
 
-export const KERNEL_STRING_TYPE = {
-    LINEAR: 'linear',
-    POLYNOMIAL: 'polynomial',
-    RBF: 'rbf',
-};
-
-export const OPTION_DEFAULT_VALUE = {
-    epochs: 30,
-    batchSize: 16,
-    k: 4,
-    initialCentroids: 'kmpp',
-    neighbors: 10,
-    validationRate: 0.25,
-    C: 0.00001,
-    degree: 3,
-    gamma: 1,
-};
+export { classes, KERNEL_STRING_TYPE, OPTION_DEFAULT_VALUE };
 
 class Svm extends LearningBase {
     type = 'svm';
@@ -103,15 +82,8 @@ class Svm extends LearningBase {
         this.trainCallback(1);
         this.checkTrainOptionValidation();
         const { testRate = 0.2, C, kernel, degree, gamma } = this.trainParam;
-        const {
-            trainX,
-            trainY,
-            testArr,
-            select,
-            fields,
-            PREDICT_STR2NUM_MAP,
-            numClass,
-        } = this.getData(testRate, this.table);
+        const { trainX, trainY, testArr, select, fields, PREDICT_STR2NUM_MAP, numClass } =
+            this.getData(testRate, this.table);
         const svmTrainOption = {
             kernel,
             C,

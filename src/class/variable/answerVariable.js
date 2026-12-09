@@ -19,9 +19,7 @@ class AnswerVariable extends Variable {
                 if (parseInt(this.getValue(), 10) == this.getValue()) {
                     this.valueView_.text = v;
                 } else {
-                    this.valueView_.text = Number(v)
-                        .toFixed(1)
-                        .replace('.00', '');
+                    this.valueView_.text = Number(v).toFixed(1).replace('.00', '');
                 }
             } else {
                 this.valueView_.text = this.getValue();

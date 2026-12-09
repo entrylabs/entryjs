@@ -99,27 +99,37 @@ export class DeviceInformationService {
         const modelNumber = await this.readStringCharacteristic(
             DeviceInformationCharacteristic.modelNumber
         );
-        if (modelNumber) info.modelNumber = modelNumber;
+        if (modelNumber) {
+            info.modelNumber = modelNumber;
+        }
 
         const serialNumber = await this.readStringCharacteristic(
             DeviceInformationCharacteristic.serialNumber
         );
-        if (serialNumber) info.serialNumber = serialNumber;
+        if (serialNumber) {
+            info.serialNumber = serialNumber;
+        }
 
         const firmwareRevision = await this.readStringCharacteristic(
             DeviceInformationCharacteristic.firmwareRevision
         );
-        if (firmwareRevision) info.firmwareRevision = firmwareRevision;
+        if (firmwareRevision) {
+            info.firmwareRevision = firmwareRevision;
+        }
 
         const hardwareRevision = await this.readStringCharacteristic(
             DeviceInformationCharacteristic.hardwareRevision
         );
-        if (hardwareRevision) info.hardwareRevision = hardwareRevision;
+        if (hardwareRevision) {
+            info.hardwareRevision = hardwareRevision;
+        }
 
         const manufacturer = await this.readStringCharacteristic(
             DeviceInformationCharacteristic.manufacturer
         );
-        if (manufacturer) info.manufacturer = manufacturer;
+        if (manufacturer) {
+            info.manufacturer = manufacturer;
+        }
 
         return info;
     }

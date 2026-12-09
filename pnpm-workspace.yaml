@@ -8,15 +8,17 @@ packages:
 # 설치가 ERR_PNPM_IGNORED_BUILDS 로 exit 1 한다 (CI 가 여기서 죽는다).
 # pnpm 11 은 이 판단을 allowBuilds 맵으로 받는다.
 #   core-js  : postinstall 이 후원 안내 메시지 출력뿐 -> 실행 불필요
+#   @parcel/watcher : jest 30 의 jest-haste-map 이 쓴다. install 스크립트는
+#                     npm_config_build_from_source=true 일 때만 소스 빌드하고,
+#                     평소에는 optionalDependencies 의 플랫폼별 바이너리를 쓴다 -> 실행 불필요
+#   unrs-resolver   : jest 30 의 jest-resolve 가 쓴다. postinstall 은 플랫폼별 바이너리가
+#                     optionalDependencies 로 설치되지 않았을 때 내려받는 대체 경로 -> 실행 불필요
 #   fsevents : webpack 5 가 쓰는 fsevents 2 는 빌드된 바이너리를 포함해 실행 불필요.
-#              (jest 24 가 끌고 오던 1.2.13 레거시 모듈은 jest 30 으로 올리며 빠졌다)
-#   @parcel/watcher : jest 30 의 jest-haste-map 이 쓴다. 플랫폼별 빌드된 바이너리를
-#              optionalDependencies 로 받고, install 스크립트는 바이너리가 없을 때 소스 빌드용
-#              -> 실행 불필요
 allowBuilds:
   '@parcel/watcher': false
   core-js: false
   fsevents: false
+  unrs-resolver: false
 
 overrides:
   'pixi.js': '5.3.7'
@@ -24,8 +26,9 @@ overrides:
   'xmlhttprequest-ssl@^1': '^1.6.3'
   'form-data@^2': '^2.5.6'
   'form-data@^4': '^4.0.6'
-  'shell-quote@^1': '^1.9.0'
-  'websocket-driver@^0.7': '^0.7.5'
+  'shell-quote@^1': '^1.11.0'
+  # websocket-driver 0.8.2, cross-spawn 7.1.0 은 2026-12-04 기준 나온 지 일주일이 안 돼 최소 수정 버전으로 고정했다.
+  'websocket-driver@<0.8.2': '0.8.2'
   'minimist@<1': '^0.2.4'
   'minimist@^1': '^1.2.6'
   'fast-uri@^3': '^3.1.9'
@@ -38,21 +41,28 @@ overrides:
   'glob@^13': '^14.0.6'
   'brace-expansion@^1': '^1.1.21'
   'brace-expansion@^2': '^2.1.2'
+  'brace-expansion@^5': '^5.0.12'
   'node-forge@^1': '^1.4.3'
   'picomatch@^2': '^2.3.2'
   'path-to-regexp@^0.1': '^0.1.13'
   'flatted@^3': '^3.4.2'
   'ws@^5': '^5.2.5'
-  'ws@^7': '^7.5.11'
-  'ws@^8': '^8.21.0'
-  'serialize-javascript@^6': '^7.0.5'
+  'ws@^7': '^7.5.14'
+  'ws@^8': '^8.23.0'
+  'serialize-javascript@^6': '^7.1.3'
+  'serialize-javascript@^7': '^7.1.3'
   '@babel/plugin-transform-modules-systemjs@^7': '^7.29.4'
   'ajv@^6': '^6.14.0'
   'ajv@^8': '^8.18.0'
-  'qs@^6': '^6.16.0'
-  'body-parser@^1': '^1.20.6'
+  # GHSA-6pq8-jhm2-2vcw 는 6.16.1 에서 고쳐졌다. 6.16.2, 6.17.0 은 나온 지 하루라 2026-10-28 에는 6.16.1 로 고정했다.
+  'qs@^6': '6.16.1'
+  'body-parser@^1': '^1.20.9'
+  'proxy-addr@^2': '^2.0.8'
+  'compression@^1': '^1.8.2'
   'follow-redirects@^1': '^1.16.2'
-  'http-proxy-middleware@^2': '^2.0.10'
+  'http-proxy-middleware@^2': '^2.0.12'
   'launch-editor@^2': '^2.14.2'
   'postcss-selector-parser@^6': '^6.1.5'
-  'brace-expansion@^5': '^5.0.12'
+  'uuid@^8': '^11.1.1'
+  'cross-spawn@^7': '7.1.0'
+  'terser@^5': '^5.51.3'

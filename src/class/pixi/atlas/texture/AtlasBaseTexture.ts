@@ -6,8 +6,12 @@ export class AtlasBaseTexture extends BaseTexture {
     private _ctx: CanvasRenderingContext2D;
     private _activated: boolean;
 
-    constructor(private _viewer?: AtlasCanvasViewer, scaleMode?: number) {
-        super(null, { scaleMode });
+    constructor(
+        private _viewer?: AtlasCanvasViewer,
+        scaleMode?: number
+    ) {
+        // PIXI 는 resource 로 null 을 받지만 타입 선언에는 빠져 있다.
+        super(null!, { scaleMode });
     }
 
     get activated(): boolean {
@@ -18,7 +22,7 @@ export class AtlasBaseTexture extends BaseTexture {
         const resource = new resources.CanvasResource(canvas);
         this.setResource(resource);
         this._canvas = canvas;
-        this._ctx = canvas.getContext('2d');
+        this._ctx = canvas.getContext('2d')!;
     }
 
     getCanvas(): HTMLCanvasElement {
@@ -34,7 +38,7 @@ export class AtlasBaseTexture extends BaseTexture {
         this._canvas.width = MAX_SIZE;
         this._canvas.height = MAX_SIZE;
         // this.hasLoaded = true; deprecated v5
-        this._viewer.add(this._canvas);
+        this._viewer!.add(this._canvas);
     }
 
     deactivate() {
@@ -46,8 +50,9 @@ export class AtlasBaseTexture extends BaseTexture {
 
     destroy() {
         super.destroy();
-        this._canvas = null;
-        this._ctx = null;
+        // destroy 뒤에는 이 객체를 쓰지 않는다. 필드 타입은 그대로 두고 참조만 끊는다.
+        this._canvas = null!;
+        this._ctx = null!;
     }
 
     dispose() {

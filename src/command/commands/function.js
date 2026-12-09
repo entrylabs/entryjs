@@ -3,9 +3,11 @@
  */
 'use strict';
 
+import EntryFunc from '../../class/function';
+
 const { createTooltip, returnEmptyArr, getExpectedData } = require('../command_util');
 
-(function(c) {
+(function (c) {
     const COMMAND_TYPES = Entry.STATIC.COMMAND_TYPES;
 
     c[COMMAND_TYPES.funcCreateStart] = {
@@ -44,12 +46,12 @@ const { createTooltip, returnEmptyArr, getExpectedData } = require('../command_u
         do(id, json, type) {
             const func = Entry.variableContainer.getFunction(id);
             if (func) {
-                Entry.Func.edit(id);
+                EntryFunc.edit(id);
             } else {
                 Entry.variableContainer.createFunction({ id, type });
             }
             if (json) {
-                Entry.Func.targetFunc.content.load(json);
+                EntryFunc.targetFunc.content.load(json);
             }
         },
         state(id, json, type = 'cancel', isExist) {
@@ -69,7 +71,7 @@ const { createTooltip, returnEmptyArr, getExpectedData } = require('../command_u
 
     c[COMMAND_TYPES.funcEditEnd] = {
         do(type) {
-            Entry.Func.isEdit = false;
+            EntryFunc.isEdit = false;
             if (type === 'save') {
                 Entry.getMainWS().setMode(Entry.Workspace.MODE_BOARD, 'save');
             } else {
@@ -77,12 +79,12 @@ const { createTooltip, returnEmptyArr, getExpectedData } = require('../command_u
             }
         },
         state(type) {
-            const json = Entry.Func.targetFunc.content.toJSON();
-            const func = Entry.variableContainer.getFunction(Entry.Func.targetFunc.id);
-            return [Entry.Func.targetFunc.id, json, type, !!func];
+            const json = EntryFunc.targetFunc.content.toJSON();
+            const func = Entry.variableContainer.getFunction(EntryFunc.targetFunc.id);
+            return [EntryFunc.targetFunc.id, json, type, !!func];
         },
         log(type) {
-            return [['funcId', Entry.Func.targetFunc.id]];
+            return [['funcId', EntryFunc.targetFunc.id]];
         },
         validate: false,
         recordable: Entry.STATIC.RECORDABLE.SUPPORT,
@@ -110,8 +112,8 @@ const { createTooltip, returnEmptyArr, getExpectedData } = require('../command_u
     c[COMMAND_TYPES.funcCreate] = {
         do(func) {
             Entry.variableContainer.saveFunction(func);
-            Entry.Func.registerFunction(func);
-            Entry.Func.updateMenu();
+            EntryFunc.registerFunction(func);
+            EntryFunc.updateMenu();
         },
         state({ id }) {
             return [{ id }];
@@ -131,7 +133,7 @@ const { createTooltip, returnEmptyArr, getExpectedData } = require('../command_u
             if (func.type === 'value') {
                 type = 'normal';
             }
-            Entry.Func.changeType(func, type);
+            EntryFunc.changeType(func, type);
         },
         state(func) {
             return [func];

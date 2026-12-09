@@ -3,7 +3,7 @@
  */
 'use strict';
 
-(function(c) {
+(function (c) {
     const COMMAND_TYPES = Entry.STATIC.COMMAND_TYPES;
 
     c[COMMAND_TYPES.playgroundChangeViewMode] = {
@@ -215,20 +215,20 @@
     };
 
     c[COMMAND_TYPES.playgroundClickAddAIUtilizeBlock] = {
-        do: function() {
+        do() {
             Entry.dispatchEvent('openAIUtilizeBlockManager');
         },
-        state: function() {
+        state() {
             return [];
         },
-        log: function() {
+        log() {
             return [];
         },
         validate: false,
         recordable: Entry.STATIC.RECORDABLE.SUPPORT,
-        restrict: function(data, domQuery, callback, restrictor) {
+        restrict(data, domQuery, callback, restrictor) {
             Entry.dispatchEvent('dismissModal');
-            var tooltip = new Entry.Tooltip(
+            const tooltip = new Entry.Tooltip(
                 [
                     {
                         title: data.tooltip.title,
@@ -249,13 +249,13 @@
     };
 
     c[COMMAND_TYPES.playgroundClickAddAIUtilizeBlockCancel] = {
-        do: function() {
+        do() {
             Entry.dispatchEvent('dismissModal');
         },
-        state: function() {
+        state() {
             return [];
         },
-        log: function() {
+        log() {
             return [];
         },
         validate: false,
@@ -299,13 +299,13 @@
     };
 
     c[COMMAND_TYPES.playgroundClickAddHardwareLiteBlockCancel] = {
-        do: function() {
+        do() {
             Entry.dispatchEvent('dismissModal');
         },
-        state: function() {
+        state() {
             return [];
         },
-        log: function() {
+        log() {
             return [];
         },
         validate: false,
@@ -313,5 +313,4 @@
         undo: '',
         dom: ['playground', 'soundAddButton'],
     };
-
 })(Entry.Command);

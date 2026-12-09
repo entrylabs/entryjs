@@ -5,7 +5,7 @@
 
 const { createTooltip, returnEmptyArr, getExpectedData } = require('../command_util');
 
-(function(c) {
+(function (c) {
     const { COMMAND_TYPES, RECORDABLE } = Entry.STATIC;
 
     const {
@@ -69,7 +69,9 @@ const { createTooltip, returnEmptyArr, getExpectedData } = require('../command_u
         get undo() {
             try {
                 getVC()._getAddPanel().view.name.value = '';
-            } catch (e) {}
+            } catch (e) {
+                // 추가 패널이 아직 만들어지지 않았을 수 있다. 입력칸이 없으면 비울 것도 없다.
+            }
             return 'variableContainerClickVariableAddButton';
         },
         dom: ['variableContainer', 'variableAddButton'],
@@ -85,7 +87,9 @@ const { createTooltip, returnEmptyArr, getExpectedData } = require('../command_u
         get undo() {
             try {
                 getVC()._getAddPanel().view.name.value = '';
-            } catch (e) {}
+            } catch (e) {
+                // 추가 패널이 아직 만들어지지 않았을 수 있다. 입력칸이 없으면 비울 것도 없다.
+            }
             return 'variableContainerClickMessageAddButton';
         },
         dom: ['variableContainer', 'variableAddButton'],
@@ -439,7 +443,9 @@ const { createTooltip, returnEmptyArr, getExpectedData } = require('../command_u
         get undo() {
             try {
                 getVC()._getAddPanel('list').view.name.value = '';
-            } catch (e) {}
+            } catch (e) {
+                // 추가 패널이 아직 만들어지지 않았을 수 있다. 입력칸이 없으면 비울 것도 없다.
+            }
             return 'variableContainerClickListAddButton';
         },
         dom: ['variableContainer', 'listAddButton'],
@@ -597,12 +603,7 @@ const { createTooltip, returnEmptyArr, getExpectedData } = require('../command_u
             VC.updateListSettingView(list);
         },
         state(id) {
-            return [
-                id,
-                getVC()
-                    .getList(id)
-                    .isVisible(),
-            ];
+            return [id, getVC().getList(id).isVisible()];
         },
         log(id, value) {
             return [
@@ -707,9 +708,7 @@ const { createTooltip, returnEmptyArr, getExpectedData } = require('../command_u
         undo: 'setMessageEditable',
         restrict(data, domQuery, callback) {
             Entry.Utils.blur();
-            getVC()
-                .getMessage(data.content[1][1])
-                .listElement.addClass('activeForce');
+            getVC().getMessage(data.content[1][1]).listElement.addClass('activeForce');
             const { title, content } = data.tooltip;
             return createTooltip(title, content, domQuery, callback);
         },
@@ -768,9 +767,7 @@ const { createTooltip, returnEmptyArr, getExpectedData } = require('../command_u
         undo: 'setListEditable',
         restrict(data, domQuery, callback) {
             Entry.Utils.blur();
-            getVC()
-                .getList(data.content[1][1])
-                .listElement.addClass('activeForce');
+            getVC().getList(data.content[1][1]).listElement.addClass('activeForce');
             const { title, content } = data.tooltip;
             return createTooltip(title, content, domQuery, callback);
         },
@@ -783,12 +780,7 @@ const { createTooltip, returnEmptyArr, getExpectedData } = require('../command_u
             VC.changeVariableName(VC.getVariable(id), value);
         },
         state(id) {
-            return [
-                id,
-                getVC()
-                    .getVariable(id)
-                    .getName(),
-            ];
+            return [id, getVC().getVariable(id).getName()];
         },
         log(id, value) {
             return [
@@ -817,12 +809,7 @@ const { createTooltip, returnEmptyArr, getExpectedData } = require('../command_u
             VC.changeListName(VC.getList(id), value);
         },
         state(id) {
-            return [
-                id,
-                getVC()
-                    .getList(id)
-                    .getName(),
-            ];
+            return [id, getVC().getList(id).getName()];
         },
         log(id, value) {
             return [

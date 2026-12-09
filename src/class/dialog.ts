@@ -15,7 +15,7 @@ class EntryDialog {
     private width: number;
     private height: number;
     private notch: any;
-    private _isNoContentTried: boolean;
+    private _isNoContentTried?: boolean;
     private readonly message_: string;
     private readonly mode_: 'speak' | 'ask' | 'yell' | 'think';
     public object: any;
@@ -39,7 +39,7 @@ class EntryDialog {
         if (Entry.console) {
             Entry.console.print(message, mode);
         }
-        messageString = messageString.match(/.{1,15}/g).join('\n');
+        messageString = messageString.match(/.{1,15}/g)!.join('\n');
         this.message_ = messageString;
         this.mode_ = mode;
         if (mode === 'speak' || mode === 'ask' || mode === 'think' || mode === 'yell') {

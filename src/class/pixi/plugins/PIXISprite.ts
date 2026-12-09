@@ -11,7 +11,7 @@ import { EntryTextureBase } from '../atlas/texture/EntryTextureBase';
 
 class FilterData {
     private _orgTex: EntryTextureBase | RenderTexture;
-    private _renderTex: RenderTexture;
+    private _renderTex: RenderTexture | null;
 
     filters: any[];
     invalidate: boolean;
@@ -51,8 +51,9 @@ class FilterData {
 
     destroy() {
         this.destroyRenderTexture();
-        this._orgTex = null;
-        this.filters = null;
+        // destroy 뒤에는 이 객체를 쓰지 않는다. 필드 타입은 그대로 두고 참조만 끊는다.
+        this._orgTex = null!;
+        this.filters = null!;
     }
 }
 
@@ -60,7 +61,7 @@ const EMPTY_SP = new Sprite();
 const MAT: any = new Matrix();
 
 export class PIXISprite extends Sprite {
-    private _filterData: FilterData;
+    private _filterData: FilterData | null;
     // public _filterData:FilterData;
 
     //PIXIPixelPerfectInteractionPlugIn 에서 호출함.
@@ -117,8 +118,9 @@ export class PIXISprite extends Sprite {
         super.render(renderer);
     }
 
+    // render 에서 _filterData 가 있을 때만 부른다.
     private _initFilterCache(renderer: Renderer) {
-        const fd: FilterData = this._filterData;
+        const fd: FilterData = this._filterData!;
         const tex: Texture = fd.orgTex;
 
         const w = tex.orig.width;
@@ -132,7 +134,7 @@ export class PIXISprite extends Sprite {
             fd.orgTex.assignTextureScaleFactor(renderTex);
         }
         const sp = EMPTY_SP;
-        sp.filters = this._filterData.filters;
+        sp.filters = this._filterData!.filters;
         sp.texture = tex;
 
         const cachedRenderTarget = renderer.renderTexture.current;
@@ -141,6 +143,7 @@ export class PIXISprite extends Sprite {
         renderer.renderTexture.bind(cachedRenderTarget);
 
         this.texture = renderTex;
-        sp.texture = null;
+        // PIXI 는 texture 로 null 을 받지만 타입 선언에는 빠져 있다.
+        sp.texture = null!;
     }
 }

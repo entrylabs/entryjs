@@ -1,5 +1,7 @@
 'use strict';
 
+import Board from './board';
+
 Entry.ThreadView = class ThreadView {
     schema = {
         height: 0,
@@ -57,7 +59,7 @@ Entry.ThreadView = class ThreadView {
         };
         const parent = this.parent;
         if (
-            !(parent instanceof Entry.Board || parent instanceof Entry.BlockMenu) &&
+            !(parent instanceof Board || parent instanceof Entry.BlockMenu) &&
             parent.requestAbsoluteCoordinate
         ) {
             pos = parent.requestAbsoluteCoordinate();
@@ -96,7 +98,7 @@ Entry.ThreadView = class ThreadView {
 
     getMagnet() {
         return {
-            getBoundingClientRect: function() {
+            getBoundingClientRect: function () {
                 const halfWidth = 20;
                 const coord = this.parent.requestAbsoluteCoordinate();
                 const boardOffset = this.board.relativeOffset;
@@ -115,7 +117,7 @@ Entry.ThreadView = class ThreadView {
     }
 
     isGlobal() {
-        return this.parent instanceof Entry.Board;
+        return this.parent instanceof Board;
     }
 
     reDraw() {
@@ -142,7 +144,7 @@ Entry.ThreadView = class ThreadView {
     getFields() {
         const BLOCK = Entry.Block;
 
-        return this.thread.getBlocks().reduce(function(fields, block) {
+        return this.thread.getBlocks().reduce((fields, block) => {
             if (!(block instanceof BLOCK)) {
                 return fields;
             }

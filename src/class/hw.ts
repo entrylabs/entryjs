@@ -2,7 +2,6 @@
 import HardwareMonitor from './hardware/hardwareMonitor';
 import createHardwarePopup from './hardware/functions/createHardwarePopup';
 import ExternalProgramLauncher from './hardware/externalProgramLauncher';
-// eslint-disable-next-line prettier/prettier
 import PopupHelper from './popup_helper';
 import {
     HardwareMessageData,
@@ -48,9 +47,9 @@ export default class Hardware {
     // socketIO 및 하드웨어 커넥션용
     private readonly sessionRoomId: string;
     private readonly socketConnectionRetryCount = 3;
-    private reconnectionTimeout: NodeJS.Timeout;
+    private reconnectionTimeout?: NodeJS.Timeout;
     private programConnected: boolean;
-    private socket: SocketIOClient.Socket; // 실제 연결된 소켓
+    private socket?: SocketIOClient.Socket; // 실제 연결된 소켓
     private socketMode: number;
 
     // entryjs 내 하드웨어모듈 통신용
@@ -339,6 +338,13 @@ export default class Hardware {
             return;
         }
 
+        // 하드웨어 블록 청크가 아직 없으면 받기만 시작하고, 장치는 기록하지 않는다.
+        // 청크가 도착한 뒤 들어오는 데이터에서 다시 확인한다.
+        if (!Entry.isHardwareModulesLoaded()) {
+            Entry.loadHardwareModules().catch(console.error);
+            return;
+        }
+
         this.currentDeviceKey = key;
         this.hwModule = Entry.HARDWARE_LIST[key];
         if (!this.hwModule) {
@@ -359,7 +365,7 @@ export default class Hardware {
         if (Entry.events_.openHardWareDownloadModal) {
             Entry.dispatchEvent('openHardWareDownloadModal');
         } else {
-            this.popupHelper.show('hwDownload', true);
+            this.popupHelper!.show('hwDownload', true);
         }
     }
 
@@ -367,7 +373,7 @@ export default class Hardware {
     // setName이 true이면 연결된 하드웨어명을, false이면 기본값(없음)으로 세팅한다.
     setDeviceNameContent(setName: boolean) {
         const deviceName = setName
-            ? this.hwModule.title[Lang.type]
+            ? this.hwModule!.title[Lang.type]
             : Lang.Blocks.hardware_device_name_content;
         if (this.hwModule?.hasPracticalCourse && EntryStatic.isPracticalCourse) {
             Entry.block.changeBlockText('hardware_device_name_content_sensor', deviceName);
@@ -402,7 +408,7 @@ export default class Hardware {
     }
 
     private _trySocketConnect(url: string) {
-        return new Promise((resolve, reject) => {
+        return new Promise<void>((resolve, reject) => {
             const socket = io.connect(url, this.socketConnectOption);
             socket.io.reconnectionAttempts(this.socketConnectionRetryCount);
             socket.io.reconnectionDelayMax(1000);
@@ -424,7 +430,7 @@ export default class Hardware {
         this.socket = socket;
         this._setSocketConnected();
         if (Entry.playground && Entry.playground.object) {
-            Entry.playground.setMenu(Entry.playground.object.objectType);
+            Entry.playground.setMenu!(Entry.playground.object.objectType);
         }
 
         socket.on('connect', () => {
@@ -520,25 +526,28 @@ export default class Hardware {
 
             // 주소에 담겨져있는 순서대로 소켓 연결을 요청한다.
             connectionTries
-                .reduce<Promise<boolean>>(async (prevPromise, address) => {
-                    const prevResult = await prevPromise;
-                    if (prevResult) {
-                        return true;
-                    }
+                .reduce<Promise<boolean | undefined>>(
+                    async (prevPromise, address) => {
+                        const prevResult = await prevPromise;
+                        if (prevResult) {
+                            return true;
+                        }
 
-                    // NOTE : 하드웨어 웹연결과 충돌을 방지
-                    if (Entry.hwLite.getStatus() !== 'disconnected') {
-                        console.log('canel connectionTry for HwLITE');
-                        return;
-                    }
+                        // NOTE : 하드웨어 웹연결과 충돌을 방지
+                        if (Entry.hwLite.getStatus() !== 'disconnected') {
+                            console.log('canel connectionTry for HwLITE');
+                            return;
+                        }
 
-                    try {
-                        await this._trySocketConnect(address);
-                        return true;
-                    } catch (e) {
-                        return !!(this.programConnected || this.socket);
-                    }
-                }, undefined)
+                        try {
+                            await this._trySocketConnect(address);
+                            return true;
+                        } catch (e) {
+                            return !!(this.programConnected || this.socket);
+                        }
+                    },
+                    undefined as unknown as Promise<boolean | undefined>
+                )
                 .then((result) => {
                     // 하드웨어 소켓 연결 시도 결과 반환 로직
                     if (!result) {
@@ -636,9 +645,9 @@ export default class Hardware {
 
     private _setHardwareMonitorTemplate() {
         if (!this.hwMonitor) {
-            this.hwMonitor = new HardwareMonitor(this.hwModule);
+            this.hwMonitor = new HardwareMonitor(this.hwModule!);
         } else {
-            this.hwMonitor.setHwModule(this.hwModule);
+            this.hwMonitor.setHwModule(this.hwModule!);
             this.hwMonitor.initView();
         }
         Entry.propertyPanel.addMode('hw', this.hwMonitor);

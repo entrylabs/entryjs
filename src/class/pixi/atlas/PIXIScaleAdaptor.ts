@@ -38,9 +38,10 @@ class ScaleFactorNormalAdaptor implements IDestroyer {
     destroy() {
         this.pivot.destroy();
         this.scale.destroy();
-        this._target = null;
-        this.pivot = null;
-        this.scale = null;
+        // destroy 뒤에는 이 객체를 쓰지 않는다. 필드 타입은 그대로 두고 참조만 끊는다.
+        this._target = null!;
+        this.pivot = null!;
+        this.scale = null!;
     }
 }
 
@@ -64,8 +65,10 @@ class ScaleFactorPoint {
     private _x: number = 0;
     private _y: number = 0;
 
-    // eslint-disable-next-line no-useless-constructor
-    constructor(protected _point: Point | ObservablePoint, protected name: string) {}
+    constructor(
+        protected _point: Point | ObservablePoint,
+        protected name: string
+    ) {}
 
     internal_setScaleFactor(x: number, y: number) {
         this._scaleX = x;
@@ -90,6 +93,7 @@ class ScaleFactorPoint {
     }
 
     destroy(): void {
-        this._point = null;
+        // destroy 뒤에는 이 객체를 쓰지 않는다. 필드 타입은 그대로 두고 참조만 끊는다.
+        this._point = null!;
     }
 }
