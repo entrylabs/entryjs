@@ -72,7 +72,21 @@ class CloudVariableExtension {
             }
             this.#receive(operation);
         });
-        socket.on('create', this.#createVariable.bind(this));
+        // 다른 접속이 만든 항목. 서버에는 이미 저장돼 있으니 내 데이터에만 더하고 다시 보내지 않는다.
+        // welcome 전에 온 것은 버린다. stream 접속은 서버가 값을 읽기 전에 방에 들어가므로, 읽은 뒤에 만든 항목은
+        // welcome 에도 없어 빠질 수 있다. 드물고 화면 영향이 작아 따로 모아 두지 않는다.
+        // 이미 있는 id 는 덮어쓰지 않는다. welcome 에 그 항목과 이어진 값 변경이 먼저 들어왔으면, 늦게 온 방송으로
+        // 덮으면 빈 값이 되고 그 변경은 순번 때문에 다시 적용되지 않는다.
+        socket.on('create', (variable) => {
+            if (!this.#data || this.#data.get(variable || {})) {
+                return;
+            }
+            try {
+                this.createDmet(variable);
+            } catch (e) {
+                console.warn(e);
+            }
+        });
         socket.on('reset', (variables) => {
             try {
                 this.#data = new dmet(variables);
