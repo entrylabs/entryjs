@@ -84,7 +84,22 @@ Entry.VariableContainer = class VariableContainer {
         ['_variableRefs', '_messageRefs', '_functionRefs'].forEach((type) => {
             this[type] = this[type].filter((ref) => !ref.object || ref.object.id !== objectId);
         });
-        this.view_ && Entry.playground.viewMode_ !== 'default' && this.updateList();
+        this.view_ && this.requestUpdateList();
+    }
+
+    /**
+     * 블록 참조가 바뀔 때 목록을 다시 그린다.
+     * 큰 작품을 열면 블록마다 참조가 추가되어 수천 번 다시 그리게 되므로
+     * 같은 프레임 안의 요청은 모아서 다음 프레임에 한 번만 그린다.
+     */
+    requestUpdateList() {
+        if (Entry.playground.viewMode_ === 'default' || this._updateListFrame) {
+            return;
+        }
+        this._updateListFrame = requestAnimationFrame(() => {
+            this._updateListFrame = null;
+            this.updateList();
+        });
     }
 
     addRef(type, blockData) {
@@ -99,7 +114,7 @@ Entry.VariableContainer = class VariableContainer {
         };
 
         this[type].push(datum);
-        Entry.playground.viewMode_ !== 'default' && this.updateList();
+        this.requestUpdateList();
         return datum;
     }
 
@@ -121,7 +136,7 @@ Entry.VariableContainer = class VariableContainer {
             }
         }
 
-        Entry.playground.viewMode_ !== 'default' && this.updateList();
+        this.requestUpdateList();
     }
 
     updateSelected() {
