@@ -234,6 +234,34 @@ describe('다른 접속이 만든 항목을 받을 때(create 방송)', () => {
         expect(socket.emit).not.toHaveBeenCalled();
     });
 
+    test('이미 있는 id 면 덮어쓰지 않는다', () => {
+        // welcome 값을 화면 변수에 넣는 부분. 화면에 같은 id 변수가 없는 작품처럼 둔다.
+        global.Entry.variableContainer = { getVariable: () => undefined, getList: () => undefined };
+        cv.connect();
+        socket.fire('connect');
+        // welcome 에 새 리스트와 그 뒤 append 가 이미 들어온 뒤 방송이 늦게 온 경우
+        socket.fire('welcome', {
+            variables: [
+                { id: 'l1', variableType: 'list', array: [{ key: 'a1', data: 'x1' }] },
+                { id: 'v1', variableType: 'variable', value: '42' },
+            ],
+        });
+
+        socket.fire(
+            'create',
+            broadcast({ id: 'l1', name: '목록', variableType: 'list', array: null })
+        );
+        socket.fire(
+            'create',
+            broadcast({ id: 'v1', name: '점수', variableType: 'variable', value: '0' })
+        );
+
+        expect(cv.get({ id: 'l1', variableType: 'list' }).array).toEqual([
+            { key: 'a1', data: 'x1' },
+        ]);
+        expect(cv.get({ id: 'v1', variableType: 'variable' }).get()).toBe('42');
+    });
+
     test('welcome 을 받기 전에 오면 무시한다', () => {
         cv.connect();
         socket.fire('connect');
