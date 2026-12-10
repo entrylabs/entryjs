@@ -1,7 +1,7 @@
 'use strict';
 
-const hardware = require('./hardware/index');
-const hardwareLite = require('./hardwareLite/index');
+// 하드웨어 블록은 별도 청크로 늦게 불러온다. 불러오기 전에는 두 목록이 비어 있다.
+const hardwareLoader = require('./hardwareLoader');
 const _union = require('lodash/union');
 const _flatten = require('lodash/flatten');
 
@@ -97,10 +97,21 @@ function registerHardwareBlockToStatic(hardwareModules) {
     });
 }
 
+function getHardwareModules() {
+    return {
+        hardwareModules: hardwareLoader.getHardwareModuleList(),
+        hardwareLiteModules: hardwareLoader.getHardwareLiteModuleList(),
+    };
+}
+
 module.exports = {
     getBlocks() {
-        const hardwareModules = hardware.getHardwareModuleList();
-        const hardwareLiteModules = hardwareLite.getHardwareLiteModuleList();
+        // 호스트의 static.js 는 이 배열을 블록 메뉴의 하드웨어 카테고리에 이어 붙인다.
+        // 하드웨어 블록이 오기 전에도 배열이어야 메뉴에 undefined 가 들어가지 않는다.
+        if (!EntryStatic.DynamicHardwareBlocks) {
+            EntryStatic.DynamicHardwareBlocks = [];
+        }
+        const { hardwareModules, hardwareLiteModules } = getHardwareModules();
         registerHardwareBlockToStatic(hardwareModules);
         registerHardwareBlockToStatic(hardwareLiteModules);
         const basicAndExpansionBlockObjectList = getBlockObject(basicBlockList);
@@ -111,6 +122,20 @@ module.exports = {
             basicAndExpansionBlockObjectList,
             hardwareBlockObjectList,
             hardwareLiteBlockObjectList
+        );
+    },
+    /**
+     * 불러온 하드웨어 블록만 돌려준다. 하드웨어 청크가 늦게 도착했을 때 기존 블록은 그대로 두고
+     * 하드웨어 블록만 더하는 데 쓴다. getBlocks 와 같은 순서로 EntryStatic 에 등록한다.
+     */
+    getHardwareBlocks() {
+        const { hardwareModules, hardwareLiteModules } = getHardwareModules();
+        registerHardwareBlockToStatic(hardwareModules);
+        registerHardwareBlockToStatic(hardwareLiteModules);
+        return Object.assign(
+            {},
+            getHardwareBlockObject(hardwareModules),
+            getHardwareBlockObject(hardwareLiteModules)
         );
     },
     destroyBlockList,
