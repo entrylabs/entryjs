@@ -787,6 +787,7 @@ class EntityObject {
         const object = this.object;
         if (object) {
             GEHelper.colorFilter.setCache(this, false);
+            this._spareCacheCanvas = null;
             object.removeAllEventListeners && object.removeAllEventListeners();
             delete object.image;
             delete object.entity;
@@ -814,10 +815,35 @@ class EntityObject {
         const { object } = this;
         if (object) {
             if (!GEHelper.isWebGL) {
+                // uncache()에서 보관한 캔버스가 있으면 createjs가 새로 만들지 않고 그것을 쓴다.
+                if (!object.cacheCanvas && this._spareCacheCanvas) {
+                    object.cacheCanvas = this._spareCacheCanvas;
+                }
+                this._spareCacheCanvas = null;
                 object.cache(0, 0, this.getWidth(), this.getHeight());
             }
             Entry.requestUpdate = true;
         }
+    }
+
+    /**
+     * createjs 캐시를 해제한다. 캐시 캔버스는 버리지 않고 다음 cache()에서 다시 쓴다.
+     *
+     * 모양 바꾸기(setImage)는 캐시를 해제하고 효과 블록(applyFilter)은 다시 캐시하므로
+     * 둘을 매 tick 쓰는 작품은 모양 크기(예: 960x540)의 캔버스를 매번 새로 만들고 버렸다.
+     * createjs updateCache는 크기가 같으면 clearRect로 지우고, 다르면 width/height를
+     * 다시 설정해 비우므로 새 캔버스와 같은 내용이 그려진다.
+     * 캐시 캔버스는 해당 오브젝트만 참조한다(createjs clone은 cacheCanvas를 복사하지 않음).
+     */
+    uncache() {
+        const { object } = this;
+        if (!object) {
+            return;
+        }
+        if (object.cacheCanvas && !this.removed) {
+            this._spareCacheCanvas = object.cacheCanvas;
+        }
+        object.uncache();
     }
 
     reset() {

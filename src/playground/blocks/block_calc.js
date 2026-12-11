@@ -1,4 +1,5 @@
 import _get from 'lodash/get';
+import { exactArithmetic } from '../../util/exactArithmetic';
 
 const calcOperationOptions = EntryStatic.isPracticalCourse
     ? [
@@ -167,12 +168,23 @@ module.exports = {
                             rightValue = rightStringValue;
                         }
                         if (typeof leftValue === 'number' && typeof rightValue === 'number') {
+                            // BigNumber 와 같은 값을 더 빨리 계산한다 (util/exactArithmetic.js)
+                            const exact = exactArithmetic(leftValue, operator, rightValue);
+                            if (exact !== undefined) {
+                                return exact;
+                            }
                             return new BigNumber(leftValue).plus(rightValue).toNumber();
                         } else {
                             return leftValue + rightValue;
                         }
                     }
                     // below statements assume both arguments are number
+                    if (operator === 'MINUS' || operator === 'MULTI') {
+                        const exact = exactArithmetic(leftValue, operator, rightValue);
+                        if (exact !== undefined) {
+                            return exact;
+                        }
+                    }
                     leftValue = new BigNumber(leftValue);
                     rightValue = new BigNumber(rightValue);
 

@@ -858,7 +858,7 @@ class _ColorFilterHelper extends GEHelperBase {
         if (this._isWebGL) {
             //do nothing
         } else {
-            cache ? entity.cache() : entity.object.uncache();
+            cache ? entity.cache() : entity.uncache();
         }
     }
 }
