@@ -245,7 +245,7 @@ function compareValues(left, operator, right) {
         case 'EQUAL':
             return leftValue === rightValue;
         case 'NOT_EQUAL':
-            return leftValue != rightValue; // eslint-disable-line eqeqeq
+            return leftValue != rightValue;
         case 'GREATER':
             return leftValue > rightValue;
         case 'LESS':

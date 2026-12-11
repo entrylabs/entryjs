@@ -10,7 +10,6 @@ function isEmptyPlainObject(obj) {
     if (!obj || typeof obj !== 'object') {
         return false;
     }
-    // eslint-disable-next-line no-unused-vars
     for (const key in obj) {
         return false;
     }
@@ -94,11 +93,7 @@ class Executor {
                 this.paused = true;
                 this._waitPromise(returnVal);
                 break;
-            } else if (
-                returnVal === undefined ||
-                returnVal === null ||
-                returnVal === STATIC.PASS
-            ) {
+            } else if (returnVal === undefined || returnVal === null || returnVal === STATIC.PASS) {
                 this.scope = new Scope(this.scope.block.getNextBlock(), this);
                 this._resetValueCache();
                 if (this.scope.block === null) {

@@ -145,37 +145,46 @@ require('../../src/playground/blockCompiler');
 require('../../src/playground/executors');
 
 // ---- Block·Thread 스텁 ----
-let blockSeq = 0;
-class Block {
-    constructor(type, params = [], statements = []) {
-        this.type = type;
-        this.params = params;
-        this.statements = statements;
-        this.data = { id: `b${blockSeq++}` };
-        this.view = null;
-        this.next = null;
-    }
-    getSchema() {
-        if (!this._schema) {
-            this._schema = Entry.block[this.type];
+// scope·executors 가 './block'·'./thread' 를 직접 import 하므로 모듈 자체를 스텁으로 바꾼다.
+jest.mock('../../src/playground/block', () => {
+    class Block {
+        constructor(type, params = [], statements = []) {
+            this.type = type;
+            this.params = params;
+            this.statements = statements;
+            this.data = { id: `b${Block.seq++}` };
+            this.view = null;
+            this.next = null;
         }
-        return this._schema;
-    }
-    getNextBlock() {
-        return this.next;
-    }
-}
-class Thread {
-    constructor(blocks) {
-        for (let i = 0; i < blocks.length - 1; i++) {
-            blocks[i].next = blocks[i + 1];
+        getSchema() {
+            if (!this._schema) {
+                this._schema = globalThis.Entry.block[this.type];
+            }
+            return this._schema;
         }
-        this.first = blocks[0] || null;
+        getNextBlock() {
+            return this.next;
+        }
     }
-    getFirstBlock() {
-        return this.first;
+    Block.seq = 0;
+    return { __esModule: true, default: Block };
+});
+jest.mock('../../src/playground/thread', () => {
+    class Thread {
+        constructor(blocks) {
+            for (let i = 0; i < blocks.length - 1; i++) {
+                blocks[i].next = blocks[i + 1];
+            }
+            this.first = blocks[0] || null;
+        }
+        getFirstBlock() {
+            return this.first;
+        }
     }
-}
+    return { __esModule: true, default: Thread };
+});
+const Block = require('../../src/playground/block').default;
+const Thread = require('../../src/playground/thread').default;
 Entry.Block = Block;
 Entry.Thread = Thread;
 
@@ -318,7 +327,7 @@ async function compareModes(build, options = {}) {
         } else {
             Entry.useBlockCompiler = false;
         }
-        blockSeq = 0;
+        Block.seq = 0;
         try {
             return await record(build, options);
         } finally {

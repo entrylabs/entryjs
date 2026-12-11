@@ -85,15 +85,13 @@ describe('PIXI-ndgmr 판정 원본 사본', () => {
 
     beforeEach(() => {
         contexts = [];
-        spy = jest
-            .spyOn(HTMLCanvasElement.prototype, 'getContext')
-            .mockImplementation(function () {
-                if (!this.__fakeCtx) {
-                    this.__fakeCtx = fakeContext(this);
-                    contexts.push(this.__fakeCtx);
-                }
-                return this.__fakeCtx;
-            });
+        spy = jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function () {
+            if (!this.__fakeCtx) {
+                this.__fakeCtx = fakeContext(this);
+                contexts.push(this.__fakeCtx);
+            }
+            return this.__fakeCtx;
+        });
         ndgmr.initTempObject();
         // initTempObject가 만든 판정 캔버스 두 개
         contexts.forEach((ctx) => {
