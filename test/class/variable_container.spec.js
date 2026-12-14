@@ -152,3 +152,59 @@ describe('변수·리스트·신호 찾기', () => {
         ]);
     });
 });
+
+describe('블록 참조가 바뀔 때 목록 다시 그리기', () => {
+    let frames;
+
+    function createContainer() {
+        const container = new Entry.VariableContainer();
+        container.view_ = {};
+        container.updateList = jest.fn();
+        return container;
+    }
+
+    function createBlock() {
+        return { getCode: () => ({ object: { id: 'obj1' } }) };
+    }
+
+    beforeEach(() => {
+        frames = [];
+        global.requestAnimationFrame = jest.fn((callback) => frames.push(callback));
+        Entry.Workspace = { MODE_BOARD: 0 };
+        Entry.getMainWS = () => ({ getMode: () => 0 });
+        Entry.playground = { viewMode_: 'code', mainWorkspace: {} };
+    });
+
+    afterEach(() => {
+        delete global.requestAnimationFrame;
+    });
+
+    test('참조를 여러 번 더하고 빼도 다음 프레임에 한 번만 그린다', () => {
+        const container = createContainer();
+        const blocks = Array.from({ length: 100 }, createBlock);
+
+        blocks.forEach((block) => container.addRef('_variableRefs', block));
+        container.removeRef('_variableRefs', blocks[0]);
+        container.removeRefs('obj2');
+
+        expect(container._variableRefs).toHaveLength(99);
+        expect(container.updateList).not.toHaveBeenCalled();
+        expect(frames).toHaveLength(1);
+
+        frames.shift()();
+        expect(container.updateList).toHaveBeenCalledTimes(1);
+
+        container.addRef('_variableRefs', createBlock());
+        expect(frames).toHaveLength(1);
+    });
+
+    test('기본 화면에서는 목록을 그리지 않는다', () => {
+        Entry.playground.viewMode_ = 'default';
+        const container = createContainer();
+
+        container.addRef('_variableRefs', createBlock());
+
+        expect(frames).toHaveLength(0);
+        expect(container.updateList).not.toHaveBeenCalled();
+    });
+});
