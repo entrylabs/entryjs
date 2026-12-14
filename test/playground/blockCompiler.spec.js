@@ -1576,3 +1576,62 @@ describe('blockCompiler — 함수 지역변수·리스트 항목 블록', () =>
         expect(mismatches).toEqual([]);
     });
 });
+
+// 엔트리는 함수 재귀 깊이에 한도가 없어 JS 호출 스택이 넘쳐야 작품이 멈춘다.
+// 그래서 재귀 한 단계마다 쌓이는 호출 수가 늘면 예전에 끝까지 돌던 재귀 작품이 중간에 멈출 수 있다.
+describe('blockCompiler — 재귀 한 단계마다 쌓이는 호출 수', () => {
+    // function_general 처럼 func 안에서 새 executor 로 자기 자신을 다시 실행하는 함수 호출 블록
+    const depths = [];
+    Entry.block.func_recursionTest = {
+        skeleton: 'basic',
+        paramsKeyMap: { VALUE: 0 },
+        func(sprite, script) {
+            depths.push(new Error().stack.split('\n').length);
+            const n = script.getNumberValue('VALUE', script);
+            if (n > 0) {
+                const next = new Block('func_recursionTest', [
+                    new Block('calc_basic', [
+                        new Block('number', [n]),
+                        'MINUS',
+                        new Block('number', [1]),
+                    ]),
+                ]);
+                new Entry.Executor(next, {}, null).execute(true);
+            }
+        },
+    };
+
+    const framesPerLevel = (useBlock) => {
+        if (useBlock) {
+            delete Entry.useBlockCompiler;
+        } else {
+            Entry.useBlockCompiler = false;
+        }
+        const limit = Error.stackTraceLimit;
+        Error.stackTraceLimit = Infinity;
+        depths.length = 0;
+        try {
+            const first = new Block('func_recursionTest', [
+                new Block('calc_basic', [
+                    new Block('number', [4]),
+                    'MINUS',
+                    new Block('number', [1]),
+                ]),
+            ]);
+            new Entry.Executor(first, {}, null).execute(true);
+        } finally {
+            Error.stackTraceLimit = limit;
+            Entry.useBlockCompiler = false;
+        }
+        return depths.slice(1).map((depth, i) => depth - depths[i]);
+    };
+
+    test('컴파일러를 켜도 꺼도 execute → Scope.run → func 세 호출만 쌓인다', () => {
+        const hitsBefore = Entry.BlockCompiler._stats.hits;
+        const compiled = framesPerLevel(true);
+        // 인자 칸의 계산 블록은 계속 컴파일된 경로로 실행된다
+        expect(Entry.BlockCompiler._stats.hits).toBeGreaterThan(hitsBefore);
+        expect(compiled).toEqual([3, 3, 3]);
+        expect(framesPerLevel(false)).toEqual([3, 3, 3]);
+    });
+});

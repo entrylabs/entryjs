@@ -229,6 +229,14 @@ class Scope {
                 break;
             }
         }
+        if (!schema.func) {
+            return;
+        }
+        if (!isPromise) {
+            // 동기 경로는 여기서 바로 부른다. 재귀 한 단계마다 쌓이는 호출 수를 수정 전과 같게 둔다.
+            this.values = values;
+            return schema.func.call(this, entity, this);
+        }
         return this._applyValues(entity, schema, values, isPromise);
     }
 

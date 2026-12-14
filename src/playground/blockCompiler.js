@@ -654,6 +654,11 @@ function isPureTree(block, depth, counter) {
 
 // 블록 구조를 숫자로만 된 계획으로 바꾼다. nodes 는 깊이 우선 순서의 블록 객체.
 function makePlan(block) {
+    if (block.type.startsWith('func_')) {
+        // 함수 호출 블록은 컴파일하지 않는다. 재귀 한 단계마다 쌓이는 호출 수를 수정 전과 같게 둔다.
+        // 인자 칸의 계산 블록은 getParams 에서 각자 Scope.run 을 거치므로 계속 컴파일된다.
+        return null;
+    }
     const params = block.params;
     if (!Array.isArray(params) || params.length > MAX_PARAMS) {
         return null;
