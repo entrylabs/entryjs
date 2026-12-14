@@ -28,7 +28,7 @@ export class PIXIPaintAdaptor {
 
     private _shape: PIXIGraphics;
 
-    private currentPath: PIXI.Polygon;
+    private currentPath: PIXI.Polygon | null;
 
     endFill() {
         // #10141 때문에 closePath 사용안함.
@@ -50,12 +50,22 @@ export class PIXIPaintAdaptor {
         this._shape.beginFill(color, alpha);
     }
 
+    // PIXI.Graphics 의 currentPath 는 타입 선언상 protected 지만, 그리던 선을 이어 그리려고
+    // 직접 읽고 쓴다(PIXI 5 런타임에서는 일반 속성이다).
+    private getShapePath(): PIXI.Polygon {
+        return (this._shape as unknown as { currentPath: PIXI.Polygon }).currentPath;
+    }
+
+    private setShapePath(path: PIXI.Polygon) {
+        (this._shape as unknown as { currentPath: PIXI.Polygon }).currentPath = path;
+    }
+
     moveTo(x: number, y: number) {
         if (!this._shape || this._shape.destroyed) {
             return;
         }
         this._shape.moveTo(Number(x), Number(y));
-        this.currentPath = this._shape.currentPath;
+        this.currentPath = this.getShapePath();
     }
 
     lineTo(x: number, y: number) {
@@ -64,7 +74,7 @@ export class PIXIPaintAdaptor {
         }
         if (!this.currentPath) {
             this._shape.moveTo(0, 0);
-            this.currentPath = this._shape.currentPath;
+            this.currentPath = this.getShapePath();
         }
         const points = this.currentPath.points;
         const fromX = points[points.length - 2];
@@ -72,7 +82,7 @@ export class PIXIPaintAdaptor {
         if (fromX !== x || fromY !== y) {
             points.push(Number(x), Number(y));
         }
-        this._shape.currentPath = this.currentPath;
+        this.setShapePath(this.currentPath);
         this._shape.lineTo(Number(x), Number(y)); // 박봉배: #9374 x,y 좌표가 문자로 넘어와서 생긴 이슈
         this._shape.geometry.invalidate();
     }

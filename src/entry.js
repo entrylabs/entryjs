@@ -1,4 +1,11 @@
-__webpack_public_path__ = global.PUBLIC_PATH_FOR_ENTRYJS || 'dist/';
+// 지연 로딩 청크(AI 학습 모듈 등)는 이 스크립트(entry.min.js)와 같은 폴더에 있다.
+// 호스트가 PUBLIC_PATH_FOR_ENTRYJS 로 경로를 정하지 않았으면 이 스크립트 위치를 기준으로 찾는다.
+// document.currentScript 는 스크립트가 처음 실행되는 동안에만 값이 있으므로 여기서 읽는다.
+/* global __webpack_public_path__: writable */
+const currentScriptSrc = typeof document !== 'undefined' && document.currentScript?.src;
+__webpack_public_path__ =
+    window.PUBLIC_PATH_FOR_ENTRYJS ||
+    (currentScriptSrc ? currentScriptSrc.split(/[?#]/)[0].replace(/[^/]*$/, '') : 'dist/');
 import showConsoleBanner from './util/functions/showConsoleBanner';
 import 'simplebar/dist/simplebar.css';
 
@@ -62,14 +69,10 @@ require('./log/activityReporter');
 require('./log/recorder');
 require('./log/state');
 require('./log/state_manager');
-require('./model/block_model');
 require('./model/block_render_model');
 require('./model/box_model');
 require('./model/drag_instance');
 require('./model/thread_model');
-require('./parser-no/block');
-require('./parser-no/js');
-require('./parser-no/parser');
 require('./playground/block');
 require('./playground/block_entry');
 require('./playground/block_menu');

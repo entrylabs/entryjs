@@ -4,9 +4,6 @@ const common = require('./webpack_config/common');
 let conf;
 
 switch (process.env.NODE_ENV) {
-    case 'lint':
-        // common config 을 가지지 않는다.
-        return require('./webpack_config/lint');
     case 'production':
         conf = require('./webpack_config/prod');
         break;

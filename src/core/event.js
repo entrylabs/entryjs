@@ -1,6 +1,4 @@
-'use strict';
-
-Entry.Event = class Event {
+class Event {
     constructor(sender) {
         this._sender = sender;
         this._listeners = [];
@@ -34,9 +32,8 @@ Entry.Event = class Event {
         }
     }
 
-    notify() {
-        const args = arguments;
-        this._listeners.slice().forEach(function(listener) {
+    notify(...args) {
+        this._listeners.slice().forEach((listener) => {
             try {
                 listener.fn.apply(listener.obj, args);
             } catch (e) {
@@ -48,4 +45,8 @@ Entry.Event = class Event {
     hasListeners() {
         return !!this._listeners.length;
     }
-};
+}
+
+Entry.Event = Event;
+
+export default Event;

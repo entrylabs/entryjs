@@ -110,7 +110,7 @@ let canvas2;
 /** @private  use only debug. **/
 ndgmr.___debugIntersectionRect = null;
 
-ndgmr.initTempObject = function() {
+ndgmr.initTempObject = function () {
     _RECT1 = new PIXI.Rectangle();
     _RECT2 = new PIXI.Rectangle();
     _LP = new PIXI.Point();
@@ -126,7 +126,7 @@ function isContainer(obj) {
     return obj instanceof PIXI.Container;
 }
 
-ndgmr.checkPixelCollision = function(bitmap1, bitmap2, alphaThreshold, getRect) {
+ndgmr.checkPixelCollision = function (bitmap1, bitmap2, alphaThreshold, getRect) {
     if (ndgmr.DEBUG || ndgmr.DEBUG_COLLISION) {
         canvas2.__prepend('blue');
         canvas1.__prepend('red');
@@ -218,15 +218,15 @@ function _collisionDistancePrecheck(ir1, ir2) {
  * @param bitmap2
  * @return {null| Rect}
  */
-ndgmr.checkRectCollision = function(bitmap1, bitmap2) {
+ndgmr.checkRectCollision = function (bitmap1, bitmap2) {
     let b1;
     let b2;
     if (bitmap1 instanceof createjs.Container || bitmap2 instanceof createjs.Container) {
         b1 = bitmap1.getTransformedBounds();
         b2 = bitmap2.getTransformedBounds();
     } else {
-        b1 = getBounds(bitmap1);
-        b2 = getBounds(bitmap2);
+        b1 = bitmap1.getBounds();
+        b2 = bitmap2.getBounds();
     }
     return _checkRectCollisionForPIXIRect(b1, b2);
 };
@@ -240,7 +240,7 @@ function _checkRectCollisionForPIXIRect(b1, b2) {
     return ndgmr.calculateIntersection(b1, b2);
 }
 
-ndgmr.calculateIntersection = function(rect1, rect2) {
+ndgmr.calculateIntersection = function (rect1, rect2) {
     // first we have to calculate the
     // center of each rectangle and half of
     // width and height
@@ -272,7 +272,7 @@ ndgmr.calculateIntersection = function(rect1, rect2) {
     }
 };
 
-const _compareAlphaValues = function(
+const _compareAlphaValues = function (
     imageData1,
     imageData2,
     width,

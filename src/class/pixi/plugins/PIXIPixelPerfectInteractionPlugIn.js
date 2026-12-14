@@ -23,11 +23,11 @@ export function PIXIPixelPerfectInteractionPlugIn() {
      * PIXISprite.ts 에서 override 함. 메서드명 바꾸지 말긔.
      * @return {PIXI.BaseTexture | (HTMLImageElement | HTMLCanvasElement | HTMLVideoElement)}
      */
-    p.internal_getOriginalTex = function() {
+    p.internal_getOriginalTex = function () {
         return this.texture;
     };
 
-    p.containsPoint = function(point) {
+    p.containsPoint = function (point) {
         //overwrite PIXI.Sprite.containsPoint
         const tex = this.internal_getOriginalTex();
         // if (!tex.baseTexture) {
@@ -55,7 +55,7 @@ export function PIXIPixelPerfectInteractionPlugIn() {
         return false;
     }; // end p.containsPoint
 
-    p._pixelHasAlpha = function(x, y, tex) {
+    p._pixelHasAlpha = function (x, y, tex) {
         //add method into PIXI.Sprite
         let left = x;
         let top = y;

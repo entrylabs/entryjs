@@ -26,7 +26,7 @@ Entry.AI_UTILIZE_BLOCK.video = {
     },
 };
 
-Entry.AI_UTILIZE_BLOCK.video.getBlocks = function() {
+Entry.AI_UTILIZE_BLOCK.video.getBlocks = function () {
     const params = {
         getCommonIndicator() {
             return {
@@ -654,7 +654,7 @@ Entry.AI_UTILIZE_BLOCK.video.getBlocks = function() {
                         return Lang.video_gender[target.gender];
                     case 'age':
                         return target.age.toFixed(0).toString();
-                    case 'emotion':
+                    case 'emotion': {
                         let emotion = '';
                         let maxVal = 0;
                         for (const status in target.expressions) {
@@ -665,6 +665,7 @@ Entry.AI_UTILIZE_BLOCK.video.getBlocks = function() {
                             }
                         }
                         return Lang.video_emotion_params[emotion];
+                    }
                 }
             },
             paramsKeyMap: {

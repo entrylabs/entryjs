@@ -1,5 +1,6 @@
 import { Destroyer } from '../util/destroyer/Destroyer';
 import debounce from 'lodash/debounce';
+import Board from './board';
 
 Entry.Workspace = class Workspace {
     schema = {
@@ -45,7 +46,7 @@ Entry.Workspace = class Workspace {
         if (option) {
             option.workspace = this;
             option.readOnly = this.readOnly;
-            this.board = new Entry.Board(option);
+            this.board = new Board(option);
             this.board.observe(this, '_setSelectedBlockView', ['selectedBlockView'], false);
             this.set({ selectedBoard: this.board });
 
@@ -390,7 +391,7 @@ Entry.Workspace = class Workspace {
     }
 
     initOverlayBoard() {
-        this.overlayBoard = new Entry.Board({
+        this.overlayBoard = new Board({
             dom: this.board.view,
             workspace: this,
             isOverlay: true,
@@ -443,7 +444,7 @@ Entry.Workspace = class Workspace {
                     if (
                         !isBoardReadOnly &&
                         board &&
-                        board instanceof Entry.Board &&
+                        board instanceof Board &&
                         Entry.clipboard &&
                         isBlockCodeView
                     ) {
@@ -618,7 +619,7 @@ Entry.Workspace = class Workspace {
         if (!board) {
             return;
         }
-        if (board.constructor === Entry.Board) {
+        if (board.constructor === Board) {
             this.zoomController.setBoard(board);
             this.trashcan.setBoard(board);
         }

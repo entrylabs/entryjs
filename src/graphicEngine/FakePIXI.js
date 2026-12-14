@@ -1,12 +1,25 @@
-(function() {
-    if(window.PIXI) {
+(function () {
+    if (window.PIXI) {
         return;
     }
 
-    const emptyFn = ()=>{};
-    let names = ["Rectangle", "Texture", "Sprite", "RenderTexture", "Matrix", "Graphics", "Container", "TextStyle", "TextMetrics", "Text", "BaseTexture", "Point"];
-    let pixi = {};
-    names.forEach((v)=>{
+    const emptyFn = () => {};
+    const names = [
+        'Rectangle',
+        'Texture',
+        'Sprite',
+        'RenderTexture',
+        'Matrix',
+        'Graphics',
+        'Container',
+        'TextStyle',
+        'TextMetrics',
+        'Text',
+        'BaseTexture',
+        'Point',
+    ];
+    const pixi = {};
+    names.forEach((v) => {
         pixi[v] = emptyFn;
     });
     window.PIXI = pixi;

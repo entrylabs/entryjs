@@ -78,9 +78,7 @@ export interface AccelerometerEvents {
 /**
  * Accelerometer Service
  */
-export class AccelerometerService extends (EventDispatcher as new () => TypedDispatcher<
-    AccelerometerEvents
->) {
+export class AccelerometerService extends (EventDispatcher as new () => TypedDispatcher<AccelerometerEvents>) {
     public static serviceName = 'AccelerometerService';
     /**
      * @hidden

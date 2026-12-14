@@ -16,8 +16,8 @@ enum LoadingState {
 
 export class AtlasImageLoadingInfo {
     loadState: LoadingState = LoadingState.NONE;
-    private _img: HTMLImageElement;
-    private _canvas: HTMLCanvasElement;
+    private _img: HTMLImageElement | null;
+    private _canvas: HTMLCanvasElement | null;
 
     /**  계산된 이미지 경로. */
     private _realPath: string;
@@ -31,7 +31,7 @@ export class AtlasImageLoadingInfo {
     // 로드된 이미지 혹은 resize된 이미지의 사이즈. dimension 의 값과 다른 경우가 있어서 추가함.
     public srcWidth: number;
     public srcHeight: number;
-    private _subCallback: ImageLoaderHandler[] = [];
+    private _subCallback: ImageLoaderHandler[] | null = [];
 
     /**
      * model 의 이미지를 로드 후, imgRect.scaleFactor가 1이 아닐경우 imgRect 만큼 리사이즈한 canvas 를 소스로 설정하긔
@@ -42,7 +42,7 @@ export class AtlasImageLoadingInfo {
     constructor(
         model: IRawPicture,
         private _imgRect: ImageRect,
-        private _onLoadCallback: ImageLoaderHandler
+        private _onLoadCallback: ImageLoaderHandler | null
     ) {
         this._realPath = this._getImageSrc(model);
         this._rawPath = PIXIAtlasHelper.getRawPath(model);
@@ -50,18 +50,18 @@ export class AtlasImageLoadingInfo {
     }
 
     source(): HTMLImageElement | HTMLCanvasElement {
-        return this._img || this._canvas;
+        return (this._img || this._canvas)!;
     }
 
     /**
      * 이미지가 로드 되면 호출 할 콜백들. 이미지가 로드 된 후 add된 값들은 무시 됨.
      * @param fn
      */
-    addCallback(fn: ImageLoaderHandler): void {
+    addCallback(fn: ImageLoaderHandler | null): void {
         if (!fn || this.isReady) {
             return;
         }
-        this._subCallback.push(fn);
+        this._subCallback!.push(fn);
     }
 
     load() {
@@ -86,9 +86,9 @@ export class AtlasImageLoadingInfo {
                 this._destroyImage();
             }
 
-            this._onLoadCallback(this);
+            this._onLoadCallback!(this);
             this._onLoadCallback = null;
-            this._subCallback.forEach((fn) => {
+            this._subCallback!.forEach((fn) => {
                 fn(this);
             });
             this._subCallback = null;
@@ -121,7 +121,7 @@ export class AtlasImageLoadingInfo {
             return;
         }
         Entry.Loader.addQueue();
-        this._img.src = path;
+        this._img!.src = path;
     }
 
     get isReady() {
@@ -152,7 +152,8 @@ export class AtlasImageLoadingInfo {
             this._canvas = null;
         }
         this._subCallback = null;
-        this._rawPath = this._realPath = null;
+        // destroy 뒤에는 경로를 쓰지 않는다. 필드 타입은 그대로 두고 참조만 끊는다.
+        this._rawPath = this._realPath = null!;
     }
 
     private _destroyImage() {
@@ -164,7 +165,7 @@ export class AtlasImageLoadingInfo {
     }
 
     private _resizeIfNotValidSize() {
-        const img: HTMLImageElement = this._img;
+        const img: HTMLImageElement = this._img!;
         const sw = img.naturalWidth || img.width;
         const sh = img.naturalHeight || img.height;
         this.srcWidth = sw;
@@ -193,7 +194,7 @@ export class AtlasImageLoadingInfo {
         const canvas = PIXIHelper.getOffScreenCanvas();
         this.srcWidth = canvas.width = r.width;
         this.srcHeight = canvas.height = r.height;
-        const ctx: CanvasRenderingContext2D = canvas.getContext('2d');
+        const ctx: CanvasRenderingContext2D = canvas.getContext('2d')!;
         ctx.imageSmoothingEnabled = true;
         ctx.drawImage(img, 0, 0, r.width, r.height);
         return canvas;

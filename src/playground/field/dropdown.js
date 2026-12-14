@@ -1,8 +1,9 @@
 'use strict';
 
 import { Dropdown } from '@entrylabs/tool';
+import Field from './field';
 
-Entry.FieldDropdown = class FieldDropdown extends Entry.Field {
+class FieldDropdown extends Field {
     constructor(content, blockView, index, renderMode, i, isDynamic) {
         super();
         if (isDynamic) {
@@ -150,9 +151,7 @@ Entry.FieldDropdown = class FieldDropdown extends Entry.Field {
             parent: $('body'),
         });
         const { options = [] } = this._contents;
-        const convertedOptions = options.map(([key, value]) => {
-            return [this._convert(key, value), value];
-        });
+        const convertedOptions = options.map(([key, value]) => [this._convert(key, value), value]);
         this.dropdownWidget = new Dropdown({
             type: 'dropdownWidget',
             data: {
@@ -195,9 +194,7 @@ Entry.FieldDropdown = class FieldDropdown extends Entry.Field {
             return Lang.Blocks.no_target;
         }
 
-        const matched = _.find(this._contents.options, ([, cValue]) => {
-            return cValue == value;
-        });
+        const matched = _.find(this._contents.options, ([, cValue]) => cValue == value);
 
         if (matched) {
             return _.head(matched);
@@ -284,4 +281,8 @@ Entry.FieldDropdown = class FieldDropdown extends Entry.Field {
         }
         super.destroyOption();
     }
-};
+}
+
+Entry.FieldDropdown = FieldDropdown;
+
+export default FieldDropdown;

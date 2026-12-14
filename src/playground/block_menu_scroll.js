@@ -230,4 +230,4 @@ class BlockMenuScroller {
 
 Entry.BlockMenuScroller = BlockMenuScroller;
 
-(function(p) {})(Entry.BlockMenuScroller.prototype);
+(function (p) {})(Entry.BlockMenuScroller.prototype);

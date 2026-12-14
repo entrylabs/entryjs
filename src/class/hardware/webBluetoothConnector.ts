@@ -22,11 +22,12 @@ export default class WebBluetoothConnector extends WebApiConnector {
     }
 
     async disconnect() {
-        await this.device.gatt.disconnect();
-        this.hwModule = undefined;
-        this.device = undefined;
-        this.services = undefined;
-        this.serviceClasses = undefined;
+        await this.device.gatt!.disconnect();
+        // 연결을 끊은 커넥터는 다시 쓰지 않는다(hw_lite 가 removeWebConnector 로 버린다). 참조만 끊는다.
+        this.hwModule = undefined!;
+        this.device = undefined!;
+        this.services = undefined!;
+        this.serviceClasses = undefined!;
     }
 
     async initialDevice() {
@@ -36,13 +37,13 @@ export default class WebBluetoothConnector extends WebApiConnector {
     }
 
     async setDevice() {
-        const filters = this.hwModule.bluetoothInfo.filters;
+        const filters = this.hwModule.bluetoothInfo!.filters;
         const optionalServices = this.serviceClasses.map((serviceClass) => serviceClass.uuid);
         this.device = await navigator.bluetooth.requestDevice({ filters, optionalServices });
     }
 
     setServiceClasses() {
-        this.serviceClasses = getServiceClassesByModuleId(this.hwModule.id);
+        this.serviceClasses = getServiceClassesByModuleId(this.hwModule.id)!;
     }
 
     async setServices() {
@@ -62,7 +63,8 @@ export default class WebBluetoothConnector extends WebApiConnector {
         for (const primaryService of primaryServices) {
             for (const serviceClass of this.serviceClasses) {
                 if (primaryService.uuid === serviceClass.uuid) {
-                    this.services[serviceClass.serviceName] = await serviceClass.create(primaryService);
+                    this.services[serviceClass.serviceName] =
+                        await serviceClass.create(primaryService);
                 }
             }
         }

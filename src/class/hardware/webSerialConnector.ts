@@ -16,7 +16,8 @@ class LineBreakTransformer {
             this.container += chunk;
             // @ts-ignore
             const lines = this.container.split(Entry.hwLite?.hwModule?.delimeter || '\r\n');
-            this.container = lines.pop();
+            // split 결과는 늘 한 개 이상이다.
+            this.container = lines.pop()!;
             lines.forEach((line) => controller.enqueue(line));
         } catch (e) {
             controller.enqueue(chunk);
@@ -104,7 +105,7 @@ export default class WebSerialConnector extends WebApiConnector {
             this.reader = null;
             this.writer = null;
             this.writableStream = null;
-            this.hwModule = null;
+            this.hwModule = null!;
         }
     }
 

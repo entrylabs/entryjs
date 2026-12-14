@@ -11,7 +11,7 @@
  * @param {string} tag or html to construct dom element.
  * @param {?object} options include id, classes, parent etc.
  */
-Entry.SVG = function(id, svgDom) {
+Entry.SVG = function (id, svgDom) {
     const element = svgDom ? svgDom : document.getElementById(id);
     return Entry.SVG.createElement(element);
 };
@@ -19,7 +19,7 @@ Entry.SVG = function(id, svgDom) {
 Entry.SVG.NS = 'http://www.w3.org/2000/svg';
 Entry.SVG.NS_XLINK = 'http://www.w3.org/1999/xlink';
 
-Entry.SVG.createElement = function(tag, options) {
+Entry.SVG.createElement = function (tag, options) {
     let el;
     if (typeof tag === 'string') {
         el = document.createElementNS(Entry.SVG.NS, tag);
@@ -49,11 +49,7 @@ Entry.SVG.createElement = function(tag, options) {
     el.removeAttr = Entry.SVG.removeAttr;
 
     if (tag === 'text') {
-        el.setAttributeNS(
-            'http://www.w3.org/XML/1998/namespace',
-            'xml:space',
-            'preserve'
-        );
+        el.setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:space', 'preserve');
     }
 
     if (this instanceof SVGElement) {
@@ -63,7 +59,7 @@ Entry.SVG.createElement = function(tag, options) {
     return el;
 };
 
-Entry.SVG.prepend = function(tag) {
+Entry.SVG.prepend = function (tag) {
     let el;
     if (typeof tag === 'string') {
         el = document.createElementNS(Entry.SVG.NS, tag);
@@ -90,7 +86,7 @@ Entry.SVG.prepend = function(tag) {
     return el;
 };
 
-Entry.SVG.attr = function(options, property) {
+Entry.SVG.attr = function (options, property) {
     if (typeof options === 'string') {
         const o = {};
         o[options] = property;
@@ -110,10 +106,10 @@ Entry.SVG.attr = function(options, property) {
     return this;
 };
 
-Entry.SVG.addClass = function(...classes) {
+Entry.SVG.addClass = function (...classes) {
     const className = classes.reduce((acc, className) => {
         if (!this.hasClass(className)) {
-            acc += ` ${  className}`;
+            acc += ` ${className}`;
         }
         return acc;
     }, this.getAttribute('class'));
@@ -121,13 +117,10 @@ Entry.SVG.addClass = function(...classes) {
     return this;
 };
 
-Entry.SVG.removeClass = function(...classes) {
+Entry.SVG.removeClass = function (...classes) {
     const className = classes.reduce((acc, className) => {
         if (this.hasClass(className)) {
-            acc = acc.replace(
-                new RegExp(`(\\s|^)${  className  }(\\s|$)`),
-                ' '
-            );
+            acc = acc.replace(new RegExp(`(\\s|^)${className}(\\s|$)`), ' ');
         }
         return acc;
     }, this.getAttribute('class'));
@@ -137,21 +130,21 @@ Entry.SVG.removeClass = function(...classes) {
     return this;
 };
 
-Entry.SVG.hasClass = function(className) {
+Entry.SVG.hasClass = function (className) {
     const attr = this.getAttribute('class');
     if (!attr) {
         return false;
     } else {
-        return attr.match(new RegExp(`(\\s|^)${  className  }(\\s|$)`));
+        return attr.match(new RegExp(`(\\s|^)${className}(\\s|$)`));
     }
 };
 
-Entry.SVG.remove = function() {
+Entry.SVG.remove = function () {
     if (this.parentNode) {
         this.parentNode.removeChild(this);
     }
 };
 
-Entry.SVG.removeAttr = function(attrName) {
+Entry.SVG.removeAttr = function (attrName) {
     this.removeAttribute(attrName);
 };

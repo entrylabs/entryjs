@@ -453,7 +453,7 @@ Entry.EXPANSION_BLOCK.festival.getBlocks = function () {
         return new PromiseManager().Promise((resolve) => {
             callApi(key, { url: Entry.EXPANSION_BLOCK.festival.api, params })
                 .then((result) => {
-                    if (result && result.hasOwnProperty('data')) {
+                    if (result && Object.prototype.hasOwnProperty.call(result, 'data')) {
                         return resolve(result?.data?.response?.body?.totalCount);
                     }
                     resolve(defaultValue);

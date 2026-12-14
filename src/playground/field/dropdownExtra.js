@@ -1,8 +1,9 @@
 'use strict';
 
 import { DropdownExtra } from '@entrylabs/tool';
+import Field from './field';
 
-Entry.FieldDropdownExtra = class FieldDropdownExtra extends Entry.Field {
+Entry.FieldDropdownExtra = class FieldDropdownExtra extends Field {
     constructor(content, blockView, index, renderMode, i, isDynamic) {
         super();
         if (isDynamic) {

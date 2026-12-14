@@ -1,15 +1,20 @@
-'use strict';
+import Model from '../core/model';
+import STATIC from '../util/static';
 
-Entry.BoxModel = class BoxModel {
+class BoxModel {
     constructor() {
         this.schema = {
             id: 0,
-            type: Entry.STATIC.BOX_MODEL,
+            type: STATIC.BOX_MODEL,
             x: 0,
             y: 0,
             width: 0,
             height: 0,
         };
-        Entry.Model(this);
+        Model(this);
     }
-};
+}
+
+Entry.BoxModel = BoxModel;
+
+export default BoxModel;

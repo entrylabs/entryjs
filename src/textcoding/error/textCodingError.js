@@ -5,7 +5,7 @@
 
 Entry.TextCodingError = {};
 
-(function(tce) {
+(function (tce) {
     tce.TITLE_SYNTAX = 'title_syntax';
     tce.TITLE_CONVERTING = 'title_converting';
 
@@ -57,8 +57,7 @@ Entry.TextCodingError = {};
 
     const error = {};
 
-    tce.error = function(title, message, keyword, line, subject) {
-        console.log('error control', title, message, keyword, line);
+    tce.error = function (title, message, keyword, line, subject) {
         const errorInfo = this.getErrorInfo(title, message, keyword, line, subject);
         error.title = errorInfo.title;
         error.message = errorInfo.message;
@@ -66,29 +65,30 @@ Entry.TextCodingError = {};
         throw error;
     };
 
-    tce.getErrorInfo = function(title, message, keyword, line, subject) {
+    tce.getErrorInfo = function (title, message, keyword, line, subject) {
+        let kw;
+        let sj;
         const info = {};
         info.title = Lang.TextCoding[title];
-        var message = Lang.TextCoding[message];
+        message = Lang.TextCoding[message];
 
-        let contents;
         if (keyword) {
-            var kw = `'${keyword}' `;
+            kw = `'${keyword}' `;
         } else {
-            var kw = '';
+            kw = '';
         }
 
         if (subject) {
-            var sj = Lang.TextCoding[subject];
+            sj = Lang.TextCoding[subject];
         } else {
-            var sj = Lang.TextCoding[this.SUBJECT_CONV_GENERAL];
+            sj = Lang.TextCoding[this.SUBJECT_CONV_GENERAL];
         }
 
         if (typeof line === 'object') {
             line = line.start.line + 2;
         }
 
-        contents = `[${sj}]` + ` ${kw} : ${message} ` + `(line ${line})`;
+        const contents = `[${sj}]` + ` ${kw} : ${message} ` + `(line ${line})`;
 
         info.message = contents;
 

@@ -25,13 +25,15 @@ export class PIXIFontLoadHandler {
     private _handleFontLoaded() {
         this._fontLoaded = true;
         Entry.removeEventListener(LOADED, this._handleFontLoaded);
-        TextMetrics.clearMetrics(null);
+        // clearMetrics 는 null 이든 빈 값이든 캐시 전체를 지운다. 타입 선언에는 null 이 빠져 있다.
+        TextMetrics.clearMetrics(null!);
         this._items.forEach((text: any) => {
             //updateText() 는 private 함수이지만, override 했으므로, 호출하겠음.
             text.updateText(false);
         });
         Entry.requestUpdate = true;
-        this._items = null;
+        // 폰트를 받은 뒤에는 이 목록을 쓰지 않는다. 타입은 그대로 두고 참조만 끊는다.
+        this._items = null!;
     }
 
     /** @param {PIXIText} text */

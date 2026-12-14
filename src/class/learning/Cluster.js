@@ -224,7 +224,6 @@ class Cluster {
                 point: {
                     pattern: [
                         'circle',
-                        // eslint-disable-next-line max-len
                         "<g><circle cx='10' cy='10' r='10'></circle><rect x='5' y='5' width='10' height='10' style='fill:#fff'></rect></g>",
                     ],
                 },
@@ -240,8 +239,8 @@ class Cluster {
                             return `
                                 <div class="chart_handle_wrapper">
                                     ${Lang.AiLearning.centriod} ${type + 1}| ${
-                                this.#fields[0]
-                            }: ${x}, ${this.#fields[1]}: ${value}
+                                        this.#fields[0]
+                                    }: ${x}, ${this.#fields[1]}: ${value}
                                 <div>
                             `;
                         }
@@ -367,14 +366,14 @@ function kmeans(inputs, trainParam) {
         centroids = trainParam.initialCentroids;
     }
 
-    let indexes = new Array(inputs.length).fill(0);
+    const indexes = new Array(inputs.length).fill(0);
 
     let iter = 0;
-    let maxIter = trainParam.maxIter || 10000;
+    const maxIter = trainParam.maxIter || 10000;
     let conv = false;
     while (!conv && iter < maxIter) {
         // copy old centroids
-        let oldCentroids = centroids.map((e) => e.slice());
+        const oldCentroids = centroids.map((e) => e.slice());
 
         // set inputs idx (closest centroid index)
         for (let i = 0; i < inputs.length; i++) {
@@ -382,8 +381,8 @@ function kmeans(inputs, trainParam) {
         }
 
         // move centroid to avg inputs
-        let sums = Array.from(new Array(trainParam.k), () => new Array(dim).fill(0));
-        let counts = new Array(trainParam.k).fill(0);
+        const sums = Array.from(new Array(trainParam.k), () => new Array(dim).fill(0));
+        const counts = new Array(trainParam.k).fill(0);
 
         for (let i = 0; i < inputs.length; i++) {
             counts[indexes[i]]++;

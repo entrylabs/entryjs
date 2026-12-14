@@ -1,9 +1,6 @@
-/*eslint-env node*/
-
 const path = require('path');
 const autoprefixer = require('autoprefixer');
 const MiniCssExtractPlugin = require('mini-css-extract-plugin');
-const CleanWebpackPlugin = require('clean-webpack-plugin');
 const { WebpackManifestPlugin } = require('webpack-manifest-plugin');
 const webpack = require('webpack');
 const CopyPlugin = require('copy-webpack-plugin');
@@ -14,8 +11,13 @@ module.exports = {
     },
     output: {
         path: path.resolve('./dist'),
-        publicPath: '/dist/',
+        // 'auto': 메인 스레드는 src/entry.js 가 정한 경로를, 워커는 자기 파일 위치(self.location)를
+        // 기준으로 지연 청크를 찾는다. '/dist/' 로 고정하면 호스트가 /lib/entry-js/dist/ 처럼
+        // 다른 경로에 둘 때 워커가 의존 청크를 importScripts 하지 못한다.
+        publicPath: 'auto',
         filename: '[name].js',
+        // 출력하기 전에 지난 빌드의 파일을 지운다. 예전에는 clean-webpack-plugin 1 이 시작할 때 dist 를 지웠다.
+        clean: true,
     },
     resolve: {
         fallback: {
@@ -31,15 +33,6 @@ module.exports = {
     },
     module: {
         rules: [
-            {
-                test: /\.worker\.ts$/,
-                use: {
-                    loader: 'worker-loader',
-                    options: {
-                        inline: 'no-fallback',
-                    },
-                },
-            },
             {
                 test: /\.js$/,
                 use: [
@@ -98,14 +91,12 @@ module.exports = {
                             postcssOptions: {
                                 plugins: [
                                     require('postcss-flexbugs-fixes'),
-                                    require('cssnano')({ preset: 'default' }),
+                                    // cssnano 5+ 의 기본 preset 은 선언 순서를 정렬한다. 기존(cssnano 4) 출력과 같게 끈다.
+                                    require('cssnano')({
+                                        preset: ['default', { cssDeclarationSorter: false }],
+                                    }),
+                                    // 대상 브라우저는 package.json 의 browserslist 를 따른다.
                                     autoprefixer({
-                                        overrideBrowserslist: [
-                                            '>1%',
-                                            'last 4 versions',
-                                            'Firefox ESR',
-                                            'not ie < 9', // React doesn't support IE8 anyway
-                                        ],
                                         flexbox: 'no-2009',
                                         remove: false,
                                     }),
@@ -117,6 +108,11 @@ module.exports = {
                         loader: 'less-loader',
                         options: {
                             sourceMap: false,
+                            lessOptions: {
+                                // less 4 는 괄호 밖의 나눗셈을 계산하지 않는다(parens-division).
+                                // 기존 less 3 과 같은 결과를 내도록 항상 계산한다.
+                                math: 'always',
+                            },
                         },
                     },
                 ],
@@ -132,9 +128,6 @@ module.exports = {
         '@entrylabs/legacy-video': 'EntryVideoLegacy',
     },
     plugins: [
-        new CleanWebpackPlugin(['dist'], {
-            root: path.join(__dirname, '..'),
-        }),
         new WebpackManifestPlugin(),
         new webpack.ProvidePlugin({
             Buffer: ['buffer', 'Buffer'],

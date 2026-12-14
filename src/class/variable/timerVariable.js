@@ -21,9 +21,7 @@ class TimerVariable extends Variable {
 
             this._adjustSingleValueViewPosition();
             if (this.isNumber()) {
-                this.valueView_.text = Number(this.getValue())
-                    .toFixed(1)
-                    .replace('.00', '');
+                this.valueView_.text = Number(this.getValue()).toFixed(1).replace('.00', '');
             } else {
                 this.valueView_.text = this.getValue();
             }

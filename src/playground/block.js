@@ -1,6 +1,12 @@
-'use strict';
+import Thread from './thread';
+import Model from '../core/model';
+import generateId from '../util/functions/generateId';
+import Comment from './comment';
+import navigation from './block/navigation';
+import commands from './block/commands';
+import params from './block/params';
 
-Entry.Block = class Block {
+class Block {
     schema = {
         id: null,
         x: 0,
@@ -11,7 +17,7 @@ Entry.Block = class Block {
         view: null,
         thread: null,
         movable: null,
-        deletable: Entry.Block.DELETABLE_TRUE,
+        deletable: Block.DELETABLE_TRUE,
         emphasized: false,
         readOnly: null,
         copyable: true,
@@ -22,7 +28,7 @@ Entry.Block = class Block {
 
     constructor(block, thread) {
         const that = this;
-        Entry.Model(this, false);
+        Model(this, false);
         this._schema = null;
         this.defaultType = block.defaultType;
 
@@ -81,7 +87,7 @@ Entry.Block = class Block {
 
     load(block) {
         if (!block.id) {
-            block.id = Entry.Utils.generateId();
+            block.id = generateId();
         }
 
         this.set(block);
@@ -127,7 +133,7 @@ Entry.Block = class Block {
         }
 
         params.forEach((p) => {
-            if (p instanceof Entry.Block) {
+            if (p instanceof Block) {
                 p.destroyView();
             }
         });
@@ -211,7 +217,7 @@ Entry.Block = class Block {
                         params: [value],
                     };
                 }
-                value = new Entry.Block(value, this.thread);
+                value = new Block(value, this.thread);
             }
 
             if (paramInjected) {
@@ -223,12 +229,8 @@ Entry.Block = class Block {
 
         const statements = this._schema.statements || [];
         for (let i = 0; i < statements.length; i++) {
-            if (!(this.statements[i] instanceof Entry.Thread)) {
-                this.statements.splice(
-                    i,
-                    1,
-                    new Entry.Thread(this.statements[i], that.getCode(), this)
-                );
+            if (!(this.statements[i] instanceof Thread)) {
+                this.statements.splice(i, 1, new Thread(this.statements[i], that.getCode(), this));
             }
         }
 
@@ -293,12 +295,12 @@ Entry.Block = class Block {
         }
         if (this.comment) {
             const comment = this.comment;
-            if (comment instanceof Entry.Comment) {
+            if (comment instanceof Comment) {
                 if (!comment.svgGroup) {
                     comment.createComment(board, comment.toJSON());
                 }
             } else {
-                this.connectComment(new Entry.Comment(comment, board, this));
+                this.connectComment(new Comment(comment, board, this));
             }
         }
     }
@@ -309,7 +311,7 @@ Entry.Block = class Block {
     }
 
     clone(thread) {
-        return new Entry.Block(this.toJSON(true), thread);
+        return new Block(this.toJSON(true), thread);
     }
 
     toJSON(isNew, excludeData = [], option = {}) {
@@ -322,7 +324,7 @@ Entry.Block = class Block {
         }
 
         json.params = json.params.map((p, i) => {
-            if (p instanceof Entry.Block) {
+            if (p instanceof Block) {
                 return p.toJSON(isNew, excludeData, option);
             } else if (
                 option.captureDynamic &&
@@ -335,13 +337,11 @@ Entry.Block = class Block {
         });
 
         const params = [isNew, undefined, excludeData, option];
-        json.statements = json.statements.map((s) => {
-            return s.toJSON(...params);
-        });
+        json.statements = json.statements.map((s) => s.toJSON(...params));
 
         if (this._backupParams) {
-            json._backupParams = this._backupParams.map(function (p) {
-                if (p instanceof Entry.Block) {
+            json._backupParams = this._backupParams.map((p) => {
+                if (p instanceof Block) {
                     return p.toJSON();
                 } else {
                     return p;
@@ -351,7 +351,7 @@ Entry.Block = class Block {
 
         if (this._comment) {
             let comment = this._comment;
-            if (this._comment instanceof Entry.Comment) {
+            if (this._comment instanceof Comment) {
                 comment = this._comment.toJSON();
                 delete comment.id;
             }
@@ -394,7 +394,7 @@ Entry.Block = class Block {
         const params = this.params || [];
         for (let i = 0; i < params.length; i++) {
             const param = params[i];
-            if (param instanceof Entry.Block) {
+            if (param instanceof Block) {
                 param.doNotSplice = !(param.thread instanceof Entry.FieldOutput);
                 param.destroy(animate);
             }
@@ -513,7 +513,7 @@ Entry.Block = class Block {
 
     isDeletable() {
         const deletable = this.deletable;
-        return deletable === Entry.Block.DELETABLE_TRUE || deletable === true;
+        return deletable === Block.DELETABLE_TRUE || deletable === true;
     }
 
     isReadOnly() {
@@ -534,230 +534,8 @@ Entry.Block = class Block {
         return this.thread.getCode();
     }
 
-    // command func
-    doAdd() {
-        this.getCode().changeEvent.notify();
-    }
-
-    doMove() {
-        this._updatePos();
-        this.getCode().changeEvent.notify();
-    }
-
-    doInsert(targetBlock) {
-        if (this.getBlockType() === 'basic') {
-            this.insert(targetBlock);
-        } else {
-            this.replace(targetBlock);
-        }
-    }
-
-    doDestroy(animate) {
-        this.destroy(animate);
-        if (this.thread && this.thread.updateValueBlock) {
-            this.thread.updateValueBlock();
-        }
-        this.getCode().changeEvent.notify();
-        return this;
-    }
-
-    doDestroyBelow(animate) {
-        this.destroy(animate, true);
-        this.getCode().changeEvent.notify();
-        return this;
-    }
-
-    copy() {
-        const thread = this.getThread();
-        const cloned = [];
-        if (thread instanceof Entry.Thread) {
-            const index = thread.getBlocks().indexOf(this);
-            const json = thread.toJSON(true, index);
-            for (let i = 0; i < json.length; i++) {
-                cloned.push(json[i]);
-            }
-        } else {
-            cloned.push(this.toJSON(true));
-        }
-
-        const { x, y } = this.view.getAbsoluteCoordinate();
-        const block = cloned[0];
-        block.x = x + 15;
-        block.y = y + 15;
-        block.id = Entry.Utils.generateId();
-
-        return cloned;
-    }
-
-    copyToClipboard() {
-        Entry.clipboard = this.copy();
-    }
-
-    separate(count, index) {
-        this.thread.separate(this, count, index);
-        this._updatePos();
-        this.getCode().changeEvent.notify();
-    }
-
+    // separate 는 block/commands.js 에서 prototype 에 붙는다.
     doSeparate = this.separate;
-
-    insert(targetBlock) {
-        const blocks = this.thread.cut(this);
-        if (targetBlock instanceof Entry.Thread) {
-            targetBlock.insertByBlock(null, blocks);
-        } else {
-            targetBlock.insertAfter(blocks);
-        }
-        this._updatePos();
-        this.getCode().changeEvent.notify();
-    }
-
-    replace(targetBlock) {
-        if (!targetBlock) {
-            console.error('replace error: target not exist');
-            return;
-        }
-        this.thread.cut(this);
-        targetBlock.getThread().replace(this);
-        this.getCode().changeEvent.notify();
-    }
-
-    getPrevBlock() {
-        return this.thread.getPrevBlock(this);
-    }
-
-    getNextBlock() {
-        return this.thread.getNextBlock(this) || null;
-    }
-
-    getFirstBlock() {
-        return this.thread.getFirstBlock();
-    }
-
-    getLastBlock() {
-        return this.thread.getLastBlock();
-    }
-
-    getPrevOutputBlock() {
-        const thread = this.thread;
-        if (thread instanceof Entry.FieldOutput) {
-            return thread._block;
-        }
-        return null;
-    }
-
-    getOutputBlock() {
-        const params = this._schema.params;
-        for (let i = 0; params && i < params.length; i++) {
-            const paramDef = params[i];
-            if (paramDef.type === 'Output') {
-                return this.params[i];
-            }
-        }
-        return null;
-    }
-
-    getTerminateOutputBlock() {
-        let block = this;
-        while (true) {
-            const outputBlock = block.getOutputBlock();
-            if (!outputBlock) {
-                return block;
-            }
-            block = outputBlock;
-        }
-    }
-
-    getOutputBlockCount(count = 0) {
-        const outputBlock = this.getOutputBlock();
-        if (outputBlock) {
-            return outputBlock.getOutputBlockCount(count + 1);
-        } else {
-            return count;
-        }
-    }
-
-    getBlockType() {
-        if (!this.view) {
-            return null;
-        }
-        const skeleton = Entry.skeleton[this._schema.skeleton];
-
-        if (!skeleton.magnets) {
-            return null;
-        }
-
-        const magnet = skeleton.magnets(this.view);
-        if (magnet.next || magnet.previous) {
-            return 'basic';
-        } else if (magnet.boolean || magnet.string) {
-            return 'field';
-        } else if (magnet.output || magnet.param) {
-            return 'output';
-        } else {
-            return null;
-        }
-    }
-
-    indexOfStatements(statement) {
-        return this.statements.indexOf(statement);
-    }
-
-    pointer(pointer = []) {
-        return this.thread.pointer(pointer, this);
-    }
-
-    targetPointer() {
-        const pointer = this.thread.pointer([], this);
-        if (pointer.length === 4 && pointer[3] === 0) {
-            pointer.pop();
-        } else if (pointer[pointer.length - 2] > -1) {
-            if (pointer[pointer.length - 1] === 0) {
-                pointer.pop();
-            } else {
-                pointer[pointer.length - 1] = pointer[pointer.length - 1] - 1;
-            }
-        }
-        return pointer;
-    }
-
-    getDataByPointer(pointer) {
-        pointer = pointer.concat();
-        const data = this.params[pointer.shift()];
-        if (pointer.length) {
-            if (data.getDataByPointer) {
-                return data.getDataByPointer(pointer);
-            } else {
-                return null;
-            }
-        } else {
-            return data;
-        }
-    }
-
-    getBlockList(excludePrimitive, type) {
-        const blocks = [];
-        const currentType = type || this.type;
-
-        if (!this._schema && !this.loadSchema()) {
-            return blocks;
-        }
-
-        if (excludePrimitive && this._schema.isPrimitive) {
-            return blocks;
-        }
-
-        currentType === this.type && blocks.push(this);
-
-        return [...this.params, ...this.statements].reduce((blocks, value) => {
-            const constructor = value && value.constructor;
-            if (constructor !== Entry.Block && constructor !== Entry.Thread) {
-                return blocks;
-            }
-
-            return blocks.concat(value.getBlockList(excludePrimitive, type));
-        }, blocks);
-    }
 
     stringify(excludeData) {
         return JSON.stringify(this.toJSON(false, excludeData));
@@ -765,117 +543,6 @@ Entry.Block = class Block {
 
     isInOrigin() {
         return this.x === 0 && this.y === 0;
-    }
-
-    isSameParamWith(target) {
-        if (target.type.substr(0, 8) === 'wildcard' || this.type.substr(0, 8) === 'wildcard') {
-            return true;
-        }
-
-        const targetType = target.type;
-        const thisType = this.type;
-
-        if (
-            (targetType === 'number' && thisType === 'positive_number') ||
-            (targetType === 'number' && thisType === 'negative_number') ||
-            (targetType === 'angle' && thisType === 'text') ||
-            (targetType === 'text' && thisType === 'angle')
-        ) {
-        } else if (targetType !== thisType) {
-            return false;
-        }
-        for (let i = 0; i < this.params.length; i++) {
-            const param = this.params[i];
-            if (param instanceof Entry.Block) {
-                if (!param.isSameParamWith(target.params[i])) {
-                    return false;
-                }
-            } else {
-                let l = this.params[i];
-                let r = target.params[i];
-                //entry-js로 변경되며서 null로 오던 것이 undefined로 와서 맞춰 줌.
-                if (l === undefined) l = null;
-                l = typeof l === 'number' ? `${l}` : l;
-                r = typeof r === 'number' ? `${r}` : r;
-                if (l === 'positive') {
-                    return r > 0;
-                } else if (l === 'negative') {
-                    return r < 0;
-                } else if (l !== r) {
-                    return false;
-                }
-            }
-        }
-        return true;
-    }
-
-    paramsBackup() {
-        //do not backup params for blockMenu block
-        if (_.result(this.view, 'isInBlockMenu')) {
-            return;
-        }
-
-        this._backupParams = this.params.slice();
-    }
-
-    destroyParamsBackup() {
-        this._backupParams = null;
-    }
-
-    getDom(query = []) {
-        if (_.isEmpty(query)) {
-            return this.view.svgGroup;
-        }
-
-        query = [...query];
-
-        const key = query.shift();
-        if (key === 'magnet') {
-            return this.view.getMagnet(query);
-        }
-    }
-
-    getParam(index) {
-        return this.params[index];
-    }
-
-    isParamBlockType() {
-        return /^(basic_string_field|basic_boolean_field)$/.test(this._schema.skeleton);
-    }
-
-    getFuncId() {
-        const ret = /func_(.*)/.exec(this.type);
-        if (!ret) {
-            return;
-        }
-        return ret[1];
-    }
-
-    getRootBlock() {
-        let block = this;
-
-        while (block) {
-            const thread = block.getThread();
-            const parent = thread.parent;
-
-            if (!parent) {
-                //field block
-                block = thread._block;
-            } else if (parent instanceof Entry.Code) {
-                //thread
-                block = thread.getFirstBlock();
-                break;
-            } else if (parent instanceof Entry.Block) {
-                //statement
-                block = thread.parent;
-            } else if (parent instanceof Entry.FieldBlock) {
-                break;
-            } else {
-                block = undefined;
-            }
-        }
-
-        return block;
     }
 
     connectComment(comment) {
@@ -889,11 +556,25 @@ Entry.Block = class Block {
     getCommentValue() {
         return this._comment && this._comment.value;
     }
-};
+}
 
-Entry.Block.MAGNET_RANGE = 10;
-Entry.Block.MAGNET_OFFSET = 0.4;
+// 블록 찾기, 명령, 인자 메서드는 block/ 에 나눠 두었다. 클래스 메서드처럼 열거되지 않게 붙인다.
+[navigation, commands, params].forEach((methods) => {
+    Object.entries(Object.getOwnPropertyDescriptors(methods)).forEach(([name, descriptor]) => {
+        Object.defineProperty(Block.prototype, name, {
+            ...descriptor,
+            enumerable: false,
+        });
+    });
+});
 
-Entry.Block.DELETABLE_TRUE = 1;
-Entry.Block.DELETABLE_FALSE = 2;
-Entry.Block.DELETABLE_FALSE_LIGHTEN = 3;
+Block.MAGNET_RANGE = 10;
+Block.MAGNET_OFFSET = 0.4;
+
+Block.DELETABLE_TRUE = 1;
+Block.DELETABLE_FALSE = 2;
+Block.DELETABLE_FALSE_LIGHTEN = 3;
+
+Entry.Block = Block;
+
+export default Block;

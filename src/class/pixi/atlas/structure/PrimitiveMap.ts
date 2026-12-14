@@ -23,7 +23,8 @@ export class PrimitiveMap<T> {
     }
 
     destroy(): void {
-        this._map = null;
+        // destroy 뒤에는 이 객체를 쓰지 않는다. 필드 타입은 그대로 두고 참조만 끊는다.
+        this._map = null!;
     }
 
     each(f: (value: T, key: string | number) => void): void {

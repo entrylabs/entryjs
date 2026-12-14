@@ -8,49 +8,46 @@
  * Licensed under the MIT license.
  */
 
-(function(u) {
-    var fuzzy = {};
+(function (u) {
+    const fuzzy = {};
 
     u.fuzzy = fuzzy;
 
     // Return all elements of `array` that have a fuzzy
     // match against `pattern`.
-    fuzzy.simpleFilter = function(pattern, array) {
-        return array.filter(function(string) {
-            return fuzzy.test(pattern, string);
-        });
+    fuzzy.simpleFilter = function (pattern, array) {
+        return array.filter((string) => fuzzy.test(pattern, string));
     };
 
     // Does `pattern` fuzzy match `string`?
-    fuzzy.test = function(pattern, string) {
+    fuzzy.test = function (pattern, string) {
         return fuzzy.match(pattern, string) !== null;
     };
 
     // If `pattern` matches `string`, wrap each matching character
     // in `opts.pre` and `opts.post`. If no match, return null
-    fuzzy.match = function(pattern, string, opts) {
+    fuzzy.match = function (pattern, string, opts) {
         opts = opts || {};
-        var patternIdx = 0,
-            result = [],
-            len = string.length,
-            totalScore = 0,
-            currScore = 0,
-            // prefix
-            pre = opts.pre || '',
-            // suffix
-            post = opts.post || '',
-            // String to compare against. This might be a lowercase version of the
-            // raw string
-            compareString =
-                (opts.caseSensitive && string) || string.toLowerCase(),
-            ch,
-            compareChar;
+        let patternIdx = 0;
+        const result = [];
+        const len = string.length;
+        let totalScore = 0;
+        let currScore = 0;
+        // prefix
+        const pre = opts.pre || '';
+        // suffix
+        const post = opts.post || '';
+        // String to compare against. This might be a lowercase version of the
+        // raw string
+        const compareString = (opts.caseSensitive && string) || string.toLowerCase();
+        let ch;
+        let compareChar;
 
         pattern = (opts.caseSensitive && pattern) || pattern.toLowerCase();
 
         // For each character in the string, either add it to the result
         // or wrap in template if it's the next string in the pattern
-        for (var idx = 0; idx < len; idx++) {
+        for (let idx = 0; idx < len; idx++) {
             ch = string[idx];
             if (compareString[idx] === opts.escapeLetter) {
                 break;
@@ -100,16 +97,16 @@
     //        // 'koala'.
     //      , extract: function(arg) { return arg.crying; }
     //    }
-    fuzzy.filter = function(pattern, arr, opts) {
+    fuzzy.filter = function (pattern, arr, opts) {
         opts = opts || {};
         return (
             arr
-                .reduce(function(prev, element, idx, arr) {
-                    var str = element;
+                .reduce((prev, element, idx, arr) => {
+                    let str = element;
                     if (opts.extract) {
                         str = opts.extract(element);
                     }
-                    var rendered = fuzzy.match(pattern, str, opts);
+                    const rendered = fuzzy.match(pattern, str, opts);
                     if (rendered != null) {
                         prev[prev.length] = {
                             string: rendered.rendered,
@@ -124,9 +121,11 @@
                 // Sort by score. Browsers are inconsistent wrt stable/unstable
                 // sorting, so force stable by using the index in the case of tie.
                 // See http://ofb.net/~sethml/is-sort-stable.html
-                .sort(function(a, b) {
-                    var compare = b.score - a.score;
-                    if (compare) return compare;
+                .sort((a, b) => {
+                    const compare = b.score - a.score;
+                    if (compare) {
+                        return compare;
+                    }
                     return a.index - b.index;
                 })
         );

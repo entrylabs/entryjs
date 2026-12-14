@@ -264,8 +264,9 @@ class GlobalSvg {
 
     _applyDomPos(left, top) {
         this.svgDom.css({
-            transform: `scale(${this.scale}) translate3d(${left + this.xScaleDiff}px,${top +
-                this.yscaleDiff}px, 0px)`,
+            transform: `scale(${this.scale}) translate3d(${left + this.xScaleDiff}px,${
+                top + this.yscaleDiff
+            }px, 0px)`,
         });
     }
 

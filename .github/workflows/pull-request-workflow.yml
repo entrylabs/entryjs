@@ -3,17 +3,26 @@ on:
   pull_request:
     types: [opened, edited, synchronize]
 
+# 저장소 기본 토큰 권한이 read 이면 라벨 추가와 리뷰 코멘트가 403 으로 막히므로
+# job 마다 필요한 권한을 명시한다.
 jobs:
   pr-labeler:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
     steps:
-      - uses: TimonVS/pr-labeler-action@v3
+      - uses: TimonVS/pr-labeler-action@bd0b592a410983316a454e3d48444608f028ec8e # v3.1.0
         with:
           configuration-path: .github/pr-labeler.yml # optional, .github/pr-labeler.yml is the default value
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
   eslint:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
     steps:
       - uses: actions/checkout@v4
       - name: Use Node.js 24.x
@@ -23,8 +32,63 @@ jobs:
       - name: Install pnpm
         uses: pnpm/action-setup@v4
       - run: pnpm install
-      - uses: reviewdog/action-eslint@v1
+      - uses: reviewdog/action-eslint@3ee2a450da17e060b9dfa4bffd53976906c6b2b0 # v1.36.1
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           reporter: github-pr-review
-          eslint_flags: '--ignore-pattern .eslintignore src/'
+          eslint_flags: 'src/'
+      # 경고가 하나라도 있으면 실패한다. reviewdog 는 PR 에 위치를 알려 주는 역할만 한다.
+      - run: pnpm lint
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use Node.js 24.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+  typecheck:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use Node.js 24.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+      - run: pnpm install --frozen-lockfile
+      # 기존 오류는 scripts/tsc-baseline.json 에 있고, 새로 생긴 오류만 실패로 본다.
+      - run: pnpm typecheck
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use Node.js 24.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+      - run: pnpm install --frozen-lockfile
+      # 배포 워크플로와 같은 메모리 설정으로 프로덕션 번들을 만든다.
+      - run: pnpm prod
+        env:
+          NODE_OPTIONS: '--max-old-space-size=4096'
+      # 빌드 결과물을 headless Chrome(러너에 설치된 google-chrome)으로 열어 블록 <-> Python 변환을 검사한다.
+      # 외부 라이브러리는 entry-cdn 에서 받는다.
+      - name: Textcoding tests
+        run: pnpm test:textcoding
+      # 하드웨어 블록 청크를 받은 뒤에도 같은 결과인지 본다.
+      - name: Textcoding tests (hardware blocks loaded)
+        run: pnpm test:textcoding:hardware

@@ -109,7 +109,7 @@ export default class LearningView {
         }
         this.view_.addChild(this.statusView);
 
-        this.view_.on(GEDragHelper.types.DOWN, function(evt) {
+        this.view_.on(GEDragHelper.types.DOWN, function (evt) {
             if (Entry.type !== 'workspace') {
                 return;
             }
@@ -119,7 +119,7 @@ export default class LearningView {
             };
         });
 
-        this.view_.on(GEDragHelper.types.MOVE, function(evt) {
+        this.view_.on(GEDragHelper.types.MOVE, function (evt) {
             if (Entry.type !== 'workspace') {
                 return;
             }
@@ -170,7 +170,7 @@ export default class LearningView {
         if (this.isVisible()) {
             this._adjustSingleViewPosition();
             const oldContent = this.textView_.text;
-            let newContent = this.name;
+            const newContent = this.name;
 
             if (oldContent !== newContent) {
                 this.textView_.text = newContent;
@@ -182,7 +182,7 @@ export default class LearningView {
             }
 
             const oldStatus = this.statusView.text;
-            let newStatus = Lang.AiLearning[`model_status_${this.status}`];
+            const newStatus = Lang.AiLearning[`model_status_${this.status}`];
 
             if (oldStatus !== newStatus) {
                 this.statusView.text = newStatus;

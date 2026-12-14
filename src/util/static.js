@@ -1,8 +1,4 @@
-'use strict';
-
-const Entry = require('../entry');
-
-Entry.STATIC = {
+const STATIC = {
     /* data type */
     OBJECT: 0,
     ENTITY: 1,
@@ -201,14 +197,14 @@ Entry.STATIC = {
     },
 
     get COMMAND_TYPES() {
-        return Object.assign(
-            {},
-            Entry.STATIC.COMMAND_TYPES_ALWAYS,
-            Entry.STATIC.COMMAND_TYPES_NOT_ALWAYS
-        );
+        return Object.assign({}, STATIC.COMMAND_TYPES_ALWAYS, STATIC.COMMAND_TYPES_NOT_ALWAYS);
     },
 
     getCommandName(commandType) {
-        return _.findKey(Entry.STATIC.COMMAND_TYPES, _.partial(_.isEqual, commandType));
+        return _.findKey(STATIC.COMMAND_TYPES, _.partial(_.isEqual, commandType));
     },
 };
+
+Entry.STATIC = STATIC;
+
+export default STATIC;

@@ -205,9 +205,7 @@ class NumberClassification {
             ...this.#trainParam,
             trainData: savedData.data,
             trainLabels: savedData.labels,
-            labels: _uniq(savedData.labels).sort((a, b) =>
-                String(a).localeCompare(String(b))
-            ),
+            labels: _uniq(savedData.labels).sort((a, b) => String(a).localeCompare(String(b))),
             maxVector: savedData.maxVector,
             minVector: savedData.minVector,
             numLabels: savedData.numLabels,
@@ -312,8 +310,8 @@ class NumberClassification {
                         return `
                         <div class="chart_handle_wrapper">
                             ${Lang.AiLearning.class}: ${label}, ${this.#fields[0]}: ${x}, ${
-                            this.#fields[1]
-                        }: ${value}
+                                this.#fields[1]
+                            }: ${value}
                         <div>`;
                     },
                 },

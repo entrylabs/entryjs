@@ -2,9 +2,7 @@ import * as tf from '@tensorflow/tfjs';
 import VideoUtils from '@entrylabs/legacy-video';
 import MediaPipeUtils from '../../util/mediaPipeUtils';
 const mediaPipeUtils = MediaPipeUtils.getInstance();
-export const classes = [
-    'ai_learning_image'
-];
+export { IMAGE_CLASSES as classes } from './constants';
 const SCALAR_VALUE = 127.5;
 const SIZE = 224;
 class ImageLearning {
@@ -125,7 +123,12 @@ class ImageLearning {
                 className: this.#labels[index] || index,
                 probability,
             }))
-            .sort((a, b) => a.probability > b.probability ? -1 : a.probability < b.probability ? 1 : 0);
+            .sort((a, b) => {
+                if (a.probability > b.probability) {
+                    return -1;
+                }
+                return a.probability < b.probability ? 1 : 0;
+            });
     }
 
     async preprocess(canvas) {

@@ -4,8 +4,9 @@
 
 import { Dropdown } from '@entrylabs/tool';
 import EntryEvent from '@entrylabs/event';
+import Field from './field';
 
-Entry.FieldKeyboard = class FieldDropdown extends Entry.Field {
+Entry.FieldKeyboard = class FieldDropdown extends Field {
     constructor(content, blockView, index, renderMode, i, isDynamic) {
         super();
         if (isDynamic) {
@@ -207,7 +208,7 @@ Entry.FieldKeyboard = class FieldDropdown extends Entry.Field {
     keyboardControl = (e) => {
         e?.stopPropagation();
         e?.preventDefault();
-        let value = Entry.Utils.inputToKeycode(e);
+        const value = Entry.Utils.inputToKeycode(e);
         if (!value) {
             return;
         }

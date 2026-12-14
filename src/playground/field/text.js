@@ -1,4 +1,6 @@
-Entry.FieldText = class FieldText extends Entry.Field {
+import Field from './field';
+
+Entry.FieldText = class FieldText extends Field {
     constructor({ fontSize, align = 'left', text, color }, blockView, index) {
         super();
         this._block = blockView.block;

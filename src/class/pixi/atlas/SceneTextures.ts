@@ -80,8 +80,11 @@ export class SceneTextures implements ISceneTextures {
 
     private _newTexture(path: string, rect: ImageRect): EntryTexture {
         const baseTex: EntryBaseTexture = new EntryBaseTexture();
-        baseTex.width = rect.width;
-        baseTex.height = rect.height;
+        // width/height 는 PIXI 타입 선언상 readonly 지만 런타임에서는 일반 속성이다.
+        // setSize() 는 resolution 으로 realWidth/realHeight 까지 바꾸므로 기존처럼 직접 대입한다.
+        const size = baseTex as { width: number; height: number };
+        size.width = rect.width;
+        size.height = rect.height;
         baseTex.mipmap = this._option.mipmap;
         baseTex.scaleMode = this._option.scaleMode;
         const tex = new EntryTexture(baseTex, rect);
@@ -128,12 +131,13 @@ export class SceneTextures implements ISceneTextures {
     destroy(): void {
         clog('destroy', this.sceneID);
         this._gcTimer.reset();
-        this._gcTimer = null;
+        // destroy 뒤에는 이 객체를 쓰지 않는다. 필드 타입은 그대로 두고 참조만 끊는다.
+        this._gcTimer = null!;
 
         this._path_tex_map.each((tex: EntryTexture, path: string) => {
             tex.destroy(true);
         });
         this._path_tex_map.destroy();
-        this._path_tex_map = null;
+        this._path_tex_map = null!;
     }
 }
