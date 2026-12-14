@@ -1,0 +1,9 @@
+{
+    "name": "ModiplusLite",
+    "version": "1.0.0",
+    "type": "hardware",
+    "title": "MODI Plus",
+    "description": "LUXROBO",
+    "imageName": "modiplus_lite",
+    "moduleId": "160201"
+}
