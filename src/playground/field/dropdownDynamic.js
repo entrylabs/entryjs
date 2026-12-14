@@ -3,10 +3,12 @@
 'use strict';
 import { Dropdown } from '@entrylabs/tool';
 import _cloneDeep from 'lodash/cloneDeep';
+import FieldDropdown from './dropdown';
+import EntryFunc from '../../class/function';
 /*
  *
  */
-Entry.FieldDropdownDynamic = class FieldDropdownDynamic extends Entry.FieldDropdown {
+Entry.FieldDropdownDynamic = class FieldDropdownDynamic extends FieldDropdown {
     constructor(content, blockView, index) {
         super(content, blockView, index, null, null, true);
         this._block = blockView.block;
@@ -59,9 +61,11 @@ Entry.FieldDropdownDynamic = class FieldDropdownDynamic extends Entry.FieldDropd
             blockView.getBoard().workspace &&
             blockView.getBoard().workspace.changeEvent
         ) {
-            blockView.getBoard().workspace.changeEvent.attach(this, () => {
-                this._updateValue(true);
-            });
+            this._workspaceChangeListener = blockView
+                .getBoard()
+                .workspace.changeEvent.attach(this, () => {
+                    this._updateValue(true);
+                });
         }
         if (promise instanceof Promise) {
             promise.then(() => {
@@ -70,9 +74,23 @@ Entry.FieldDropdownDynamic = class FieldDropdownDynamic extends Entry.FieldDropd
         }
     }
 
+    destroy() {
+        super.destroy();
+        this._destroyObservers();
+    }
+
+    // 워크스페이스는 블록 화면보다 오래 남는다. 화면을 지우거나 다시 그릴 때(BlockView._startContentRender)
+    // 떼지 않으면 버려진 필드가 계속 불린다.
+    _destroyObservers() {
+        if (this._workspaceChangeListener) {
+            this._workspaceChangeListener.destroy();
+            delete this._workspaceChangeListener;
+        }
+    }
+
     _isBlockInBoardWhenFunctionEdit() {
         const view = this._block.getView() || { _board: {} };
-        return view._board.suffix === 'board' && Entry.Func.isEdit;
+        return view._board.suffix === 'board' && EntryFunc.isEdit;
     }
 
     getTextByValue(value) {

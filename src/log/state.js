@@ -6,7 +6,7 @@
 /**
  * @constructor
  */
-Entry.State = function(type, caller, func, param) {
+Entry.State = function (type, caller, func, ...params) {
     /**
      * function's caller.
      * @type {!object}
@@ -21,8 +21,9 @@ Entry.State = function(type, caller, func, param) {
      * parameters for function.
      * @type {Array}
      */
-    if (arguments.length > 3)
-        this.params = Array.prototype.slice.call(arguments).slice(3);
+    if (params.length > 0) {
+        this.params = params;
+    }
     /**
      * message for interface.
      * @type {?String}
@@ -42,6 +43,4 @@ Entry.State = function(type, caller, func, param) {
 /**
  * generate message for interface.
  */
-Entry.State.prototype.generateMessage = function() {
-
-};
+Entry.State.prototype.generateMessage = function () {};

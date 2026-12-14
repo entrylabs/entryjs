@@ -48,7 +48,7 @@ const MlPopup = class InputPopup {
                 });
                 const iframe = Entry.Dom('iframe', {
                     class: `learningInputPopup ${type}`,
-                    src: `/learning/popup/${type}`
+                    src: `/learning/popup/${type}`,
                 });
                 $(iframe).on('load', ({ target }) => {
                     target.contentWindow.addEventListener(

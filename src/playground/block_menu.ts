@@ -1,5 +1,3 @@
-import Visible from '@egjs/visible';
-import compact from 'lodash/compact';
 import debounce from 'lodash/debounce';
 import each from 'lodash/each';
 import isEmpty from 'lodash/isEmpty';
@@ -12,16 +10,15 @@ import ModelClass from '../core/modelClass';
 import Hammer from 'hammerjs';
 
 import { EntryDom } from '../../types/index';
+import { HW, practicalCourseCategoryList } from './block_menu/constants';
+import categoryView from './block_menu/category_view';
+import categoryCode from './block_menu/category_code';
 
-const VARIABLE = 'variable';
-const HW = 'arduino';
-const practicalCourseCategoryList = ['hw_motor', 'hw_melody', 'hw_sensor', 'hw_led', 'hw_robot'];
 const splitterHPadding = EntryStatic.splitterHPadding || 20;
-const BETA_LIST = [];
 
-type BlockMenuAlignType = 'LEFT' | 'CENTER';
+export type BlockMenuAlignType = 'LEFT' | 'CENTER';
 
-type CategoryData = {
+export type CategoryData = {
     category: string;
     blocks: string[];
     visible?: boolean;
@@ -34,6 +31,12 @@ type Schema = {
     selectedBlockView: any;
 };
 
+// 카테고리 목록 화면과 카테고리 블록 코드를 다루는 메서드는 block_menu/ 에 나눠 두었다.
+// 클래스 뒤에서 prototype 에 붙이므로 타입은 인터페이스 병합으로 합친다.
+type CategoryViewMethods = typeof categoryView;
+type CategoryCodeMethods = typeof categoryCode;
+interface BlockMenu extends CategoryViewMethods, CategoryCodeMethods {}
+
 class BlockMenu extends ModelClass<Schema> {
     public visible = true;
     public hwCodeOutdated = false;
@@ -44,10 +47,12 @@ class BlockMenu extends ModelClass<Schema> {
     public codeListener: any; // Entry.Event
     private readonly _svgId = `blockMenu${Date.now()}`;
     private readonly suffix = 'blockMenu';
-    private readonly _dSelectMenu: any;
+    /** block_menu/ 에서 씀 */
+    readonly _dSelectMenu: any;
     private readonly _scroll: boolean;
     private readonly _scroller: any; // Entry.BlockMenuScroller
-    private readonly _bannedClass: string[];
+    /** block_menu/ 에서 씀 */
+    readonly _bannedClass: string[];
     private readonly _splitters: any[];
     // view elements
     private svg: any; // Entry.SVG
@@ -58,31 +63,45 @@ class BlockMenu extends ModelClass<Schema> {
     private svgBlockGroup: any;
     private svgCommentGroup: any;
     private _boardBlockView: any; // in block
-    private _categoryCol: EntryDom;
-    private _offset: JQuery.Coordinates;
-    private categoryWrapper: EntryDom;
+    /** block_menu/ 에서 씀 */
+    _categoryCol: EntryDom;
+    private _offset?: JQuery.Coordinates;
+    /** block_menu/ 에서 씀 */
+    categoryWrapper: EntryDom;
     private blockMenuContainer: EntryDom;
     private blockMenuWrapper: EntryDom;
     private blockMenuWrapperForTrashcan: EntryDom;
     private objectAlert: any;
-    private _dynamicThreads: any[];
-    private _selectDynamic: boolean;
+    /** block_menu/ 에서 씀 */
+    _dynamicThreads: any[];
+    /** block_menu/ 에서 씀 */
+    _selectDynamic: boolean;
     private _setDynamicTimer: any;
     private _align: BlockMenuAlignType;
-    private _categories: any[];
-    private _categoryData: CategoryData[];
-    private _categoryElems: { [categoryName: string]: EntryDom };
-    private _selectedCategoryView?: EntryDom;
+    /** block_menu/ 에서 씀 */
+    _categories: any[];
+    /** block_menu/ 에서 씀 */
+    _categoryData: CategoryData[] | null;
+    /** block_menu/ 에서 씀 */
+    _categoryElems: { [categoryName: string]: EntryDom };
+    /** block_menu/ 에서 씀 */
+    _selectedCategoryView?: EntryDom | null;
     private _renderedCategories: { [key: string]: boolean };
-    private _threadsMap: { [key: string]: any }; // any => thread
+    /** block_menu/ 에서 씀 */
+    _threadsMap: { [key: string]: any }; // any => thread
     private _svgWidth: number;
-    private _generateCodesTimer: NodeJS.Timeout;
-    private categoryIndicatorVisible: any; // egjs.visible
-    private widthBackup: number;
-    private lastSelector: string;
+    /** block_menu/ 에서 씀 */
+    _generateCodesTimer: NodeJS.Timeout | null;
+    /** block_menu/ 에서 씀 */
+    categoryIndicatorVisible: any; // egjs.visible
+    private widthBackup?: number;
+    /** block_menu/ 에서 씀 */
+    lastSelector: string;
 
-    private firstSelector: string;
-    private workspace: any;
+    /** block_menu/ 에서 씀 */
+    firstSelector: string;
+    /** block_menu/ 에서 씀 */
+    workspace: any;
     private dragInstance: any; // Entry.dragInstance
     // schema
     private selectedBlockView: any;
@@ -119,14 +138,14 @@ class BlockMenu extends ModelClass<Schema> {
             return;
         }
 
-        let selector = this.lastSelector;
+        let selector: string | undefined = this.lastSelector;
         if (this._selectDynamic) {
             selector = undefined;
         }
 
         this.selectMenu(selector, true);
         this._getSortedBlocks()
-            .shift()
+            .shift()!
             .forEach(({ view }) => view.reDraw());
     }, 100);
 
@@ -215,12 +234,9 @@ class BlockMenu extends ModelClass<Schema> {
             Entry.windowResized.attach(this, debounce(this.updateOffset, 200));
         }
 
-        Entry.addEventListener(
-            'setBlockMenuDynamic',
-            function () {
-                this._setDynamicTimer = this._setDynamic.apply(this, arguments);
-            }.bind(this)
-        );
+        Entry.addEventListener('setBlockMenuDynamic', (...args) => {
+            this._setDynamicTimer = this._setDynamic(...args);
+        });
 
         Entry.addEventListener('cancelBlockMenuDynamic', this._cancelDynamic.bind(this));
         Entry.addEventListener('fontLoaded', this.reDraw.bind(this));
@@ -315,7 +331,7 @@ class BlockMenu extends ModelClass<Schema> {
 
         const vPadding = 15;
         let marginFromTop = 10;
-        const hPadding = this._align === 'LEFT' ? 10 : this.svgDom.width() / 2;
+        const hPadding = this._align === 'LEFT' ? 10 : this.svgDom.width()! / 2;
 
         let pastClass: string;
         const blocks = this._getSortedBlocks();
@@ -426,7 +442,7 @@ class BlockMenu extends ModelClass<Schema> {
             const block = blockView.block;
             const currentThread = block.getThread();
             if (block && currentThread) {
-                const distance = this.offset().top - board.offset().top - $(window).scrollTop();
+                const distance = this.offset().top - board.offset().top - $(window).scrollTop()!;
 
                 const datum = currentThread.toJSON(true);
                 const firstBlock: any = head(datum);
@@ -453,7 +469,6 @@ class BlockMenu extends ModelClass<Schema> {
                 }
 
                 GS.setView(newBlockView, workspaceMode);
-            } else {
             }
         } else {
             if (GS.setView(blockView, workspaceMode)) {
@@ -573,42 +588,6 @@ class BlockMenu extends ModelClass<Schema> {
         });
     }
 
-    setMenu(doNotAlign?: boolean) {
-        if (!this.hasCategory()) {
-            return;
-        }
-
-        const sorted: [any[], any[]] = [[], []];
-        this._categoryData.forEach(({ category, blocks: threads }) => {
-            if (category === 'func') {
-                const funcThreads = this.code
-                    .getThreadsByCategory('func')
-                    .map((thread: any) => thread.getFirstBlock().type);
-                threads = funcThreads.length ? funcThreads : threads;
-            }
-            const inVisible =
-                threads.reduce(
-                    (count, type) => (this.checkBanClass(Entry.block[type]) ? count - 1 : count),
-                    threads.length
-                ) === 0;
-            const elem = this._categoryElems[category];
-
-            if (inVisible) {
-                sorted[1].push(elem);
-            } else {
-                sorted[0].push(elem);
-            }
-        });
-
-        requestAnimationFrame(() => {
-            //visible
-            sorted[0].forEach((elem) => elem.removeClass('entryRemove'));
-            //invisible
-            sorted[1].forEach((elem) => elem.addClass('entryRemove'));
-            this.selectMenu(0, true, doNotAlign);
-        });
-    }
-
     toggleBlockMenu() {
         const board = this.workspace.board;
         const boardView = board.view;
@@ -639,159 +618,6 @@ class BlockMenu extends ModelClass<Schema> {
         });
 
         this.align();
-    }
-
-    selectMenu(selector: number | string, doNotFold: boolean, doNotAlign?: boolean) {
-        if (Entry.disposeEvent) {
-            Entry.disposeEvent.notify();
-        }
-        if (!this._isOn() || !this._categoryData) {
-            return;
-        }
-
-        const oldView = this._selectedCategoryView;
-        const name = this._convertSelector(selector);
-        if (selector !== undefined && !name) {
-            this.align();
-            return;
-        }
-
-        if (name) {
-            this.lastSelector = name;
-        }
-
-        switch (name) {
-            case VARIABLE:
-                Entry.playground.checkVariables();
-                break;
-            case HW:
-                this._generateHwCode();
-                this.align();
-                break;
-        }
-
-        const elem = this._categoryElems[name];
-        let animate = false;
-        const board = this.workspace.board;
-        const boardView = board.view;
-        const handle = Entry.playground.resizeHandle_;
-        const className = 'entrySelectedCategory';
-        const className2 = 'entryUnSelectedCategory';
-
-        if (oldView) {
-            oldView.removeClass(className);
-            oldView.addClass(className2);
-        }
-
-        if (elem === oldView && !(doNotFold || !this.hasCategory())) {
-            elem.removeClass(className);
-            elem.addClass(className2);
-        }
-
-        this._selectedCategoryView = elem;
-        if (elem) {
-            elem.removeClass(className2);
-            elem.addClass(className);
-        }
-
-        doNotAlign !== true && this.align();
-    }
-
-    banCategory(categoryName: string) {
-        const categoryElem = this._categoryElems[categoryName];
-        if (!categoryElem) {
-            return;
-        }
-        categoryElem.addClass('entryRemoveCategory');
-        if (this.lastSelector === categoryName) {
-            this._dSelectMenu(this.firstSelector, true);
-        }
-    }
-
-    unbanCategory(category: string) {
-        const blockList = this._getCategoryBlocks(category);
-
-        if (!blockList) {
-            return;
-        }
-
-        const count = blockList.reduce(
-            (count, block) => (this.checkBanClass(Entry.block[block]) ? count - 1 : count),
-            blockList.length
-        );
-
-        const categoryElem = this._categoryElems[category];
-        if (categoryElem && count > 0) {
-            categoryElem.removeClass('entryRemoveCategory');
-            categoryElem.removeClass('entryRemove');
-        }
-    }
-
-    banClass(className: string, doNotAlign?: boolean) {
-        const banned = this._bannedClass;
-        if (!includes(banned, className)) {
-            banned.push(className);
-            doNotAlign !== true && this.align();
-        }
-    }
-
-    unbanClass(className: string, doNotAlign?: boolean) {
-        const banned = this._bannedClass;
-        const index = banned.indexOf(className);
-        if (index > -1) {
-            banned.splice(index, 1);
-            doNotAlign !== true && this.align();
-        }
-    }
-
-    checkBanClass({ isNotFor = [] } = {}) {
-        if (isEmpty(isNotFor)) {
-            return false;
-        }
-
-        const banned = this._bannedClass;
-        const filteredIsNotFor = isNotFor.filter(identity);
-
-        for (let i = 0; i < filteredIsNotFor.length; i++) {
-            if (!includes(banned, filteredIsNotFor[i])) {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    checkCategory(blockInfo: any) {
-        if (!this.hasCategory() || !blockInfo) {
-            return;
-        }
-
-        if (!this.lastSelector || this._selectDynamic) {
-            return true;
-        }
-
-        return !includes(blockInfo.isFor || [], `category_${this.lastSelector}`);
-    }
-
-    /**
-     * 특정 카테고리에 특정 블록명을 추가한다.
-     * 카테고리가 존재하지 않거나 블록명이 이미 등록된 경우 스킵한다.
-     * Entry.block 목록에 실제 데이터가 있는지, blockMenu 의 그리기 갱신이 필요한지는 상관하지 않는다.
-     * @param categoryName {string}
-     * @param blockName {string}
-     */
-    addCategoryData(categoryName: string, blockName: string) {
-        const selectedCategory = this._categoryData.find(
-            (element) => element.category === categoryName
-        );
-        if (selectedCategory?.blocks.indexOf(blockName) === -1) {
-            selectedCategory.blocks.push(blockName);
-        }
-
-        if (!this.getThreadByBlockKey(blockName)) {
-            const threadDatum = this._buildCategoryCodes([blockName], categoryName);
-            this._createThread(threadDatum[0]);
-        }
     }
 
     destroy() {
@@ -906,67 +732,6 @@ class BlockMenu extends ModelClass<Schema> {
         this.categoryDoneEvent.notify();
     }
 
-    makeScrollIndicator() {
-        ['append', 'prepend'].forEach((action) => {
-            const point = Entry.Dom('li', {
-                class: `visiblePoint ${action}`,
-            });
-            const indicator = Entry.Dom('a', {
-                class: `scrollIndicator ${action}`,
-            });
-            indicator.bindOnClick(() => {
-                point[0].scrollIntoView({
-                    behavior: 'smooth',
-                    block: 'nearest',
-                });
-            });
-            point.attr('data-action', action);
-            indicator.attr('data-action', action);
-            //@ts-ignore
-            this._categoryCol[action](point);
-            //@ts-ignore
-            this._categoryCol[action](indicator);
-        });
-
-        this.categoryIndicatorVisible = new Visible('.entryCategoryListWorkspace', {
-            targetClass: 'visiblePoint',
-            expandSize: 0,
-        });
-        this.categoryIndicatorVisible.on('change', (e: any) => {
-            e.visible.forEach((dom: any) => {
-                const { dataset } = dom;
-                const { action } = dataset;
-                $(`.scrollIndicator.${action}`).css('display', 'none');
-            });
-            e.invisible.forEach((dom: any) => {
-                const { dataset } = dom;
-                const { action } = dataset;
-                $(`.scrollIndicator.${action}`).css('display', 'block');
-            });
-        });
-        this._categoryCol.on(
-            'scroll',
-            debounce(() => {
-                this.categoryIndicatorVisible.check();
-            }, 100)
-        );
-        setTimeout(() => {
-            this.categoryIndicatorVisible.check();
-        }, 0);
-        if (Entry.windowResized) {
-            Entry.windowResized.attach(this, () => {
-                this.categoryIndicatorVisible.check();
-            });
-        }
-        $(document).on('visibilitychange.blockMenuScroll', (e) => {
-            if (document.visibilityState === 'visible') {
-                requestAnimationFrame(() => {
-                    this.categoryIndicatorVisible.check();
-                });
-            }
-        });
-    }
-
     updateOffset() {
         this._offset = this.svgDom.offset();
     }
@@ -976,48 +741,7 @@ class BlockMenu extends ModelClass<Schema> {
         if (top === 0 && left === 0) {
             this.updateOffset();
         }
-        return this._offset;
-    }
-
-    _generateHwCode(shouldHide?: boolean) {
-        const targetHwCategory = [HW];
-        const targetPracticalCategories = practicalCourseCategoryList.filter(
-            (category) => category != 'hw_robot'
-        );
-        EntryStatic.isPracticalCourse && targetHwCategory.push(...targetPracticalCategories);
-
-        targetHwCategory.map((hwCategory) => {
-            const threads = this.code.getThreadsByCategory(hwCategory);
-
-            if (!(this._categoryData && this.shouldGenerateHwCode(threads))) {
-                return;
-            }
-
-            threads.forEach((t: any) => {
-                this._deleteThreadsMap(t);
-                t.destroy();
-            });
-
-            const blocks = this._getCategoryBlocks(hwCategory);
-
-            if (isEmpty(blocks)) {
-                return;
-            }
-
-            this._buildCategoryCodes(
-                blocks.filter((b) => !this.checkBanClass(Entry.block[b])),
-                hwCategory
-            ).forEach((t: any) => {
-                if (shouldHide) {
-                    t[0].x = -99999;
-                }
-                this._createThread(t);
-                delete t[0].x;
-            });
-        });
-
-        this.hwCodeOutdated = false;
-        Entry.dispatchEvent('hwCodeGenerated');
+        return this._offset!;
     }
 
     /**
@@ -1109,30 +833,8 @@ class BlockMenu extends ModelClass<Schema> {
         }
 
         function isOverFlow({ bottom }: { bottom: number }) {
-            return bottom > $(window).height() - 10;
+            return bottom > $(window).height()! - 10;
         }
-    }
-
-    shouldGenerateHwCode(threads: any) {
-        return this.hwCodeOutdated || threads.length === 0;
-    }
-
-    getThreadByBlockKey(key: string) {
-        return this._threadsMap[key];
-    }
-
-    private _buildCategoryCodes(blocks: any, category: string) {
-        return blocks.reduce((threads: any, type: string) => {
-            const block = Entry.block[type];
-            if (!block || !block.def) {
-                return [...threads, [{ type, category }]];
-            } else {
-                return (block.defs || [block.def]).reduce(
-                    (threads: any, d: any) => [...threads, [Object.assign(d, { category })]],
-                    threads
-                );
-            }
-        }, []);
     }
 
     enableTrashcan() {
@@ -1148,10 +850,6 @@ class BlockMenu extends ModelClass<Schema> {
             .appendTo(this.blockMenuWrapperForTrashcan);
 
         this.workspace?.board?.observe(this, '_handleBoardDragBlock', ['dragBlock']);
-    }
-
-    changeTypeThreadByBlockKey(key: string) {
-        this.getThreadByBlockKey(key)?.getFirstBlock().changeType();
     }
 
     private _generateView(categoryData: CategoryData[]) {
@@ -1171,7 +869,6 @@ class BlockMenu extends ModelClass<Schema> {
 
         this.svgDom = Entry.Dom(
             $(
-                // eslint-disable-next-line max-len
                 `<svg id="${this._svgId}" class="blockMenu" version="1.1" xmlns="http://www.w3.org/2000/svg"></svg>`
             ),
             { parent: this.blockMenuWrapper }
@@ -1212,90 +909,6 @@ class BlockMenu extends ModelClass<Schema> {
         }
     }
 
-    private _convertSelector(selector: number | string) {
-        if (!Entry.Utils.isNumber(selector)) {
-            return selector;
-        }
-
-        let selectorNumber = Number(selector);
-        const categories = this._categories;
-        const elems = this._categoryElems;
-        for (let i = 0; i < categories.length; i++) {
-            const key = categories[i];
-            const visible = !elems[key].hasClass('entryRemove');
-            if (visible) {
-                if (selectorNumber-- === 0) {
-                    return key;
-                }
-            }
-        }
-    }
-
-    private _generateCategoryCodes(elems?: any[]) {
-        let elemKeys: string[];
-        if (!elems) {
-            this.view.addClass('init');
-            elemKeys = Object.keys(this._categoryElems);
-        } else {
-            elemKeys = elems;
-        }
-
-        if (isEmpty(elemKeys)) {
-            return;
-        }
-        const key = elemKeys.shift();
-        if (key !== HW) {
-            this._generateCategoryCode(key);
-        } else {
-            this._generateHwCode(true);
-        }
-
-        if (elemKeys.length) {
-            this._generateCodesTimer = setTimeout(() => this._generateCategoryCodes(elemKeys), 0);
-        } else {
-            this._generateCodesTimer = null;
-            this.view.removeClass('init');
-            this.align();
-            this.categoryDoneEvent.notify();
-        }
-    }
-
-    private _generateCategoryCode(category: string) {
-        if (!this._categoryData) {
-            return;
-        }
-
-        const code = this.code;
-        const blocks = this._getCategoryBlocks(category);
-        if (!blocks) {
-            return;
-        }
-
-        this._categories.push(category);
-
-        let index: number;
-        if (category === 'func') {
-            const threads = this.code.getThreadsByCategory('func');
-            if (threads.length) {
-                index = this.code.getThreadIndex(threads[0]);
-            }
-        }
-
-        this._buildCategoryCodes(blocks, category).forEach((t: any) => {
-            if (!t || !t[0]) {
-                return;
-            }
-            t[0].x = -99999;
-            this._createThread(t, index);
-            if (index !== undefined) {
-                index++;
-            }
-            delete t[0].x;
-        });
-
-        code.changeEvent.notify();
-    }
-
     private _addControl(dom: EntryDom) {
         dom.on('wheel', this._mouseWheel.bind(this));
 
@@ -1324,6 +937,7 @@ class BlockMenu extends ModelClass<Schema> {
             e.preventDefault();
             setTimeout(() => {
                 this._cancelDynamic(true);
+                // 4.0.24 와 같게 둔다. 키 코드를 그대로 넘겨 카테고리가 바뀌지 않는다.
                 this._dSelectMenu(keyCode, true);
             }, 200);
         }
@@ -1351,148 +965,20 @@ class BlockMenu extends ModelClass<Schema> {
         this._categoryData = null;
     }
 
-    /**
-     * 카테고리의 목록 뷰를 그린다.
-     * @param data {{category: string, blocks: object[]}[]} EntryStatic.getAllBlocks
-     * @private
-     */
-    private _generateCategoryView(data: CategoryData[]) {
-        if (!data) {
-            return;
-        }
-
-        this._categoryCol?.remove();
-
-        // 카테고리가 이미 만들어져있는 상태에서 데이터만 새로 추가된 경우,
-        // categoryWrapper 는 살리고 내부 컬럼 엘리먼트만 치환한다.
-        if (!this.categoryWrapper) {
-            this.categoryWrapper = Entry.Dom('div', {
-                class: 'entryCategoryListWorkspace',
-            });
-        } else {
-            this.categoryWrapper.textContent = '';
-        }
-
-        this._categoryCol = Entry.Dom('ul', {
-            class: 'entryCategoryList',
-            parent: this.categoryWrapper,
-        });
-        this.view.prepend(this.categoryWrapper);
-
-        const fragment = document.createDocumentFragment();
-
-        /*
-        visible = static_mini 의 실과형 하드웨어에서만 사용됩니다. (EntryStatic 에 책임)
-         */
-        data.forEach(({ category, visible }) =>
-            fragment.appendChild(this._generateCategoryElement(category, visible)[0])
-        );
-        this.firstSelector = head(data).category;
-        this._categoryCol[0].appendChild(fragment);
-        this.makeScrollIndicator();
-    }
-
-    private _generateCategoryElement(name: string, visible: boolean) {
-        this._categoryElems[name] = Entry.Dom('li', {
-            id: `entryCategory${name}`,
-            classes: [
-                'entryCategoryElementWorkspace',
-                'entryRemove',
-                visible === false ? 'entryRemoveCategory' : '',
-            ],
-        })
-            .bindOnClick(() => {
-                this._cancelDynamic(true, () => {
-                    this.selectMenu(name, undefined, true);
-                    this.align();
-                });
-            })
-            .text(Lang.Blocks[name.toUpperCase()]);
-        if (BETA_LIST.includes(name)) {
-            this._categoryElems[name][0].appendChild(
-                Entry.Dom('div', {
-                    id: `entryCategory${name}BetaTag`,
-                    classes: ['entryCategoryBetaTag'],
-                })[0]
-            );
-        }
-
-        return this._categoryElems[name];
-    }
-
-    private _isNotVisible(blockInfo: any) {
-        return this.checkCategory(blockInfo) || this.checkBanClass(blockInfo);
-    }
-
-    private _getSortedBlocks(): [any[], any[]] {
-        let visibles: any[] = [];
-        let inVisibles: any[];
-        let block;
-
-        const allBlocks: any[] = compact(
-            this.code.getThreads().map((thread: any) => thread.getFirstBlock())
-        );
-
-        if (this._selectDynamic) {
-            const threadsMap = this._threadsMap;
-            visibles = this._dynamicThreads.reduce((visibles, type) => {
-                block = threadsMap[type].getFirstBlock();
-                if (block) {
-                    visibles.push(block);
-                }
-                return visibles;
-            }, []);
-
-            inVisibles = allBlocks;
-        } else {
-            inVisibles = [];
-            allBlocks.forEach((block) => {
-                if (!this._isNotVisible(Entry.block[block.type])) {
-                    visibles.push(block);
-                } else {
-                    inVisibles.push(block);
-                }
-            });
-        }
-
-        return [visibles, inVisibles];
-    }
-
-    private _isOn() {
+    /** block_menu/ 에서 씀 */
+    _isOn() {
         return this.view.css('display') !== 'none';
     }
-
-    private _registerThreadsMap(type: string, thread: any) {
-        if (!(type && thread?.getFirstBlock())) {
-            return;
-        }
-        this._threadsMap[type] = thread;
-    }
-
-    private _deleteThreadsMap(thread: any) {
-        const block = thread?.getFirstBlock();
-        if (!block) {
-            return;
-        }
-        delete this._threadsMap[block.type];
-    }
-
-    private _createThread(data: any, index?: number, keyName?: string) {
-        if (typeof keyName !== 'string') {
-            keyName = undefined;
-        }
-        keyName = keyName || data[0].type;
-
-        const thread = this.code.createThread(data, index);
-        this._registerThreadsMap(keyName, thread);
-        return thread;
-    }
-
-    private _getCategoryBlocks(category: string): string[] | undefined {
-        const selectedCategory = find(this._categoryData, { category });
-        return selectedCategory?.blocks;
-    }
 }
+
+[categoryView, categoryCode].forEach((methods) => {
+    Object.entries(Object.getOwnPropertyDescriptors(methods)).forEach(([name, descriptor]) => {
+        Object.defineProperty(BlockMenu.prototype, name, {
+            ...descriptor,
+            enumerable: false,
+        });
+    });
+});
 
 export default BlockMenu;
 Entry.BlockMenu = BlockMenu;

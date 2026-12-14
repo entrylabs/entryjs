@@ -60,9 +60,11 @@ export class EntryTextureOption {
     }
 
     private getTexRect(w: number, h: number, ratio: number, max: number): Rectangle {
-        return new Rectangle(0, 0,
+        return new Rectangle(
+            0,
+            0,
             Math.min(Math.round(w * ratio), max),
-            Math.min(Math.round(h * ratio), max),
+            Math.min(Math.round(h * ratio), max)
         );
     }
 
@@ -81,10 +83,14 @@ export class EntryTextureOption {
         const spriteSheetString = 'ss=1';
         const url = window.location.href;
         const query = url.split('?')[1];
-        if (!query) return false;
+        if (!query) {
+            return false;
+        }
         const arr = query.split('&');
         for (let i = 0; i < arr.length; i++) {
-            if (arr[i] == spriteSheetString) return true;
+            if (arr[i] == spriteSheetString) {
+                return true;
+            }
         }
         return false;
     }

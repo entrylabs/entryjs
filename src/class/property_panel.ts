@@ -2,7 +2,7 @@ import { EntryDom } from '../../types/index';
 
 class PropertyPanel {
     public modes: any = {};
-    public selected: string = undefined;
+    public selected: string | undefined = undefined;
 
     private _view: EntryDom;
     private _tabView: EntryDom;
@@ -146,7 +146,7 @@ class PropertyPanel {
             this._cover.removeClass('entryRemove');
             this._cover._isVisible = true;
             container.splitterEnable = true;
-            const beforeVisible = this._cover.width() >= Entry.CANVAS_DEFAULT_WIDTH - 24;
+            const beforeVisible = this._cover.width()! >= Entry.CANVAS_DEFAULT_WIDTH - 24;
             let isMoved = false;
             if (Entry.documentMousemove) {
                 container.resizeEvent = Entry.documentMousemove.attach(this, (e: any) => {
@@ -174,7 +174,7 @@ class PropertyPanel {
                 if (
                     !isMoved &&
                     !beforeVisible &&
-                    this._cover.width() < Entry.CANVAS_DEFAULT_WIDTH - 24
+                    this._cover.width()! < Entry.CANVAS_DEFAULT_WIDTH - 24
                 ) {
                     Entry.resizeElement({ canvasWidth: Entry.CANVAS_MIN_WIDTH });
                 }

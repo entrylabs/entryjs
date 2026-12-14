@@ -6,16 +6,20 @@
 /*
  *
  */
-Entry.Mutator = function() {};
+Entry.Mutator = function () {};
 
-(function(m) {
-    m.mutate = function(blockType, schemaDiff, changeData) {
-        var blockSchema = Entry.block[blockType];
-        if (blockSchema.changeEvent === undefined) blockSchema.changeEvent = new Entry.Event();
-        if (blockSchema.paramsBackupEvent === undefined)
+(function (m) {
+    m.mutate = function (blockType, schemaDiff, changeData) {
+        const blockSchema = Entry.block[blockType];
+        if (blockSchema.changeEvent === undefined) {
+            blockSchema.changeEvent = new Entry.Event();
+        }
+        if (blockSchema.paramsBackupEvent === undefined) {
             blockSchema.paramsBackupEvent = new Entry.Event();
-        if (blockSchema.destroyParamsBackupEvent === undefined)
+        }
+        if (blockSchema.destroyParamsBackupEvent === undefined) {
             blockSchema.destroyParamsBackupEvent = new Entry.Event();
+        }
 
         //statements params template
         if (schemaDiff.template) {
@@ -29,4 +33,4 @@ Entry.Mutator = function() {};
     };
 })(Entry.Mutator);
 
-(function(p) {})(Entry.Mutator.prototype);
+(function (p) {})(Entry.Mutator.prototype);

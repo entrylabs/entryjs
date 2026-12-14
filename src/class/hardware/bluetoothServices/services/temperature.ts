@@ -55,9 +55,7 @@ export interface TemperatureEvents {
 /**
  * Temperature Service
  */
-export class TemperatureService extends (EventDispatcher as new () => TypedDispatcher<
-    TemperatureEvents
->) {
+export class TemperatureService extends (EventDispatcher as new () => TypedDispatcher<TemperatureEvents>) {
     public static serviceName = 'TemperatureService';
     /**
      * @hidden

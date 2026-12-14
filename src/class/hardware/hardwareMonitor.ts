@@ -374,7 +374,7 @@ export default class HardwareMonitor {
             return;
         }
 
-        const bRect = this.svgDom.get(0).getBoundingClientRect();
+        const bRect = this.svgDom.get(0)!.getBoundingClientRect();
 
         this._svgGroup.attr({
             transform: `translate(${bRect.width / 2},${bRect.height / 1.8})`,
@@ -398,7 +398,7 @@ export default class HardwareMonitor {
     }
 
     resizeList() {
-        const bRect = this.svgDom.get(0).getBoundingClientRect();
+        const bRect = this.svgDom.get(0)!.getBoundingClientRect();
         this._svglistGroup.attr({
             transform: `translate(${bRect.width / 2},${bRect.height / 2})`,
         });
@@ -422,10 +422,9 @@ export default class HardwareMonitor {
             const port = ports[i];
 
             port.group.attr({
-                transform: `translate(${this._template.width * (i / length - 0.5)},${-this._template
-                    .width /
-                    2 -
-                    30})`,
+                transform: `translate(${this._template.width * (i / length - 0.5)},${
+                    -this._template.width / 2 - 30
+                })`,
             });
         }
 
@@ -483,6 +482,7 @@ export default class HardwareMonitor {
     }
 
     _alignNSList(ports: any, yCursor: any) {
+        let i;
         const length = ports.length;
         const width = this._rect.width;
         const height = this._rect.height;
@@ -491,7 +491,7 @@ export default class HardwareMonitor {
         let wholeWidth = 0;
         const listLine = 0;
 
-        for (var i = 0; i < ports.length; i++) {
+        for (i = 0; i < ports.length; i++) {
             wholeWidth += ports[i].width; // 전체 width
         }
 
@@ -501,7 +501,7 @@ export default class HardwareMonitor {
         let Yval = 0;
         let cPort: any = 0;
         let nPort: any = 0;
-        for (var i = 0; i < ports.length; i++) {
+        for (i = 0; i < ports.length; i++) {
             cPort = ports[i];
 
             if (i != ports.length - 1) {

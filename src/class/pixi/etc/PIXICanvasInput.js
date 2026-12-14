@@ -771,7 +771,7 @@ import * as PIXI from 'pixi.js';
 
             // add support for mobile
             const isMobile = typeof window.orientation !== 'undefined';
-            var hasHiddenFocus = false;
+            let hasHiddenFocus = false;
             const inputParent =
                 document.fullscreenElement || document.webkitFullscreenElement || document.body;
             if (

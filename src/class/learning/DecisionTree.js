@@ -10,16 +10,7 @@ import { DecisionTreeClassifier as DTClassifier } from 'ml-cart';
 import Utils from './Utils';
 import Chart from './Chart';
 
-export const classes = [
-    'ai_learning_train',
-    'ai_learning_decisiontree',
-    'decisiontree_attr_1',
-    'decisiontree_attr_2',
-    'decisiontree_attr_3',
-    'decisiontree_attr_4',
-    'decisiontree_attr_5',
-    'decisiontree_attr_6',
-];
+export { DECISION_TREE_CLASSES as classes } from './constants';
 
 class DecisionTree extends LearningBase {
     type = 'decisiontree';

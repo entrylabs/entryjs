@@ -4,6 +4,7 @@
 'use strict';
 
 import _includes from 'lodash/includes';
+import Comment from '../../../../playground/comment';
 
 Entry.BlockToPyParser = class {
     constructor() {
@@ -55,7 +56,7 @@ Entry.BlockToPyParser = class {
             return '';
         }
 
-        if (blocks[0] instanceof Entry.Comment) {
+        if (blocks[0] instanceof Comment) {
             this.Comment(blocks[0]);
         } else if (this._parseMode === Entry.Parser.PARSE_SYNTAX) {
             return blocks.map((block) => `${this.Block(block)}\n`).trim();
@@ -403,7 +404,7 @@ Entry.BlockToPyParser = class {
 
     FieldDropdown(dataParam, textParam) {
         if (typeof dataParam === 'object') {
-            return 'None'.replace(/\"/gm, '');
+            return 'None'.replace(/"/gm, '');
         }
 
         if (textParam && textParam.converter && textParam.options) {
@@ -423,7 +424,7 @@ Entry.BlockToPyParser = class {
 
     FieldDropdownDynamic(dataParam, textParam) {
         if (typeof dataParam === 'object') {
-            return 'None'.replace(/\"/gm, '');
+            return 'None'.replace(/"/gm, '');
         }
 
         if (textParam && textParam.converter && textParam.options) {
@@ -454,7 +455,7 @@ Entry.BlockToPyParser = class {
 
             const reg = /None/;
             if (reg.test(dataParam)) {
-                dataParam = dataParam.replace(/\"/gm, '');
+                dataParam = dataParam.replace(/"/gm, '');
             }
         }
 
@@ -476,7 +477,7 @@ Entry.BlockToPyParser = class {
     FieldKeyboard(dataParam, textParam) {
         const reg = /None/;
         if (reg.test(dataParam)) {
-            return dataParam.replace(/\"/gm, '');
+            return dataParam.replace(/"/gm, '');
         }
 
         const map = Entry.KeyboardCode.map;

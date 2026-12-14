@@ -68,10 +68,11 @@ class EntryCommander {
 
         let state;
         if (Entry.stateManager && command.skipUndoStack !== true) {
-            state = Entry.stateManager.addCommand.apply(
-                Entry.stateManager,
-                [commandType, this, this.do, command.undo].concat(command.state.apply(this, args))
+            // state 가 배열이 아닌 값(undefined 등)을 돌려줘도 원소 하나로 붙도록 concat 을 쓴다.
+            const stateArgs = [commandType, this, this.do, command.undo].concat(
+                command.state.apply(this, args)
             );
+            state = Entry.stateManager.addCommand(...stateArgs);
         }
         return {
             value: command.do.apply(this, args),
@@ -87,10 +88,10 @@ class EntryCommander {
         const command = Entry.Command[commandType];
 
         if (Entry.stateManager && command.skipUndoStack !== true) {
-            Entry.stateManager.addCommand.apply(
-                Entry.stateManager,
-                [commandType, this, this.undo, commandType].concat(command.state.apply(null, args))
+            const stateArgs = [commandType, this, this.undo, commandType].concat(
+                command.state.apply(null, args)
             );
+            Entry.stateManager.addCommand(...stateArgs);
         }
         command.undo.apply(this, args);
     }

@@ -4,7 +4,7 @@ export function PIXITextMetricsPlugIn() {
     const WordWrap = TextMetrics.wordWrap;
     TextMetrics.__breakAllWordWrap = __breakAllWordWrap;
 
-    TextMetrics.wordWrap = function(text, style, canvas = TextMetrics._canvas) {
+    TextMetrics.wordWrap = function (text, style, canvas = TextMetrics._canvas) {
         return style.wordBreakAll
             ? TextMetrics.__breakAllWordWrap(text, style, canvas)
             : WordWrap(text, style, canvas);
@@ -153,7 +153,7 @@ export function PIXITextMetricsPlugIn() {
     }
 
     //createjs와 동일한 글씨 크기 측정을 위해
-    TextMetrics.measureText = function(text, style, wordWrap, canvas = TextMetrics._canvas) {
+    TextMetrics.measureText = function (text, style, wordWrap, canvas = TextMetrics._canvas) {
         wordWrap = wordWrap === undefined || wordWrap === null ? style.wordWrap : wordWrap;
         const font = style.toFontString();
         // const fontProperties = TextMetrics.measureFont(font); //skip for performance

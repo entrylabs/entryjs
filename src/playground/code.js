@@ -1,32 +1,38 @@
-'use strict';
-
 import _find from 'lodash/find';
 import _includes from 'lodash/includes';
+import Block from './block';
+import Thread from './thread';
+import Executor from './executors';
+import Model from '../core/model';
+import Collection from '../core/collection';
+import Event from '../core/event';
+import STATIC from '../util/static';
+import generateHash from '../util/functions/generateHash';
 
 Entry.STATEMENT = 0;
 Entry.PARAM = -1;
-Entry.Code = class Code {
+class Code {
     schema = {
         view: null,
         board: null,
     };
 
     constructor(code, object) {
-        Entry.Model(this, false);
-        this.id = Entry.generateHash();
+        Model(this, false);
+        this.id = generateHash();
         if (object) {
             this.object = object;
         }
 
-        this._data = new Entry.Collection();
+        this._data = new Collection();
 
         this._eventMap = {};
         this._blockMap = {};
 
         this.executors = [];
-        this.watchEvent = new Entry.Event(this);
-        this.executeEndEvent = new Entry.Event(this);
-        this.changeEvent = new Entry.Event(this);
+        this.watchEvent = new Event(this);
+        this.executeEndEvent = new Event(this);
+        this.changeEvent = new Event(this);
         this.changeEvent.attach(this, this._handleChange);
 
         this._maxZIndex = 0;
@@ -50,7 +56,7 @@ Entry.Code = class Code {
                 t[0].statements.push(t.splice(1, t.length));
             }
 
-            const thread = new Entry.Thread(t, this);
+            const thread = new Thread(t, this);
             if (thread.hasData()) {
                 this._data.push(thread);
             }
@@ -135,7 +141,7 @@ Entry.Code = class Code {
                 continue;
             }
             if (value === undefined || block.params.indexOf(value) > -1) {
-                const executor = new Entry.Executor(blocks[i], entity, this);
+                const executor = new Executor(blocks[i], entity, this);
                 this.executors.push(executor);
                 executors.push(executor);
             }
@@ -256,7 +262,7 @@ Entry.Code = class Code {
             return console.error('blocks must be array');
         }
 
-        const thread = new Entry.Thread(blocks, this);
+        const thread = new Thread(blocks, this);
         if (index === undefined || index === null) {
             this._data.push(thread);
         } else {
@@ -396,7 +402,7 @@ Entry.Code = class Code {
         const thread = this._data[pointer.shift()];
         let block = thread.getBlock(pointer.shift());
         while (pointer.length) {
-            if (!(block instanceof Entry.Block)) {
+            if (!(block instanceof Block)) {
                 if (!block || !block.getValueBlock) {
                     console.error("can't get valueBlock", block);
                     return block;
@@ -428,7 +434,7 @@ Entry.Code = class Code {
         } else {
             block = thread.getBlock(pointer.shift());
             while (pointer.length) {
-                if (!(block instanceof Entry.Block)) {
+                if (!(block instanceof Block)) {
                     block = block.getValueBlock();
                 }
                 const type = pointer.shift();
@@ -503,7 +509,7 @@ Entry.Code = class Code {
             return this.funcAsyncExecute(funcCode, funcExecutor, _promises);
         } else if (!Entry.engine.isState('run')) {
             funcCode.removeExecutor(funcExecutor);
-            return Entry.STATIC.BREAK;
+            return STATIC.BREAK;
         }
 
         return new Promise((resolve, reject) => {
@@ -523,7 +529,7 @@ Entry.Code = class Code {
                     } else {
                         funcCode.callStackLength--;
                         funcCode.removeExecutor(funcExecutor);
-                        return resolve(Entry.STATIC.CONTINUE);
+                        return resolve(STATIC.CONTINUE);
                     }
                 }
                 return resolve();
@@ -620,4 +626,8 @@ Entry.Code = class Code {
             });
         });
     };
-};
+}
+
+Entry.Code = Code;
+
+export default Code;

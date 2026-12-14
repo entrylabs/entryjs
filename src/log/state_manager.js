@@ -25,12 +25,12 @@ class EntryStateManager {
         console.warn('this method is nothing to do. please consider remove logic');
     }
 
-    addCommand(type, caller, func, params) {
+    addCommand(...args) {
         if (this.isIgnoring()) {
             return;
         }
         const state = new Entry.State();
-        Entry.State.prototype.constructor.apply(state, Array.prototype.slice.call(arguments));
+        Entry.State.prototype.constructor.apply(state, args);
 
         if (this.isRestoring()) {
             this.redoStack_.push(state);

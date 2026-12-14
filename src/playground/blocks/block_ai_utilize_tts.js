@@ -26,7 +26,7 @@ Entry.AI_UTILIZE_BLOCK.tts = {
     loadQueue: [],
 };
 
-Entry.AI_UTILIZE_BLOCK.tts.getBlocks = function() {
+Entry.AI_UTILIZE_BLOCK.tts.getBlocks = function () {
     const params = {
         getSpeaker(isPython = false) {
             const param = {
@@ -97,12 +97,12 @@ Entry.AI_UTILIZE_BLOCK.tts.getBlocks = function() {
     };
 
     const hashCode = (s) =>
-        s.split('').reduce(function(a, b) {
+        s.split('').reduce((a, b) => {
             a = (a << 5) - a + b.charCodeAt(0);
             return a & a;
         }, 0);
 
-    const checkText = function(text) {
+    const checkText = function (text) {
         const result = {
             result: false,
             message: Lang.Blocks.unknown_sentence,
@@ -131,7 +131,7 @@ Entry.AI_UTILIZE_BLOCK.tts.getBlocks = function() {
      * 한번에 로드가 가능하도록 매번 로더를 따로 만들어서 사용하도록 수정
      * https://github.com/CreateJS/PreloadJS/issues/232#issuecomment-338739115
      *  */
-    const read = function(args) {
+    const read = function (args) {
         return new Promise((resolve) => {
             const { message, hash, prop } = args;
             const tts = Entry.AI_UTILIZE_BLOCK.tts;

@@ -1,10 +1,11 @@
 /*
  */
-'use strict';
+import Field from './field';
+
 /*
  *
  */
-Entry.FieldOutput = class FieldOutput extends Entry.Field {
+Entry.FieldOutput = class FieldOutput extends Field {
     schema = {
         magneting: false,
     };
@@ -185,7 +186,7 @@ Entry.FieldOutput = class FieldOutput extends Entry.Field {
     requestAbsoluteCoordinate(blockView) {
         const board = this.getBoard();
         const { scale = 1 } = board || {};
-        var blockView = this._blockView;
+        blockView = this._blockView;
         const contentPos = blockView.contentPos;
         const pos = blockView.getAbsoluteCoordinate();
         pos.x += (this.box.x + contentPos.x) * scale;

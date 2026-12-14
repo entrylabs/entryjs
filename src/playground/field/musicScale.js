@@ -1,6 +1,7 @@
 import { MusicScale } from '@entrylabs/tool';
+import Field from './field';
 
-Entry.FieldMusicScale = class FieldMusicScale extends Entry.Field {
+Entry.FieldMusicScale = class FieldMusicScale extends Field {
     constructor(content, blockView, index) {
         super(content, blockView, index);
         this._block = blockView.block;
@@ -49,10 +50,11 @@ Entry.FieldMusicScale = class FieldMusicScale extends Entry.Field {
         }
 
         if (!this._header) {
-            let x, y, WIDTH, HEIGHT;
+            let x;
+            let y;
 
-            HEIGHT = this._CONTENT_HEIGHT;
-            WIDTH = this._CONTENT_WIDTH + 10;
+            const HEIGHT = this._CONTENT_HEIGHT;
+            const WIDTH = this._CONTENT_WIDTH + 10;
             const position = this._position;
             if (position) {
                 x = position.x || 0;

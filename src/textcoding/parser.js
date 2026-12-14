@@ -9,7 +9,7 @@ require('./parser/core/text/jsToBlock');
 require('./parser/core/block/blockToPy');
 require('./parser/core/block/blockToJs');
 
-Entry.Parser = function(mode, type, cm, syntax) {
+Entry.Parser = function (mode, type, cm, syntax) {
     this._mode = mode; // maze ai workspace
     this.syntax = {}; //for maze
     this.codeMirror = cm;
@@ -32,7 +32,7 @@ Entry.Parser = function(mode, type, cm, syntax) {
     if (Entry.type === 'workspace') {
         this._console = new Entry.Console();
 
-        const hwFunc = function() {
+        const hwFunc = function () {
             const _mode = this._mode;
             if (_mode === null) {
                 return;
@@ -50,7 +50,7 @@ Entry.Parser = function(mode, type, cm, syntax) {
     }
 };
 
-(function(p) {
+(function (p) {
     const SYNTAX_MAP = {
         'Hamster.LINE_TRACER_MODE_OFF': '0',
         'Hamster.LINE_TRACER_MODE_BLACK_LEFT_SENSOR': '1',
@@ -84,14 +84,20 @@ Entry.Parser = function(mode, type, cm, syntax) {
         'Hamster.IO_MODE_DIGITAL_OUTPUT': '10',
     };
 
-    p.setParser = function(mode, type, cm) {
-        if (this._mode === mode && this._type === type) {
+    p.setParser = function (mode, type, cm) {
+        // 하드웨어 블록처럼 늦게 등록된 블록이 있으면, 이전 문법으로 만든 실행 파서를 다시 만든다.
+        if (
+            this._mode === mode &&
+            this._type === type &&
+            this._blockSchemaVersion === Entry.blockSchemaVersion
+        ) {
             return;
         }
 
         this._mode = mode;
         this._type = type;
         this._cm = cm;
+        this._blockSchemaVersion = Entry.blockSchemaVersion;
 
         this.syntax = this.mappingSyntax(mode);
 
@@ -116,7 +122,8 @@ Entry.Parser = function(mode, type, cm, syntax) {
         }
     };
 
-    p.parse = function(code, parseMode) {
+    p.parse = function (code, parseMode) {
+        let textCode;
         const type = this._type;
         let result = '';
 
@@ -288,7 +295,7 @@ Entry.Parser = function(mode, type, cm, syntax) {
                 break;
 
             case Entry.Vim.PARSER_TYPE_BLOCK_TO_JS:
-                var textCode = this._execParser.Code(code, parseMode);
+                textCode = this._execParser.Code(code, parseMode);
                 result = textCode;
                 break;
             case Entry.Vim.PARSER_TYPE_BLOCK_TO_PY: {
@@ -371,7 +378,7 @@ Entry.Parser = function(mode, type, cm, syntax) {
         return result;
     };
 
-    p.getLineNumber = function(start, end) {
+    p.getLineNumber = function (start, end) {
         const value = this.codeMirror.getValue();
         const lines = {
             from: {},
@@ -389,8 +396,13 @@ Entry.Parser = function(mode, type, cm, syntax) {
         return lines;
     };
 
-    p.mappingSyntax = function(mode) {
+    p.mappingSyntax = function (mode) {
         const that = this;
+        // 하드웨어 블록처럼 늦게 등록되는 블록이 있으면 캐시를 다시 만든다.
+        if (this._syntax_cache_version !== Entry.blockSchemaVersion) {
+            this._syntax_cache = {};
+            this._syntax_cache_version = Entry.blockSchemaVersion;
+        }
         if (this._syntax_cache[mode]) {
             return this._syntax_cache[mode];
         }
@@ -426,7 +438,7 @@ Entry.Parser = function(mode, type, cm, syntax) {
                 let syntaxTemp = syntax;
 
                 for (let j = 0; j < syntaxArray.length; j++) {
-                    var key = syntaxArray[j];
+                    const key = syntaxArray[j];
                     if (j === syntaxArray.length - 2 && typeof syntaxArray[j + 1] === 'function') {
                         syntaxTemp[key] = syntaxArray[j + 1];
                         break;
@@ -441,7 +453,7 @@ Entry.Parser = function(mode, type, cm, syntax) {
                     }
                 }
             } else if (mode === Entry.Vim.WORKSPACE_MODE) {
-                var key = type;
+                const key = type;
                 const pySyntax = block.syntax && block.syntax.py;
 
                 if (!pySyntax) {
@@ -504,7 +516,7 @@ Entry.Parser = function(mode, type, cm, syntax) {
                     tokens = newTokens;
 
                     let syntaxPointer = syntax;
-                    for (var i = 0; i < tokens.length; i++) {
+                    for (i = 0; i < tokens.length; i++) {
                         const syntaxKey = tokens[i];
                         if (i === tokens.length - 1) {
                             syntaxPointer[syntaxKey] = result;
@@ -526,7 +538,7 @@ Entry.Parser = function(mode, type, cm, syntax) {
         return syntax;
     };
 
-    p.setAvailableCode = function() {
+    p.setAvailableCode = function () {
         const WS = Entry.getMainWS();
         if (!WS) {
             return;
@@ -556,7 +568,7 @@ Entry.Parser = function(mode, type, cm, syntax) {
         return blocks;
     };
 
-    p.findSyntaxError = function(error, threadCount) {
+    p.findSyntaxError = function (error, threadCount) {
         const loc = error.loc;
         loc.line = loc.line + 2;
         return {
@@ -565,7 +577,7 @@ Entry.Parser = function(mode, type, cm, syntax) {
         };
     };
 
-    p.makeThreads = function(text) {
+    p.makeThreads = function (text) {
         const textArr = text.split('\n');
         const threads = [];
 
@@ -613,7 +625,7 @@ Entry.Parser = function(mode, type, cm, syntax) {
         return threads;
     };
 
-    p.makeSyntaxErrorDisplay = function(subject, keyword, message, line) {
+    p.makeSyntaxErrorDisplay = function (subject, keyword, message, line) {
         let kw;
         if (keyword) {
             kw = `'${keyword}' `;
@@ -624,18 +636,18 @@ Entry.Parser = function(mode, type, cm, syntax) {
         return `[${subject}]` + ` ${kw} : ${message} ` + `(line ${line})`;
     };
 
-    p.initDeclaration = function() {
+    p.initDeclaration = function () {
         this.py_variableDeclaration = Entry.TextCodingUtil.generateVariablesDeclaration();
         this.py_listDeclaration = Entry.TextCodingUtil.generateListsDeclaration();
         this._hasDeclaration = true;
     };
 
-    p.removeDeclaration = function() {
+    p.removeDeclaration = function () {
         this.py_variableDeclaration = null;
         this.py_listDeclaration = null;
     };
 
-    p._getAnotherSyntaxKey = function(syntax) {
+    p._getAnotherSyntaxKey = function (syntax) {
         let replaced = false;
         for (const key in SYNTAX_MAP) {
             if (syntax.indexOf(key) > -1) {

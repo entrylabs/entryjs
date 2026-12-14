@@ -1,4 +1,3 @@
-/* eslint-disable max-len */
 export default () => {
     const green = 'color:#48D57C;font-weight:bold;';
     const blue = 'color:#6B8DF5;font-weight:bold;';

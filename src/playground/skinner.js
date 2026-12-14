@@ -7,45 +7,50 @@ Entry.skinContainer = {
     _skins: {},
 };
 
-(function(p) {
+(function (p) {
     p.skinSchema = {
         type: '',
         condition: [],
     };
 
-    p.loadSkins = function(skins) {
+    p.loadSkins = function (skins) {
         skins.map(this.addSkin.bind(this));
     };
 
-    p.addSkin = function(skin) {
-        var blockSkin = function() {};
-        var blockPrototype = Entry.block[skin.type];
+    p.addSkin = function (skin) {
+        let blockSkin = function () {};
+        const blockPrototype = Entry.block[skin.type];
         blockSkin.prototype = blockPrototype;
         blockSkin = new blockSkin();
 
-        for (var key in skin) blockSkin[key] = skin[key];
+        for (const key in skin) {
+            blockSkin[key] = skin[key];
+        }
 
-        if (!this._skins[skin.type]) this._skins[skin.type] = [];
+        if (!this._skins[skin.type]) {
+            this._skins[skin.type] = [];
+        }
 
         this._skins[skin.type].push(blockSkin);
     };
 
-    p.getSkin = function(block) {
+    p.getSkin = function (block) {
         if (this._skins[block.type]) {
-            var candidates = this._skins[block.type];
-            for (var i = 0; i < candidates.length; i++) {
-                var candidate = candidates[i];
-                if (!candidate.conditions || !candidate.conditions.length)
+            const candidates = this._skins[block.type];
+            for (let i = 0; i < candidates.length; i++) {
+                const candidate = candidates[i];
+                if (!candidate.conditions || !candidate.conditions.length) {
                     return candidate;
-                for (var j = 0; j < candidate.conditions.length; j++) {
-                    var condition = candidate.conditions[j];
-                    if (
-                        block.getDataByPointer(condition.pointer) !==
-                        condition.value
-                    )
-                        // here
+                }
+                for (let j = 0; j < candidate.conditions.length; j++) {
+                    const condition = candidate.conditions[j];
+                    if (block.getDataByPointer(condition.pointer) !== condition.value) // here
+                    {
                         break;
-                    if (j === candidate.conditions.length - 1) return candidate;
+                    }
+                    if (j === candidate.conditions.length - 1) {
+                        return candidate;
+                    }
                 }
             }
         }

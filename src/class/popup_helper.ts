@@ -89,7 +89,7 @@ export default class PopupHelper {
             class: 'entryPopupHelperCloseButton',
         });
 
-        titleButton_.bindOnClick(() => {
+        titleButton_.bindOnClick!(() => {
             if (popupObject.closeEvent) {
                 popupObject.closeEvent(this);
             }
@@ -145,7 +145,7 @@ export default class PopupHelper {
             this.nowContent = undefined;
             this.body_.addClass('hiddenPopup');
             if (this.nextPopupList.length > 0) {
-                this.show(this.nextPopupList.shift());
+                this.show(this.nextPopupList.shift()!);
             }
         }
     }
@@ -187,7 +187,7 @@ export default class PopupHelper {
         this.body_.addClass('hiddenPopup');
         this.window_.children().detach();
         if (this.nextPopupList.length > 0) {
-            this.show(this.nextPopupList.shift());
+            this.show(this.nextPopupList.shift()!);
         }
     }
 

@@ -3,7 +3,7 @@
  */
 'use strict';
 
-(function(c) {
+(function (c) {
     const COMMAND_TYPES = Entry.STATIC.COMMAND_TYPES;
 
     c[COMMAND_TYPES.editPicture] = {

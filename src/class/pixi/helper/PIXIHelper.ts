@@ -21,13 +21,21 @@ export default class PIXIHelper {
         return new Container();
     }
 
-    static text(str: string, font: string, color: string, textBaseline: string, textAlign: string) {
+    static text(
+        str: string,
+        font: string,
+        color: string,
+        textBaseline?: string,
+        textAlign?: string
+    ) {
         // console.log(str, font);
         const reg = /((\d+)(pt|sp|px))?\s*(.+)/gi;
         const result: any[] = reg.exec(font) || [];
         const fontName = result[4] || "NanumGothic, 'Nanum Gothic'";
         const size = result[1] || '10pt';
 
+        // '#' 을 '0x' 로 바꿔 parseInt 의 16진수 자동 인식에 맡긴다.
+        // eslint-disable-next-line radix
         const nColor = parseInt(color.replace('#', '0x')) || 0;
         // var t = new PIXI.Text(str, {
         const t = new PIXIText(str, {
@@ -64,7 +72,7 @@ export default class PIXIHelper {
     static todo(msg: string) {}
 
     static newPIXIGraphics() {
-        return new PIXIGraphics(false);
+        return new PIXIGraphics();
     }
 
     static randomRGBAString(alpha: number = 0.3): string {

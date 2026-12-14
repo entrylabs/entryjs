@@ -18,6 +18,8 @@ const INITIAL_VIDEO_PARAMS = {
     ALPHA: 0.5,
 };
 
+// Firefox 에만 있는 전역 객체로 브라우저를 구분한다.
+declare const InstallTrigger: unknown;
 const isFirefox = typeof InstallTrigger !== 'undefined';
 declare let createjs: any;
 
@@ -80,10 +82,13 @@ class _GEHelper extends GEHelperBase {
     public Ticker: ITicker;
     private _isInitialized: boolean;
 
-    /**  pixi Graphics로 비디오 감지 표현하기 위한 PIXI.Graphics */
-    public poseIndicatorGraphic: PIXI.Graphics | createjs.Graphics;
-    public faceIndicatorGraphic: PIXI.Graphics | createjs.Graphics;
-    public objectIndicatorGraphic: PIXI.Graphics | createjs.Graphics;
+    /**
+     * 비디오 감지 결과를 그리는 그래픽. WebGL 이면 PIXI.Graphics, 아니면 createjs.Shape 이다.
+     * 엔진은 실행 중에 정해지고 메서드마다 this._isWebGL 로 나눠 쓰므로 타입은 any 로 둔다.
+     */
+    public poseIndicatorGraphic: any;
+    public faceIndicatorGraphic: any;
+    public objectIndicatorGraphic: any;
 
     /**
      * issues/9422#issuecomment-2678582
@@ -93,9 +98,11 @@ class _GEHelper extends GEHelperBase {
 
     /**
      * 비디오 블록용 컨테이너, index = 2 , 기존의 오브젝트 컨테이너 = index3;
+     * WebGL 이면 PIXI.Container, 아니면 createjs.Container 이다. 두 타입의 addChild 시그니처가
+     * 달라 유니언으로는 호출할 수 없으므로 any 로 둔다.
      */
-    private videoContainer: PIXI.Container | createjs.Container;
-    private overlayContainer: PIXI.Container | createjs.Container;
+    private videoContainer: any;
+    private overlayContainer: any;
 
     INIT(isWebGL: boolean) {
         super.INIT(isWebGL);
@@ -210,7 +217,6 @@ class _GEHelper extends GEHelperBase {
 
     // this function returns corresponding VideoElement,
     getVideoElement(video: HTMLVideoElement): any {
-        console.log('getVideoElement');
         let videoElement: any = null;
         const { WIDTH, X, Y, SCALE_X, SCALE_Y, ALPHA } = INITIAL_VIDEO_PARAMS;
         let HEIGHT = INITIAL_VIDEO_PARAMS.HEIGHT;
@@ -303,14 +309,10 @@ class _GEHelper extends GEHelperBase {
             this.overlayContainer = Entry.stage.canvas.getChildAt(3);
         }
 
-        const isAlready = this.overlayContainer.children.some(
-            (child: PIXI.Sprite | createjs.Bitmap) => {
-                child === overlayElement;
-            }
-        );
-        if (!isAlready) {
-            this.overlayContainer.addChild(overlayElement);
-        }
+        // 이미 들어 있어도 다시 addChild 해서, 가장 최근에 그린 오버레이를 맨 위로 올린다.
+        // 예전에는 중복 검사가 있었지만 콜백이 값을 돌려주지 않아 항상 false 였고,
+        // 실제 동작은 지금과 같았다. 오버레이 4종의 쌓이는 순서를 바꾸지 않으려고 그대로 둔다.
+        this.overlayContainer.addChild(overlayElement);
         this.tickByEngine();
     }
 
@@ -362,6 +364,17 @@ class _GEHelper extends GEHelperBase {
         this.objectIndicatorGraphic = null;
     }
 
+    /**
+     * 비디오 뒤집기에 쓰는 변환 값을 읽는다.
+     * PIXI 객체의 scaleX·scaleY·regX·regY 는 PIXIShortPropPlugin 이 붙인 createjs 호환 속성이다.
+     * skewX·skewY 는 PIXI 객체에는 없어서 undefined 가 되고, setTransform 의 기본값 0 이 쓰인다.
+     */
+    private getVideoTransform(video: PIXI.Sprite | createjs.Bitmap) {
+        const { x, y, scaleX, scaleY, rotation, regX, regY } = video;
+        const { skewX, skewY } = video as Partial<createjs.Bitmap>;
+        return { x, y, scaleX, scaleY, rotation, skewX, skewY, regX, regY };
+    }
+
     hFlipVideoElement(
         canvasVideo: PIXI.Sprite | createjs.Bitmap | PIXI.Sprite[] | createjs.Bitmap[]
     ): any {
@@ -370,11 +383,13 @@ class _GEHelper extends GEHelperBase {
                 if (!video) {
                     return;
                 }
-                const { x, y, scaleX, scaleY, rotation, skewX, skewY, regX, regY } = video;
+                const { x, y, scaleX, scaleY, rotation, skewX, skewY, regX, regY } =
+                    this.getVideoTransform(video);
                 video.setTransform(-x, y, -scaleX, scaleY, rotation, skewX, skewY, regX, regY);
             });
         } else {
-            const { x, y, scaleX, scaleY, rotation, skewX, skewY, regX, regY } = canvasVideo;
+            const { x, y, scaleX, scaleY, rotation, skewX, skewY, regX, regY } =
+                this.getVideoTransform(canvasVideo);
             canvasVideo.setTransform(-x, y, -scaleX, scaleY, rotation, skewX, skewY, regX, regY);
         }
     }
@@ -387,11 +402,13 @@ class _GEHelper extends GEHelperBase {
                 if (!video) {
                     return;
                 }
-                const { x, y, scaleX, scaleY, rotation, skewX, skewY, regX, regY } = video;
+                const { x, y, scaleX, scaleY, rotation, skewX, skewY, regX, regY } =
+                    this.getVideoTransform(video);
                 video.setTransform(x, -y, scaleX, -scaleY, rotation, skewX, skewY, regX, regY);
             });
         } else {
-            const { x, y, scaleX, scaleY, rotation, skewX, skewY, regX, regY } = canvasVideo;
+            const { x, y, scaleX, scaleY, rotation, skewX, skewY, regX, regY } =
+                this.getVideoTransform(canvasVideo);
             canvasVideo.setTransform(x, -y, scaleX, -scaleY, rotation, skewX, skewY, regX, regY);
         }
     }
@@ -400,7 +417,8 @@ class _GEHelper extends GEHelperBase {
         canvasVideo.alpha = (100 - value) / 100;
     }
 
-    removeAllChildInHandler(handler: PIXI.Graphics | createjs.Graphics) {
+    // WebGL 일 때만 불린다. createjs.Graphics 에는 자식이 없다.
+    removeAllChildInHandler(handler: PIXI.Graphics) {
         while (handler.children.length > 0) {
             const child = handler.getChildAt(0);
             handler.removeChild(child);
@@ -442,7 +460,7 @@ class _GEHelper extends GEHelperBase {
         }
         handler.clear();
 
-        poses.map((pose: any, index: Number) => {
+        poses.map((pose: any, index: number) => {
             const { x, y } = pose.keypoints[3].position;
             if (this._isWebGL) {
                 const text = PIXIHelper.text(
@@ -517,7 +535,7 @@ class _GEHelper extends GEHelperBase {
             handler.clear();
             handler.setStrokeStyle(2, 'round').beginStroke('red');
         }
-        faces.forEach((face: { landmarks: { _positions: any[] } }, index: Number) => {
+        faces.forEach((face: { landmarks: { _positions: any[] } }, index: number) => {
             const positions = face.landmarks._positions;
             positions.forEach((item, i) => {
                 if (
@@ -634,7 +652,7 @@ class _GEHelper extends GEHelperBase {
                 handler.removeChild(child);
             }
             handler.lineStyle(5, 0xff0000);
-            objectsList.forEach((target: any, index: Number) => {
+            objectsList.forEach((target: any, index: number) => {
                 const { textpoint, name, x, y, width, height } = target;
                 if (name) {
                     const text = PIXIHelper.text(
@@ -654,7 +672,7 @@ class _GEHelper extends GEHelperBase {
         } else {
             handler = handler.graphics;
             handler.clear();
-            objectsList.forEach((target: any, index: Number) => {
+            objectsList.forEach((target: any, index: number) => {
                 const { textpoint, name, x, y, width, height } = target;
 
                 if (name) {
@@ -665,10 +683,7 @@ class _GEHelper extends GEHelperBase {
                         },
                     });
                 }
-                handler
-                    .setStrokeStyle(8, 'round')
-                    .beginStroke('red')
-                    .drawRect(x, y, width, height);
+                handler.setStrokeStyle(8, 'round').beginStroke('red').drawRect(x, y, width, height);
             });
         }
     }

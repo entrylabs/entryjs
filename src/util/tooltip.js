@@ -1,13 +1,13 @@
 import debounce from 'lodash/debounce';
 
-Entry.Tooltip = function(data, opts) {
+Entry.Tooltip = function (data, opts) {
     this.init(data, opts);
 };
 
-(function(p) {
+(function (p) {
     p.usedClasses = 'up down left right edge_up edge_down edge_left edge_right';
 
-    p.init = function(data, opts) {
+    p.init = function (data, opts) {
         if (this._rendered) {
             this.dispose();
         }
@@ -37,7 +37,7 @@ Entry.Tooltip = function(data, opts) {
         Entry.addEventListener('windowResized', this._resizeEventFunc);
     };
 
-    p.render = function() {
+    p.render = function () {
         if (this._rendered) {
             return;
         }
@@ -60,7 +60,7 @@ Entry.Tooltip = function(data, opts) {
         }
     };
 
-    p._convertDoms = function() {
+    p._convertDoms = function () {
         this.data.map((d) => {
             let findedDom = d.target;
             if (d.target instanceof Array) {
@@ -73,7 +73,7 @@ Entry.Tooltip = function(data, opts) {
         });
     };
 
-    p.renderBG = function() {
+    p.renderBG = function () {
         if (this.opts.restrict) {
             this._bg = Entry.Dom('div', {
                 classes: [],
@@ -89,11 +89,11 @@ Entry.Tooltip = function(data, opts) {
         }
     };
 
-    p.renderTooltips = function() {
+    p.renderTooltips = function () {
         this.data.forEach(this._renderTooltip.bind(this));
     };
 
-    p.alignTooltips = function() {
+    p.alignTooltips = function () {
         if (!this._rendered) {
             return;
         }
@@ -102,7 +102,7 @@ Entry.Tooltip = function(data, opts) {
         this.opts.dimmed && Entry.Curtain.align();
     };
 
-    p._renderTooltip = function(data) {
+    p._renderTooltip = function (data) {
         if (!data.content) {
             return;
         }
@@ -134,7 +134,7 @@ Entry.Tooltip = function(data, opts) {
         this._alignTooltip(data);
     };
 
-    p._alignTooltip = function(data) {
+    p._alignTooltip = function (data) {
         let rect;
         if (data.targetDom instanceof $) {
             rect = data.targetDom.get(0).getBoundingClientRect();
@@ -216,7 +216,7 @@ Entry.Tooltip = function(data, opts) {
         data.wrapper.css(pos);
     };
 
-    p.renderIndicator = function(left, top) {
+    p.renderIndicator = function (left, top) {
         const indicator = Entry.Dom('div', {
             classes: ['entryTooltipIndicator'],
             parent: $(document.body),
@@ -226,7 +226,7 @@ Entry.Tooltip = function(data, opts) {
         return indicator;
     };
 
-    p.dispose = function(e) {
+    p.dispose = function (e) {
         // click event object when call from restrict
         if (this._bg) {
             this._bg.remove();
@@ -247,7 +247,7 @@ Entry.Tooltip = function(data, opts) {
         Entry.removeEventListener('windowResized', this._resizeEventFunc);
     };
 
-    p.restrictAction = function() {
+    p.restrictAction = function () {
         const doms = this.data.map((d) => d.targetDom);
         if (this._noDispose && this.opts.callBack) {
             this.opts.callBack.call(this);
@@ -255,17 +255,17 @@ Entry.Tooltip = function(data, opts) {
         Entry.Utils.restrictAction(doms, this.dispose.bind(this), this._noDispose);
     };
 
-    p.fadeOut = function() {
+    p.fadeOut = function () {
         $(document.body).addClass('hideTooltip');
         this._faded = true;
     };
 
-    p.fadeIn = function() {
+    p.fadeIn = function () {
         $(document.body).removeClass('hideTooltip');
         this._faded = false;
     };
 
-    p.isFaded = function() {
+    p.isFaded = function () {
         return this._faded;
     };
 })(Entry.Tooltip.prototype);

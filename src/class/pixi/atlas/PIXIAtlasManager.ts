@@ -16,7 +16,7 @@ type SceneBinsMap = { [key: string]: ISceneTextures };
 
 export class PIXIAtlasManager implements IGEResManager {
     private _sceneID_sceneBin_map: SceneBinsMap = {};
-    private _activatedScene: ISceneTextures;
+    private _activatedScene: ISceneTextures | null;
     private _imageLoader: AtlasImageLoader;
     private _viewer: AtlasCanvasViewer;
     private _option: EntryTextureOption;

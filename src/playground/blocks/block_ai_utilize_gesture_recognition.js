@@ -23,7 +23,7 @@ Entry.AI_UTILIZE_BLOCK.gestureRecognition = {
     },
 };
 
-Entry.AI_UTILIZE_BLOCK.gestureRecognition.getBlocks = function() {
+Entry.AI_UTILIZE_BLOCK.gestureRecognition.getBlocks = function () {
     const params = {
         getEventIndicator() {
             return {

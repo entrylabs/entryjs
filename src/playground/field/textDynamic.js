@@ -1,5 +1,6 @@
+import Field from './field';
 
-Entry.FieldTextDynamic = class FieldTextDynamic extends Entry.Field {
+Entry.FieldTextDynamic = class FieldTextDynamic extends Field {
     constructor(content, blockView, index) {
         super(content, blockView, index, null, null, true);
         const { fontSize, align = 'left', text, color, setValue } = content;
@@ -18,12 +19,11 @@ Entry.FieldTextDynamic = class FieldTextDynamic extends Entry.Field {
         this.textElement = null;
         this.setGenerateValue = setValue;
         this.renderStart(blockView);
-
     }
 
     async _updateValue() {
-        if(!this.setGenerateValue) {
-            return ;
+        if (!this.setGenerateValue) {
+            return;
         }
         const value = await this.setGenerateValue();
         this._text = value;
@@ -31,7 +31,7 @@ Entry.FieldTextDynamic = class FieldTextDynamic extends Entry.Field {
         if (reDraw) {
             this.value = undefined;
         }
-       
+
         this.setValue(value, reDraw);
     }
 

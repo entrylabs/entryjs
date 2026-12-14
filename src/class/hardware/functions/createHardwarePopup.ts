@@ -44,10 +44,10 @@ export default function createHardwarePopup(onOkButtonClicked?: () => void) {
             (cancel as any).text(Lang.Buttons.cancel);
             (ok as any).html(Lang.Msgs.hw_download_btn);
 
-            (content as any).bindOnClick('.popupDefaultBtn', function() {
+            (content as any).bindOnClick('.popupDefaultBtn', function () {
                 const $this = $(this);
                 if ($this.hasClass('popupOkBtn')) {
-                    onOkButtonClicked();
+                    onOkButtonClicked!();
                 }
                 popupHelper.hide(/*'hwDownload'*/);
             });

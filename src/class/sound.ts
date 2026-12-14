@@ -30,14 +30,14 @@ interface IObject {
 }
 
 interface ILastSound {
-    sound: ISound;
-    object: IObject;
+    sound?: ISound | null;
+    object?: IObject | null;
 }
 
 class SoundEditor {
-    sound?: ISound;
-    object?: IObject;
-    lastChangeSoundInfo?: ILastSound;
+    sound?: ISound | null;
+    object?: IObject | null;
+    lastChangeSoundInfo?: ILastSound | null;
 
     constructor(soundView: HTMLDivElement) {
         this.initialize(soundView);
@@ -125,7 +125,6 @@ class SoundEditor {
 
             for (let i = 0; i < channelData.length; i++) {
                 const sample = Math.max(-1, Math.min(1, channelData[i])); // Clamp to -1 to 1
-                // eslint-disable-next-line max-len
                 view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true); // 16-bit PCM
                 offset += numberOfChannels * 2;
             }
@@ -149,7 +148,7 @@ class SoundEditor {
             toWav(audioBuffer),
             {
                 ...this.sound,
-                objectId: this.object.id,
+                objectId: this.object!.id,
             },
             isSelect,
             () => {
@@ -159,8 +158,8 @@ class SoundEditor {
     }
 
     saveAfterEvent(soundInfo: ISound) {
-        let sound: ISound;
-        let object: IObject;
+        let sound: ISound | null | undefined;
+        let object: IObject | null | undefined;
 
         if (this.lastChangeSoundInfo) {
             sound = this.lastChangeSoundInfo.sound;
@@ -168,7 +167,7 @@ class SoundEditor {
         } else if (soundInfo) {
             sound = soundInfo;
             object = {
-                id: soundInfo.objectId,
+                id: soundInfo.objectId!,
             };
         }
 
@@ -178,7 +177,7 @@ class SoundEditor {
         this.lastChangeSoundInfo = null;
     }
 
-    alertSaveModifiedSound(sound: ISound, object: IObject) {
+    alertSaveModifiedSound(sound?: ISound | null, object?: IObject | null) {
         return new Promise<void>((res) => {
             if (!isModified || !isModified()) {
                 res();
@@ -190,7 +189,8 @@ class SoundEditor {
                     this.saveSound(await getAudioBuffer(), false);
                 } else {
                     clearHistory();
-                    this.updateSound(sound, object);
+                    // 고른 소리가 없으면 object.id 에서 예외가 나고 updateSound 의 catch 가 잡는다.
+                    this.updateSound(sound!, object!);
                 }
                 res();
             });

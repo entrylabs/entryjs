@@ -23,7 +23,7 @@ Entry.AI_UTILIZE_BLOCK.poseLandmarker = {
     },
 };
 
-Entry.AI_UTILIZE_BLOCK.poseLandmarker.getBlocks = function() {
+Entry.AI_UTILIZE_BLOCK.poseLandmarker.getBlocks = function () {
     const params = {
         getEventIndicator() {
             return {

@@ -2,16 +2,15 @@
 
 Entry.BlockDriver = class BlockDriver {
     convert() {
-        const time = new Date();
         for (const blockType in Entry.block) {
             if (typeof Entry.block[blockType] === 'function') {
                 this._convertBlock(blockType);
             }
         }
-        console.log(new Date().getTime() - time.getTime());
     }
 
     _convertBlock(blockType) {
+        let def;
         const blocklyInfo = Blockly.Blocks[blockType];
         const blockInfo = EntryStatic.blockInfo[blockType];
         let className;
@@ -25,7 +24,7 @@ Entry.BlockDriver = class BlockDriver {
             if (xml) {
                 xml = $.parseXML(xml);
                 const child = xml.childNodes[0];
-                var def = generateBlockDef(child);
+                def = generateBlockDef(child);
             }
         }
         const mockup = new Entry.BlockMockup(blocklyInfo, def, blockType);
@@ -141,6 +140,7 @@ Entry.BlockMockup = class BlockMockup {
     }
 
     toJSON() {
+        let key;
         let skeleton = '';
         if (this.output) {
             if (this.output === 'Boolean') {
@@ -182,7 +182,7 @@ Entry.BlockMockup = class BlockMockup {
         }
 
         const reg = /dummy_/im;
-        for (var key in this.paramsKeyMap) {
+        for (key in this.paramsKeyMap) {
             if (reg.test(key)) {
                 delete this.paramsKeyMap[key];
             }
@@ -357,9 +357,6 @@ Entry.BlockMockup = class BlockMockup {
                 });
                 this.templates.push(this.getFieldCount());
                 this._addToParamsKeyMap(opt);
-            } else {
-                console.log('else', field);
-                //console.log('else', field);
             }
         }
         return this;

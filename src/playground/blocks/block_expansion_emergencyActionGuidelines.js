@@ -356,17 +356,16 @@ const getGuideline = (params, defaultValue, index = null) => {
     const key = `emergencyActionGuidelines-${params.category}-${params.subCategory}`;
     const promiseManager = new PromiseManager();
     const job = promiseManager
-        // eslint-disable-next-line new-cap
         .Promise((resolve) => {
             callApi(key, {
-                // eslint-disable-next-line max-len
                 url: `${Entry.EXPANSION_BLOCK.emergencyActionGuidelines.api}/${params.category}/${params.subCategory}`,
             })
                 .then((result) => {
                     if (result) {
                         const items = result.data.body.filter(
                             (i) =>
-                                i.hasOwnProperty('actRmks') && i.safety_cate3 == params.subCategory2
+                                Object.prototype.hasOwnProperty.call(i, 'actRmks') &&
+                                i.safety_cate3 == params.subCategory2
                         );
                         if (index) {
                             return resolve(items[index - 1].actRmks);

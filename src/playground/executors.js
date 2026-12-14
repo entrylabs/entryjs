@@ -1,11 +1,15 @@
 /*
  *
  */
-'use strict';
+import Thread from './thread';
+import Scope from './scope';
+import STATIC from '../util/static';
+import generateHash from '../util/functions/generateHash';
+import generateId from '../util/functions/generateId';
 
 class Executor {
     constructor(block, entity, code) {
-        this.scope = new Entry.Scope(block, this);
+        this.scope = new Scope(block, this);
         this.isUpdateTime = 0;
         this.entity = entity;
         this.code = code;
@@ -15,7 +19,7 @@ class Executor {
         this.parentExecutor = null;
         this.valueMap = {};
         this.valueState = {};
-        this.id = Entry.Utils.generateId();
+        this.id = generateId();
     }
 
     execute(isFromOrigin) {
@@ -45,11 +49,11 @@ class Executor {
                 if (schema && Entry.skeleton[schema.skeleton].executable) {
                     Entry.dispatchEvent('blockExecute', this.scope.block && this.scope.block.view);
                     returnVal = this.scope.run(entity);
-                    this.scope.key = Entry.generateHash();
+                    this.scope.key = generateHash();
                 }
             } catch (e) {
                 if (e.name === 'AsyncError') {
-                    returnVal = Entry.STATIC.BREAK;
+                    returnVal = STATIC.BREAK;
                 } else if (e.name === 'IncompatibleError') {
                     Entry.Utils.stopProjectWithToast(this.scope, 'IncompatibleError', e);
                 } else if (e.name === 'OfflineError') {
@@ -80,11 +84,11 @@ class Executor {
                         this.valueMap = {};
                         this.valueState = {};
                         this.paused = false;
-                        if (returnVal === Entry.STATIC.CONTINUE || returnVal === this.scope) {
+                        if (returnVal === STATIC.CONTINUE || returnVal === this.scope) {
                             return;
                         }
                         if (this.scope.block && Entry.engine.isState('run')) {
-                            this.scope = new Entry.Scope(this.scope.block.getNextBlock(), this);
+                            this.scope = new Scope(this.scope.block.getNextBlock(), this);
                         }
                         if (this.scope.block === null && this._callStack.length) {
                             const oldScope = this.scope;
@@ -97,7 +101,7 @@ class Executor {
                     .catch((e) => {
                         this.paused = false;
                         if (e.name === 'AsyncError') {
-                            returnVal = Entry.STATIC.BREAK;
+                            returnVal = STATIC.BREAK;
                         } else if (e.name === 'IncompatibleError') {
                             Entry.Utils.stopProjectWithToast(this.scope, 'IncompatibleError', e);
                         } else if (this.isFuncExecutor) {
@@ -114,12 +118,8 @@ class Executor {
                         }
                     });
                 break;
-            } else if (
-                returnVal === undefined ||
-                returnVal === null ||
-                returnVal === Entry.STATIC.PASS
-            ) {
-                this.scope = new Entry.Scope(this.scope.block.getNextBlock(), this);
+            } else if (returnVal === undefined || returnVal === null || returnVal === STATIC.PASS) {
+                this.scope = new Scope(this.scope.block.getNextBlock(), this);
                 this.valueMap = {};
                 this.valueState = {};
                 if (this.scope.block === null) {
@@ -134,14 +134,14 @@ class Executor {
                         break;
                     }
                 }
-            } else if (returnVal === Entry.STATIC.CONTINUE) {
+            } else if (returnVal === STATIC.CONTINUE) {
                 this.valueMap = {};
                 this.valueState = {};
             } else if (returnVal === this.scope) {
                 this.valueMap = {};
                 this.valueState = {};
                 break;
-            } else if (returnVal === Entry.STATIC.BREAK) {
+            } else if (returnVal === STATIC.BREAK) {
                 break;
             }
         }
@@ -150,7 +150,7 @@ class Executor {
 
     checkExecutorError(error) {
         if (error.name === 'AsyncError') {
-            return Entry.STATIC.BREAK;
+            return STATIC.BREAK;
         } else if (this.isFuncExecutor) {
             throw error;
         } else {
@@ -159,8 +159,8 @@ class Executor {
     }
 
     checkExecutorResult(returnVal) {
-        if (returnVal === undefined || returnVal === null || returnVal === Entry.STATIC.PASS) {
-            this.scope = new Entry.Scope(this.scope.block.getNextBlock(), this);
+        if (returnVal === undefined || returnVal === null || returnVal === STATIC.PASS) {
+            this.scope = new Scope(this.scope.block.getNextBlock(), this);
             this.valueMap = {};
             this.valueState = {};
             if (this.scope.block === null) {
@@ -175,39 +175,39 @@ class Executor {
                     return true;
                 }
             }
-        } else if (returnVal === Entry.STATIC.CONTINUE) {
+        } else if (returnVal === STATIC.CONTINUE) {
             this.valueMap = {};
             this.valueState = {};
         } else if (returnVal === this.scope) {
             this.valueMap = {};
             this.valueState = {};
             return true;
-        } else if (returnVal === Entry.STATIC.BREAK) {
+        } else if (returnVal === STATIC.BREAK) {
             return true;
         }
     }
 
     stepInto(thread) {
-        if (!(thread instanceof Entry.Thread)) {
+        if (!(thread instanceof Thread)) {
             console.error('Must step in to thread');
         }
 
         const block = thread.getFirstBlock();
         if (!block) {
-            return Entry.STATIC.BREAK;
+            return STATIC.BREAK;
         }
 
         this._callStack.push(this.scope);
 
-        this.scope = new Entry.Scope(block, this);
-        return Entry.STATIC.CONTINUE;
+        this.scope = new Scope(block, this);
+        return STATIC.CONTINUE;
     }
 
     break() {
         if (this._callStack.length) {
             this.scope = this._callStack.pop();
         }
-        return Entry.STATIC.PASS;
+        return STATIC.PASS;
     }
 
     breakLoop() {
@@ -221,14 +221,14 @@ class Executor {
             }
             this.scope = this._callStack.pop();
         }
-        return Entry.STATIC.PASS;
+        return STATIC.PASS;
     }
 
     continueLoop() {
         if (this._callStack.length) {
             this.scope = this._callStack.pop();
         } else {
-            return Entry.STATIC.PASS;
+            return STATIC.PASS;
         }
         while (this._callStack.length) {
             const schema = Entry.block[this.scope.block.type];
@@ -237,7 +237,7 @@ class Executor {
             }
             this.scope = this._callStack.pop();
         }
-        return Entry.STATIC.BREAK;
+        return STATIC.BREAK;
     }
 
     end() {
@@ -255,3 +255,5 @@ class Executor {
 }
 
 Entry.Executor = Executor;
+
+export default Executor;

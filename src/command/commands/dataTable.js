@@ -4,7 +4,7 @@
 'use strict';
 import DataTable from '../../class/DataTable';
 
-(function(c) {
+(function (c) {
     const { COMMAND_TYPES, RECORDABLE } = Entry.STATIC;
 
     c[COMMAND_TYPES.dataTableAddSource] = {

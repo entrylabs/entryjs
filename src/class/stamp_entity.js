@@ -5,6 +5,7 @@
 'use strict';
 
 import { GEHelper } from '../graphicEngine/GEHelper';
+import EntityObject from './entity';
 
 /**
  * Construct stamp entity class
@@ -12,7 +13,7 @@ import { GEHelper } from '../graphicEngine/GEHelper';
  * @param {!Entry.EntityObject} entity
  * @constructor
  */
-Entry.StampEntity = class StampEntity extends Entry.EntityObject {
+Entry.StampEntity = class StampEntity extends EntityObject {
     constructor(object, entity) {
         /** @type {!string} */
         super(object);
@@ -28,7 +29,6 @@ Entry.StampEntity = class StampEntity extends Entry.EntityObject {
                 this.effect = _.clone(entity.effect);
                 this.applyFilter();
             }
-        } else if (this.type == 'textBox') {
         }
 
         this.object.entity = entity;

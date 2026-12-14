@@ -1,6 +1,6 @@
 import sortBy from 'lodash/sortBy';
 
-const defaultTokenizer = function(text: string) {
+const defaultTokenizer = function (text: string) {
     const rgxPunctuation = /[^(a-zA-ZA-Яa-я0-9_)+\s]/g;
     const sanitized = text.replace(rgxPunctuation, ' ');
     return sanitized.split(/\s+/);
@@ -15,19 +15,19 @@ class Naivebayes {
         'vocabularySize',
         'wordCount',
         'wordFrequencyCount',
-        'options'
+        'options',
     ];
     public options: {
         tokenizer?: Function;
     } = {};
-    public vocabulary: {[key: string]: boolean}  = {};
+    public vocabulary: { [key: string]: boolean } = {};
     public tokenizer: Function;
-    public vocabularySize= 0;
-    public totalDocuments= 0;
-    public docCount:  {[key: string]: number} = {};
-    public wordCount:  {[key: string]: number} = {};
-    public wordFrequencyCount:  {[key: string]: any}= {};
-    public categories: {[key: string]: boolean} = {};
+    public vocabularySize = 0;
+    public totalDocuments = 0;
+    public docCount: { [key: string]: number } = {};
+    public wordCount: { [key: string]: number } = {};
+    public wordFrequencyCount: { [key: string]: any } = {};
+    public categories: { [key: string]: boolean } = {};
 
     constructor(options: any) {
         if (typeof options !== 'undefined') {
@@ -40,7 +40,7 @@ class Naivebayes {
     }
 
     public frequencyTable(tokens: Array<string>) {
-        return tokens.reduce((acc: {[key: string]: number}, cur: string) => {
+        return tokens.reduce((acc: { [key: string]: number }, cur: string) => {
             if (!acc[cur]) {
                 acc[cur] = 0;
             }
@@ -66,22 +66,20 @@ class Naivebayes {
         const tokens = await this.tokenizer(text);
         const frequencyTable = this.frequencyTable(tokens);
 
-        Object
-            .keys(frequencyTable)
-            .forEach((token) => {
-                if (!this.vocabulary[token]) {
-                    this.vocabulary[token] = true;
-                    this.vocabularySize++;
-                }
-                const frequencyInText = frequencyTable[token];
+        Object.keys(frequencyTable).forEach((token) => {
+            if (!this.vocabulary[token]) {
+                this.vocabulary[token] = true;
+                this.vocabularySize++;
+            }
+            const frequencyInText = frequencyTable[token];
 
-                if (!this.wordFrequencyCount[category][token]) {
-                    this.wordFrequencyCount[category][token] = frequencyInText;
-                } else {
-                    this.wordFrequencyCount[category][token] += frequencyInText;
-                }
-                this.wordCount[category] += frequencyInText;
-            });
+            if (!this.wordFrequencyCount[category][token]) {
+                this.wordFrequencyCount[category][token] = frequencyInText;
+            } else {
+                this.wordFrequencyCount[category][token] += frequencyInText;
+            }
+            this.wordCount[category] += frequencyInText;
+        });
         return this;
     }
 
@@ -89,36 +87,30 @@ class Naivebayes {
         // let maxProbability = -Infinity;
         // let chosenCategory = null;
         let totalProbabilities = 0;
-        const categoryProbabilities: {[key: string]: number} = {};
+        const categoryProbabilities: { [key: string]: number } = {};
         const tokens = await this.tokenizer(text);
         const frequencyTable = this.frequencyTable(tokens);
-        Object
-            .keys(this.categories)
-            .forEach((category) => {
-                const categoryProbability = this.docCount[category] / this.totalDocuments;
-                let logProbability = Math.log(categoryProbability);
-                Object
-                    .keys(frequencyTable)
-                    .forEach((token) => {
-                        const frequencyInText = frequencyTable[token];
-                        const tokenProbability = this.tokenProbability(token, category);
-                        logProbability += frequencyInText * Math.log(tokenProbability);
-                    });
-                // if (logProbability > maxProbability) {
-                //     maxProbability = logProbability;
-                //     chosenCategory = category;
-                // }
-                const expected = Math.exp(logProbability);
-                totalProbabilities = totalProbabilities + expected;
-                categoryProbabilities[category] = expected;
+        Object.keys(this.categories).forEach((category) => {
+            const categoryProbability = this.docCount[category] / this.totalDocuments;
+            let logProbability = Math.log(categoryProbability);
+            Object.keys(frequencyTable).forEach((token) => {
+                const frequencyInText = frequencyTable[token];
+                const tokenProbability = this.tokenProbability(token, category);
+                logProbability += frequencyInText * Math.log(tokenProbability);
             });
-        const probabilities = Object
-            .keys(categoryProbabilities)
-            .map((category) => ({
-                className: category,
-                probability: categoryProbabilities[category] /= totalProbabilities
-            }));
-        return sortBy(probabilities,['probability']).reverse();
+            // if (logProbability > maxProbability) {
+            //     maxProbability = logProbability;
+            //     chosenCategory = category;
+            // }
+            const expected = Math.exp(logProbability);
+            totalProbabilities = totalProbabilities + expected;
+            categoryProbabilities[category] = expected;
+        });
+        const probabilities = Object.keys(categoryProbabilities).map((category) => ({
+            className: category,
+            probability: (categoryProbabilities[category] /= totalProbabilities),
+        }));
+        return sortBy(probabilities, ['probability']).reverse();
     }
 
     private tokenProbability(token: string, category: string) {
@@ -129,10 +121,12 @@ class Naivebayes {
 
     public toJson() {
         const state = Naivebayes.STATE_KEYS.reduce(
-            (acc: {[key: string]: any}, cur: keyof Naivebayes) => {
+            (acc: { [key: string]: any }, cur: keyof Naivebayes) => {
                 acc[cur] = this[cur];
                 return acc;
-            }, {});
+            },
+            {}
+        );
         return JSON.stringify(state);
     }
 }
@@ -150,9 +144,8 @@ export function fromJson(jsonStr: string) {
 
         return classifier;
     } catch (e) {
-        throw new Error('Naivebayes.fromJson expects a valid JSON string.')
+        throw new Error('Naivebayes.fromJson expects a valid JSON string.');
     }
 }
 
 export default Naivebayes;
-

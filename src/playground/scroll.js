@@ -37,7 +37,6 @@ Entry.Scroller = class Scroller {
     }
 
     onMouseMove = (e) => {
-        console.log('onMouseMove');
         e.stopPropagation();
         e.preventDefault();
 
@@ -61,7 +60,6 @@ Entry.Scroller = class Scroller {
             console.log('mouse wheel click disabled');
             return;
         }
-        console.log('onMouseUp');
         this.removeEventListener(document, ['mousemove', 'touchmove'], this.onMouseMove);
         this.removeEventListener(document, ['mouseup', 'touchend'], this.onMouseUp);
         delete this.dragInstance;
@@ -73,9 +71,7 @@ Entry.Scroller = class Scroller {
             console.log('mouse wheel click disabled');
             return;
         }
-        console.log('onMouseDown', e.button, e);
         if (e.button === 0 || e instanceof window.TouchEvent) {
-            console.log('go into add event');
             this.scrollType = e.target.type;
             if (Entry.documentMousedown) {
                 Entry.documentMousedown.notify(e);
