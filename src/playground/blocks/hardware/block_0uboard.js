@@ -38,6 +38,7 @@ Entry.pyocoding = {
       COM: 242,
     	NEOPIXELCOLOR: 243,
       DOTMATRIX: 245,
+      TOUCH: 244,
     },
     duration: {
           TIME_1ms: 1,
@@ -52,6 +53,31 @@ Entry.pyocoding = {
       },
     highList: ['high', '1', 'on'],
     lowList: ['low', '0', 'off'],
+    // A3 터치 원값: 안 만지면 크고(예: 85) 만지면 작아짐(예: 13).
+    // 선 길이·전원에 따라 달라지므로 학생이 값을 재고 판단 블록으로 기준을 정함
+    getTouchValue: function() {
+        if (!Entry.hw.sendQueue['GET']) {
+            Entry.hw.sendQueue['GET'] = {};
+        }
+        Entry.hw.sendQueue['GET'][Entry.pyocoding.sensorTypes.TOUCH] = {
+            port: 5,
+            time: new Date().getTime(),
+        };
+        const ANALOG = Entry.hw.portData.ANALOG;
+        if (!ANALOG || ANALOG[5] === undefined || ANALOG[5] === 0) {
+            // 터치가 아직 안 켜졌으면 요청을 바로 보냄 (블록만 클릭했을 때도 동작하도록)
+            Entry.hw.update();
+        }
+        return ANALOG ? Math.round(ANALOG[5] || 0) : 0;
+    },
+    // 터치 여부: 펌웨어가 안 만진 값을 스스로 기억해 계산한 '터치 세기'(ANALOG[6], 0~100)가
+    // 30 이상이면 터치 (= 원값이 안 만진 값보다 30% 이상 떨어짐). 선 길이·전원이 달라도 자동으로 맞춰짐
+    touchThreshold: 30,
+    isTouched: function() {
+        Entry.pyocoding.getTouchValue();
+        const ANALOG = Entry.hw.portData.ANALOG;
+        return ANALOG ? (ANALOG[6] || 0) >= Entry.pyocoding.touchThreshold : false;
+    },
     toneMap: {
         '1': [33, 65, 131, 262, 523, 1046, 2093, 4186],
         '2': [35, 69, 139, 277, 554, 1109, 2217, 4435],
@@ -105,7 +131,8 @@ Entry.pyocoding.setLanguage = function() {
                 pyocoding_set_tone: '디지털 %1 번 핀을 %2 음으로 %3 옥타브로 %4 만큼 연주하기 %5',
                 pyocoding_change_4095to255_value: '%1 값 %2을 %3로 변환하기',
                 pyocoding_change_analog_to_temperature_tc_value: '아날로그 온도 변환 %1',
-                pyocoding_get_touch_value : '터치 %1 센서값',
+                pyocoding_get_touch_value : '터치센서 값',
+                pyocoding_is_touched : '터치센서를 터치했는가?',
                 pyocoding_dotmatrix : '도트매트릭스 %1 번 배열에 %2 을 그리기',
             },
         },
@@ -143,7 +170,8 @@ Entry.pyocoding.setLanguage = function() {
               pyocoding_set_tone: 'Play tone pin %1 on note %2 octave %3 beat %4 %5',
               pyocoding_change_4095to255_value: 'Analog 4095to255 %1',
               pyocoding_change_analog_to_temperature_tc_value: 'Analog to Tc %1',
-              pyocoding_get_touch_value : 'touch %1 value',
+              pyocoding_get_touch_value : 'touch sensor value',
+              pyocoding_is_touched : 'touch sensor touched?',
               pyocoding_dotmatrix : '도트매트릭스 %1 번 배열에 %2 을 그리기',
             },
         },
@@ -155,8 +183,12 @@ Entry.pyocoding.blockMenuBlocks = [
     //'pyocoding_ble_set',
     'pyocoding_get_analog_value',
     'pyocoding_ultrasonic_get_value',
+    'pyocoding_change_analog_to_temperature_tc_value',
+    'pyocoding_change_4095to255_value',
+    'pyocoding_get_touch_value',
     'pyocoding_get_digital_button',
     'pyocoding_get_digital',
+    'pyocoding_is_touched',
     'pyocoding_toggle_pin',
     'pyocoding_toggle_led',
     'pyocoding_digital_pwm',
@@ -166,11 +198,7 @@ Entry.pyocoding.blockMenuBlocks = [
     'pyocoding_neopixel_set',
     'pyocoding_neopixel_led',
     'pyocoding_neopixel_all_led',
-    'pyocoding_change_4095to255_value',
-    'pyocoding_change_analog_to_temperature_tc_value',
-    'pyocoding_get_touch_value',
     'pyocoding_dotmatrix',
-
 ];
 
 Entry.pyocoding.getBlocks = function() {
@@ -351,7 +379,7 @@ Entry.pyocoding.getBlocks = function() {
                 "type": "pyocoding_change_4095to255_value"
               },
               isNotFor: [ '0uboard' ],
-              class: "ext",
+              class: 'SENSOR',
               paramsKeyMap: {
                   "VALUE": 0,
                   "VALUE2": 1,
@@ -390,7 +418,7 @@ Entry.pyocoding.getBlocks = function() {
                 "type": "pyocoding_change_analog_to_temperature_tc_value"
               },
               isNotFor: [ '0uboard' ],
-              class: "ext",
+              class: 'SENSOR',
               paramsKeyMap: {
                   "VALUE": 0,
               },
@@ -1644,6 +1672,47 @@ Entry.pyocoding.getBlocks = function() {
                       syntax: {
                       },
                   },
+
+        // ---- A3 터치센서 (2026-12 추가) ----
+        // 펌웨어: GET(TOUCH 244, 포트 5)을 받으면 터치를 켜고 ANALOG[5] = 터치 원값, ANALOG[6] = 터치 세기(0~100)를 보냄
+        pyocoding_get_touch_value: {
+            color: EntryStatic.colorSet.block.default.HARDWARE,
+            outerLine: EntryStatic.colorSet.block.darken.HARDWARE,
+            skeleton: 'basic_string_field',
+            statements: [],
+            params: [],
+            events: {},
+            def: {
+                params: [],
+                type: 'pyocoding_get_touch_value',
+            },
+            paramsKeyMap: {},
+            class: 'SENSOR',
+            isNotFor: ['0uboard'],
+            func: function(sprite, script) {
+                return Entry.pyocoding.getTouchValue();
+            },
+            syntax: {},
+        },
+        pyocoding_is_touched: {
+            color: EntryStatic.colorSet.block.default.HARDWARE,
+            outerLine: EntryStatic.colorSet.block.darken.HARDWARE,
+            skeleton: 'basic_boolean_field',
+            statements: [],
+            params: [],
+            events: {},
+            def: {
+                params: [],
+                type: 'pyocoding_is_touched',
+            },
+            paramsKeyMap: {},
+            class: 'digital',
+            isNotFor: ['0uboard'],
+            func: function(sprite, script) {
+                return Entry.pyocoding.isTouched();
+            },
+            syntax: {},
+        },
     }   //return
 };  //function
 
