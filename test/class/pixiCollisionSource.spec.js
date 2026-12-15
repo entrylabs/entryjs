@@ -52,7 +52,7 @@ function makeSprite(source, baseTexture, x) {
         out.y = p.y;
         return out;
     };
-    sprite.worldTransform = { a: 1, b: 0, c: 0, d: 1 };
+    sprite.worldTransform = { a: 1, b: 0, c: 0, d: 1, tx: x, ty: 0 };
     const frame = { x: 0, y: 0, width: source.width, height: source.height };
     sprite.internal_getOriginalTex = () => ({ frame, baseTexture });
     baseTexture.resource = { source };
@@ -73,11 +73,14 @@ function collisionDraws() {
         .flatMap((ctx) => ctx.calls.map((args) => args[0]));
 }
 
+/** 사본 캔버스(판정 캔버스·불투명 영역 계산 캔버스가 아닌 것) */
+function copyContexts() {
+    return contexts.filter((ctx) => !ctx.isCollision && !ctx.isOpaqueScan);
+}
+
 /** 사본을 만들면서 원본을 그린 횟수 */
 function copyCount(source) {
-    return contexts.filter(
-        (ctx) => !ctx.isCollision && ctx.calls.some((args) => args[0] === source)
-    ).length;
+    return copyContexts().filter((ctx) => ctx.calls.some((args) => args[0] === source)).length;
 }
 
 describe('PIXI-ndgmr 판정 원본 사본', () => {
@@ -85,13 +88,19 @@ describe('PIXI-ndgmr 판정 원본 사본', () => {
 
     beforeEach(() => {
         contexts = [];
-        spy = jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function () {
-            if (!this.__fakeCtx) {
-                this.__fakeCtx = fakeContext(this);
-                contexts.push(this.__fakeCtx);
-            }
-            return this.__fakeCtx;
-        });
+        spy = jest
+            .spyOn(HTMLCanvasElement.prototype, 'getContext')
+            .mockImplementation(function (type, options) {
+                if (!this.__fakeCtx) {
+                    this.__fakeCtx = fakeContext(this);
+                    // 불투명 영역 계산 캔버스만 willReadFrequently 로 만든다.
+                    this.__fakeCtx.isOpaqueScan = !!(options && options.willReadFrequently);
+                }
+                if (!contexts.includes(this.__fakeCtx)) {
+                    contexts.push(this.__fakeCtx);
+                }
+                return this.__fakeCtx;
+            });
         ndgmr.initTempObject();
         // initTempObject가 만든 판정 캔버스 두 개
         contexts.forEach((ctx) => {
@@ -156,6 +165,6 @@ describe('PIXI-ndgmr 판정 원본 사본', () => {
 
         expect(ndgmr.checkPixelCollision(a, b, 0, false)).toBeTruthy();
         expect(collisionDraws()).toContain(img);
-        expect(contexts.filter((ctx) => !ctx.isCollision)).toHaveLength(0);
+        expect(copyContexts()).toHaveLength(0);
     });
 });
