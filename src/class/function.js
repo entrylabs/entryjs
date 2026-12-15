@@ -3,6 +3,25 @@ import _find from 'lodash/find';
 import editView from './function/edit_view';
 import menuView from './function/menu_view';
 
+/**
+ * 지역변수 목록에서 id 가 같은 첫 항목을 찾는다. _.find 와 결과가 같다.
+ * 함수 지역변수 읽기·쓰기 블록이 실행될 때마다 부르므로 배열이면 반복문으로 찾는다
+ * (_.find 는 predicate 함수를 만들고 항목마다 부른다). 항목이 비어 있으면(undefined·null)
+ * _.find 와 같이 .id 를 읽다가 같은 TypeError 가 난다. 배열이 아니면 _.find 를 그대로 쓴다.
+ */
+function findLocalVariable(localVariables, variableId) {
+    if (!Array.isArray(localVariables)) {
+        return _find(localVariables, (localVariable) => localVariable.id === variableId);
+    }
+    for (let i = 0; i < localVariables.length; i++) {
+        const localVariable = localVariables[i];
+        if (localVariable.id === variableId) {
+            return localVariable;
+        }
+    }
+    return undefined;
+}
+
 class EntryFunc {
     static isEdit = false;
     static threads = {};
@@ -178,18 +197,12 @@ class EntryFunc {
     }
 
     getValue(variableId, localVariables) {
-        const localVariable = _find(
-            localVariables || this.localVariables,
-            (localVariable) => localVariable.id === variableId
-        );
+        const localVariable = findLocalVariable(localVariables || this.localVariables, variableId);
         return localVariable?.value || 0;
     }
 
     setValue(value, variableId, localVariables) {
-        const localVariable = _find(
-            localVariables || this.localVariables,
-            (localVariable) => localVariable.id === variableId
-        );
+        const localVariable = findLocalVariable(localVariables || this.localVariables, variableId);
         localVariable.value = value;
     }
 

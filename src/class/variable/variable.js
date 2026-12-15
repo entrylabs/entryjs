@@ -3,11 +3,16 @@
 import { GEHelper } from '../../graphicEngine/GEHelper';
 import { GEDragHelper } from '../../graphicEngine/GEDragHelper';
 import CloudVariable from '../../extensions/CloudVariable';
-import _throttle from 'lodash/throttle';
 import BinPacking from '../../util/binPacking';
 
 const VariableBP = new BinPacking(460, 250);
-const bpReplace = _throttle(VariableBP.replace.bind(VariableBP));
+/*
+ * 예전에는 lodash throttle(wait 없음 = 0)로 감쌌다. wait 가 0 이면 throttle 은 매 호출을
+ * 그 자리에서 같은 인자로 실행하고, trailing 타이머는 실행할 인자가 남지 않아 아무것도 하지 않는다.
+ * 그래서 동작은 직접 호출과 같고, 호출마다 setTimeout/clearTimeout 만 더 들었다
+ * (변수 값을 자주 바꾸는 작품에서 tick 의 약 3%).
+ */
+const bpReplace = VariableBP.replace.bind(VariableBP);
 
 /*
  * 변수 표시창 좌표 허용 범위.
@@ -17,6 +22,65 @@ const bpReplace = _throttle(VariableBP.replace.bind(VariableBP));
  * 표시창을 화면 밖으로 숨기는 용도는 이 범위로 충분하다.
  */
 const COORDINATE_LIMIT = 10000;
+
+/*
+ * 변수 값이 바뀔 때마다 updateView → getRealWidth/getRealHeight 가 불리고, createjs Text 는 그때마다
+ * canvas measureText 로 글자 폭을 잰다. 숨겨진 변수도 똑같이 재므로, 변수를 많이 바꾸는 작품에서는
+ * 이 측정이 tick 의 큰 부분을 차지했다.
+ *
+ * 측정 결과는 text·font·textAlign·textBaseline·lineHeight·lineWidth·maxHeight 로만 정해지고,
+ * 웹 폰트 로딩이 끝나 결과가 바뀌는 일은 별도 task 로 일어난다. 그래서 같은 동기 구간(마이크로태스크가 돌기 전) 안에서는
+ * 입력이 같으면 다시 재도 같은 값이 나온다. 그 구간 안에서만 결과를 재사용하고,
+ * 구간이 끝나면(마이크로태스크) 세대를 올려 모두 버린다.
+ * createjs.Text 가 아닌 경우(WebGL 의 PIXIText 는 updateText 부작용이 있음)는 예전 그대로 잰다.
+ */
+let measureEpoch = 0;
+let measureEpochPending = false;
+const advanceMeasureEpoch = () => {
+    measureEpochPending = false;
+    measureEpoch++;
+};
+function currentMeasureEpoch() {
+    if (!measureEpochPending) {
+        measureEpochPending = true;
+        Promise.resolve().then(advanceMeasureEpoch);
+    }
+    return measureEpoch;
+}
+function isPlainCreatejsText(textView) {
+    return (
+        typeof createjs !== 'undefined' &&
+        createjs.Text &&
+        textView != null &&
+        textView.constructor === createjs.Text
+    );
+}
+function readMeasureCache(cache, textView, epoch) {
+    return (
+        cache !== undefined &&
+        cache.epoch === epoch &&
+        cache.text === textView.text &&
+        cache.font === textView.font &&
+        cache.textAlign === textView.textAlign &&
+        cache.textBaseline === textView.textBaseline &&
+        cache.lineHeight === textView.lineHeight &&
+        cache.lineWidth === textView.lineWidth &&
+        cache.maxHeight === textView.maxHeight
+    );
+}
+function writeMeasureCache(textView, epoch, value) {
+    return {
+        epoch,
+        text: textView.text,
+        font: textView.font,
+        textAlign: textView.textAlign,
+        textBaseline: textView.textBaseline,
+        lineHeight: textView.lineHeight,
+        lineWidth: textView.lineWidth,
+        maxHeight: textView.maxHeight,
+        value,
+    };
+}
 
 /**
  * 기본 변수블록 객체
@@ -457,6 +521,21 @@ class Variable {
     }
 
     getRealWidth() {
+        const textView = this.textView_;
+        if (isPlainCreatejsText(textView)) {
+            // createjs Text.getMeasuredWidth 는 인자를 쓰지 않고 this.text 를 잰다.
+            // 예전 식(같은 값을 두 번 잰 합 + 40)을 그대로 따른다.
+            const epoch = currentMeasureEpoch();
+            if (!readMeasureCache(this._realWidthCache, textView, epoch)) {
+                const measured = textView.getMeasuredWidth();
+                this._realWidthCache = writeMeasureCache(
+                    textView,
+                    epoch,
+                    Math.ceil(measured + measured + 40)
+                );
+            }
+            return this._realWidthCache.value;
+        }
         return Math.ceil(
             this.textView_.getMeasuredWidth(this.name_) +
                 this.textView_.getMeasuredWidth(this.getValue()) +
@@ -483,6 +562,18 @@ class Variable {
     }
 
     getRealHeight() {
+        const textView = this.textView_;
+        if (isPlainCreatejsText(textView)) {
+            const epoch = currentMeasureEpoch();
+            if (!readMeasureCache(this._realHeightCache, textView, epoch)) {
+                this._realHeightCache = writeMeasureCache(
+                    textView,
+                    epoch,
+                    Math.ceil(textView.getMeasuredHeight() + 12)
+                );
+            }
+            return this._realHeightCache.value;
+        }
         return Math.ceil(this.textView_.getMeasuredHeight() + 12);
     }
 

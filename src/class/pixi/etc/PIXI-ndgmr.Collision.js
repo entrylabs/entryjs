@@ -34,6 +34,39 @@
 import * as PIXI from 'pixi.js';
 const ndgmr = {};
 
+/**
+ * 판정에 쓰는 원본 캔버스의 사본. key: 원본 canvas, value: { canvas, width, height, dirtyId }
+ *
+ * 모양 이미지를 리사이즈한 캔버스(AtlasImageLoadingInfo)는 WebGL 텍스처로 올라간 뒤
+ * 브라우저가 CPU 메모리 쪽에 두는 경우가 있다. 그러면 판정 캔버스에 그릴 때마다 원본
+ * 전체(563x360이면 약 810KB)를 GPU로 다시 올리느라 판정 1회에 0.6~0.9ms가 든다.
+ * 원본을 기본 설정 캔버스에 1:1로 한 번 복사해 두고 그 사본에서 그리면 같은 GPU
+ * 경로로 같은 픽셀을 그리면서도 매번 올리는 비용이 없어진다.
+ * 원본 캔버스를 다시 그리는 곳은 모두 baseTexture.update()로 dirtyId를 올리므로
+ * dirtyId나 크기가 바뀌면 사본을 다시 만든다.
+ */
+const sourceCopies = new WeakMap();
+
+function getCollisionSource(source, baseTexture) {
+    if (typeof HTMLCanvasElement === 'undefined' || !(source instanceof HTMLCanvasElement)) {
+        return source;
+    }
+    const { width, height } = source;
+    const dirtyId = baseTexture.dirtyId;
+    let copy = sourceCopies.get(source);
+    if (!copy || copy.width !== width || copy.height !== height || copy.dirtyId !== dirtyId) {
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        if (width && height) {
+            canvas.getContext('2d').drawImage(source, 0, 0);
+        }
+        copy = { canvas, width, height, dirtyId };
+        sourceCopies.set(source, copy);
+    }
+    return copy.canvas;
+}
+
 //--------- Class CollisionCanvas -------
 class CollisionCanvas {
     constructor() {
@@ -87,7 +120,17 @@ class CollisionCanvas {
         ctx.setTransform(a, b, c, d, 0, 0);
         ctx.translate(-_LP.x, -_LP.y);
 
-        ctx.drawImage(source, fr.x, fr.y, fr.width, fr.height, 0, 0, fr.width, fr.height);
+        ctx.drawImage(
+            getCollisionSource(source, tex.baseTexture),
+            fr.x,
+            fr.y,
+            fr.width,
+            fr.height,
+            0,
+            0,
+            fr.width,
+            fr.height
+        );
         return ctx.getImageData(0, 0, IR.width, IR.height).data;
     }
 }
