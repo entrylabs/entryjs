@@ -1644,6 +1644,27 @@ describe('blockCompiler — 재귀 한 단계마다 쌓이는 호출 수', () =>
         return depths.slice(1).map((depth, i) => depth - depths[i]);
     };
 
+    test('스크립트 컴파일러를 켜도 재귀 1500단계가 원래처럼 끝난다', () => {
+        const run = (depth) => {
+            depths.length = 0;
+            const first = new Block('func_recursionTest', [new Block('number', [depth])]);
+            new Entry.Executor(first, {}, null).execute(true);
+            return depths.length;
+        };
+        Entry.useBlockCompiler = false;
+        Entry.useTurboCompiler = false;
+        expect(run(1500)).toBe(1501);
+        Entry.useTurboCompiler = true;
+        Entry.TurboCompiler.reset();
+        const steps = Entry.TurboCompiler._stats.steps;
+        try {
+            expect(run(1500)).toBe(1501);
+        } finally {
+            Entry.useTurboCompiler = false;
+        }
+        expect(Entry.TurboCompiler._stats.steps).toBeGreaterThan(steps);
+    });
+
     test('컴파일러를 켜도 꺼도 execute → Scope.run → func 세 호출만 쌓인다', () => {
         const hitsBefore = Entry.BlockCompiler._stats.hits;
         const compiled = framesPerLevel(true);
@@ -2244,6 +2265,99 @@ describe('turboCompiler — 여러 스크립트와 비동기 블록의 실행 �
         const compiled = await run(true, null);
         expect(stats.steps).toBeGreaterThan(steps);
         expect(compiled.trace).toEqual(interpreted.trace);
+    });
+
+    test('하드웨어 값 블록이 응답 전에 던지는 AsyncError 는 다음 tick 에 같은 블록을 다시 실행한다', async () => {
+        // block_microbit2.js 의 getResponse 처럼 처음 n 번은 AsyncError 를 동기로 던지는 값 블록.
+        // 하드웨어 블록처럼 helper 안에서 던져 func 소스에 비동기를 뜻하는 글자가 없게 한다.
+        const notReady = () => asyncError();
+        Entry.block.test_async_value = {
+            skeleton: 'basic_string_field',
+            paramsKeyMap: { NAME: 0, FAILS: 1, VALUE: 2 },
+            func(sprite, script) {
+                const name = script.getValue('NAME', script);
+                failures[name] = (failures[name] || 0) + 1;
+                if (failures[name] <= script.getNumberValue('FAILS', script)) {
+                    log.push(`wait:${name}`);
+                    throw notReady();
+                }
+                return script.getValue('VALUE', script);
+            },
+        };
+        const pin = (name, fails, value) =>
+            new Block('test_async_value', [txt(name), num(String(fails)), num(String(value))]);
+        const trace = await compareMany(
+            () => [
+                script([
+                    repeat(3, [
+                        new Block(
+                            '_if',
+                            [cmp(pin('cond', 2, 600), 'GREATER', num('500')), null],
+                            [new Thread([logBlock(txt('big'))])]
+                        ),
+                    ]),
+                    setVar('n', pin('set', 1, 7)),
+                    logBlock(pin('say', 2, 9)),
+                    new Block(
+                        'repeat_basic',
+                        [pin('count', 1, 2), null],
+                        [new Thread([logBlock(txt('body'))])]
+                    ),
+                    logBlock(getVar('n')),
+                ]),
+                script([repeat(12, [logBlock(txt('tick'))])]),
+            ],
+            { initial: { n: 0 } }
+        );
+        const last = JSON.parse(trace[trace.length - 1]).log;
+        expect(last.filter((x) => x === 'big')).toHaveLength(3);
+        // 응답을 기다린 블록은 건너뛰지 않고 다음 tick 에 다시 실행해 끝까지 간다
+        expect(last.filter((x) => x !== 'tick')).toEqual([
+            'wait:cond',
+            'wait:cond',
+            'big',
+            'big',
+            'big',
+            'wait:set',
+            'wait:say',
+            'wait:say',
+            '9',
+            'wait:count',
+            'body',
+            'body',
+            '7',
+        ]);
+    });
+
+    test('바퀴마다 다시 계산하는 반복 횟수에 하드웨어 블록이 있으면 컴파일하지 않는다', async () => {
+        const schema = Entry.block.test_async_value;
+        const isNotFor = schema.isNotFor;
+        schema.isNotFor = ['microbit2'];
+        try {
+            const stats = Entry.TurboCompiler._stats;
+            const rejected = stats.rejected;
+            const trace = await recordMany(() => {
+                Entry.useTurboCompiler = true;
+                Entry.TurboCompiler.reset();
+                return [
+                    script([
+                        new Block(
+                            'repeat_basic',
+                            [new Block('test_async_value', [txt('re'), num('1'), num('3')]), null],
+                            [new Thread([logBlock(txt('body'))])]
+                        ),
+                    ]),
+                ];
+            });
+            Entry.useTurboCompiler = false;
+            expect(stats.rejected).toBeGreaterThan(rejected);
+            expect(
+                JSON.parse(trace[trace.length - 1]).log.filter((x) => x === 'body')
+            ).toHaveLength(3);
+        } finally {
+            schema.isNotFor = isNotFor;
+            Entry.useTurboCompiler = false;
+        }
     });
 
     test('터보 모드에서 같은 Code 의 반복 실행기들은 한 바퀴씩 번갈아 돈다(컴파일해도 몰아 돌지 않는다)', () => {

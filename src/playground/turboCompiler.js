@@ -990,6 +990,24 @@ const PURE_VALUE_TYPES = new Set([
     'length_of_list',
 ]);
 
+/**
+ * 값을 계산하다 AsyncError 를 던질 수 있는가. 응답을 받기 전에 AsyncError 를 던지는 블록은 하드웨어
+ * 블록(isNotFor 에 하드웨어 이름이 있다)뿐이다. 스키마를 찾을 수 없으면 그렇다고 본다.
+ */
+function mayThrowAsync(param, depth) {
+    if (!isBlock(param)) {
+        return false;
+    }
+    const schema = param.getSchema();
+    if (!schema || depth > 64) {
+        return true;
+    }
+    if (Array.isArray(schema.isNotFor) && schema.isNotFor.some(Boolean)) {
+        return true;
+    }
+    return (param.params || []).some((p) => mayThrowAsync(p, depth + 1));
+}
+
 function isPureValue(param, depth) {
     if (!isBlock(param)) {
         return true;
@@ -1114,10 +1132,20 @@ function compileChain(firstBlock, ctx, indent) {
     while (block) {
         // 원래 실행기는 블록에서 오류가 나면 작품 정지를 요청하고(정지는 비동기로 일어난다) 같은 tick 안에서
         // 다음 블록을 이어 실행한다. 조건·반복 횟수 계산에서 난 오류면 그 블록을 건너뛴다. 문장마다 잡아서 같게 한다.
-        ctx.emit(`${indent}try {`);
-        compileStatement(block, ctx, `${indent}    `);
-        ctx.emit(`${indent}} catch (er) {`);
-        ctx.emit(`${indent}    if (R.err(x, er)) return;`);
+        // AsyncError(하드웨어 값 블록이 응답을 받기 전에 던진다)는 원래처럼 이 tick 을 끝내고 다음 tick 에
+        // 같은 블록을 다시 실행한다.
+        ctx.emit(`${indent}for (;;) {`);
+        ctx.emit(`${indent}    try {`);
+        compileStatement(block, ctx, `${indent}        `);
+        ctx.emit(`${indent}    } catch (er) {`);
+        ctx.emit(`${indent}        if (R.async(er)) {`);
+        ctx.emit(`${indent}            yield;`);
+        ctx.emit(`${indent}            if (x.scope.block === null) return;`);
+        ctx.emit(`${indent}            continue;`);
+        ctx.emit(`${indent}        }`);
+        ctx.emit(`${indent}        if (R.err(x, er)) return;`);
+        ctx.emit(`${indent}    }`);
+        ctx.emit(`${indent}    break;`);
         ctx.emit(`${indent}}`);
         block = block.getNextBlock();
     }
@@ -1200,7 +1228,13 @@ function compileStatement(block, ctx, indent) {
             // 원래 Scope.run 은 블록을 실행할 때마다 인자를 모두 계산한다. 반복 블록은 바퀴가 끝나고 다시
             // 들어올 때마다(마지막에 빠져나갈 때도) 횟수 식을 다시 계산하고 값은 버린다. 무작위·함수 값처럼
             // 계산에 부작용이 있거나 오류가 날 수 있는 식이면 같은 때에 다시 계산한다.
-            const recount = isPureValue(countParam, 0)
+            const pure = isPureValue(countParam, 0);
+            if (!pure && mayThrowAsync(countParam, 0)) {
+                // 바퀴마다 다시 계산하다 AsyncError 가 나면 원래는 같은 반복 Scope 로 다음 tick 에 이어 가는데,
+                // 컴파일한 반복은 처음부터 다시 시작하게 되므로 컴파일하지 않는다.
+                fail('repeat count may throw AsyncError');
+            }
+            const recount = pure
                 ? ''
                 : `(x._tb = ${at}, ${valueOf(block, schema, 'VALUE', ctx)}), `;
             return compileLoop(block, schema, ctx, indent, {
@@ -1402,7 +1436,17 @@ function compileGeneric(block, schema, ctx, indent) {
     ctx.emit(`${indent}x.scope = ${s};`);
     ctx.emit(`${indent}for (;;) {`);
     if (values.length) {
-        ctx.emit(`${i1}${s}.values = [${values.join(', ')}];`);
+        // 인자 계산에서 난 AsyncError 도 원래처럼 같은 Scope 로 다음 tick 에 다시 실행한다
+        ctx.emit(`${i1}try {`);
+        ctx.emit(`${i2}${s}.values = [${values.join(', ')}];`);
+        ctx.emit(`${i1}} catch (er) {`);
+        ctx.emit(`${i2}if (R.async(er)) {`);
+        ctx.emit(`${i2}    yield;`);
+        ctx.emit(`${i2}    if (x.scope.block === null) return;`);
+        ctx.emit(`${i2}    continue;`);
+        ctx.emit(`${i2}}`);
+        ctx.emit(`${i2}throw er;`);
+        ctx.emit(`${i1}}`);
         if (!sync) {
             ctx.emit(`${i1}if (R.hp(${s}.values)) {`);
             ctx.emit(`${i2}r = yield R.all(${s}.values);`);
@@ -1587,6 +1631,11 @@ function hasWatchListener(executor) {
     return !!(event && typeof event.hasListeners === 'function' && event.hasListeners());
 }
 
+// 컴파일한 실행기 안에서 다시 컴파일한 실행기를 돌리는 깊이(재귀 함수). 한 단계마다 원래보다 함수 호출이
+// 더 쌓여 재귀 가능한 깊이가 줄어들므로, 이 깊이 아래의 실행기는 원래 경로로 돌린다.
+let stepDepth = 0;
+const MAX_STEP_DEPTH = 64;
+
 function step(executor) {
     let gen = executor._turbo;
     if (gen && executor.scope !== executor._turboScope) {
@@ -1603,6 +1652,7 @@ function step(executor) {
         if (
             available &&
             !watched &&
+            stepDepth < MAX_STEP_DEPTH &&
             executor.scope.block &&
             !hasBlockExecuteListener() &&
             !hasWatchListener(executor)
@@ -1618,7 +1668,13 @@ function step(executor) {
         return MISS;
     }
     stats.steps++;
-    const result = advance(executor, gen);
+    stepDepth++;
+    let result;
+    try {
+        result = advance(executor, gen);
+    } finally {
+        stepDepth--;
+    }
     executor._turboScope = executor.scope;
     return result;
 }
