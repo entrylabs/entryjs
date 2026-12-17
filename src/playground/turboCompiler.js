@@ -5,9 +5,9 @@ import { calcBasic, compareValues, booleanValue, numberOf } from './blockCompile
 import ViewBatch from './viewBatch';
 
 /**
- * 스크립트 컴파일러 (실험)
+ * 스크립트 컴파일러
  *
- * 목적: 작품 동작이 조금 달라지더라도 블록 실행 속도를 어디까지 올릴 수 있는지 본다.
+ * 블록 실행 순서와 결과는 기존 인터프리터와 같게 두고, 블록마다 Scope 를 만들어 해석하는 비용을 없앤다.
  * Entry.useTurboCompiler = false 로 끄면 기존 인터프리터로만 실행한다.
  *
  * 하는 일
