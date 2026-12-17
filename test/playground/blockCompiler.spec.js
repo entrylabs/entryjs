@@ -2367,3 +2367,91 @@ describe('turboCompiler — 여러 스크립트와 비동기 블록의 실행 �
         );
     });
 });
+
+describe('turboCompiler — 리뷰에서 찾은 경우', () => {
+    Entry.block.function_create = funcBlocks.function_create;
+    const stop = () => new Block('stop_repeat', []);
+    const next = () => new Block('continue_repeat', []);
+    const ifTrue = (blocks) => new Block('_if', [new Block('True'), null], [new Thread(blocks)]);
+    // block_func.js 의 함수 실행기처럼 함수 정의 블록에서 시작한다
+    const funcDefinition = (body) => {
+        const first = new Block('function_create', [null, null], [new Thread(body)]);
+        new Thread([first]);
+        return { first };
+    };
+    const runFunc = (body) =>
+        compareTurbo(() => funcDefinition(body()), { funcExecutor: true, runs: 2 });
+    const lastLog = (result) => JSON.parse(result.trace[result.trace.length - 1]).log;
+    const repeatN = (count, blocks) =>
+        new Block('repeat_basic', [num(String(count)), null], [new Thread(blocks)]);
+
+    test('함수 몸통에서 반복 밖의 반복 중단하기·다음 반복으로는 함수를 끝낸다(원래 경로로 실행)', async () => {
+        for (const body of [
+            () => [logBlock(txt('a')), ifTrue([stop()]), logBlock(txt('b'))],
+            () => [logBlock(txt('a')), stop(), logBlock(txt('b'))],
+            () => [logBlock(txt('a')), next(), logBlock(txt('b'))],
+            () => [logBlock(txt('a')), ifTrue([next()]), logBlock(txt('b'))],
+        ]) {
+            const result = await runFunc(body);
+            expect(lastLog(result)).toEqual(['a', 'a']);
+            expect(result.compiled).toBe(0);
+        }
+    });
+
+    test('함수 몸통의 반복 안에서는 그대로 컴파일하고 결과가 같다', async () => {
+        // 반복 몸통 끝까지 간 바퀴가 먼저 있어야 실행기의 isLooped(터보 모드에서만 씀)도 원래와 같다
+        const result = await runFunc(() => [
+            repeatN(2, [logBlock(txt('in'))]),
+            repeatN(3, [logBlock(txt('s')), ifTrue([stop()])]),
+            repeatN(2, [logBlock(txt('c')), ifTrue([next()]), logBlock(txt('never'))]),
+            logBlock(txt('b')),
+        ]);
+        const once = ['in', 'in', 's', 'c', 'c', 'b'];
+        expect(lastLog(result)).toEqual([...once, ...once]);
+        expect(result.compiled).toBeGreaterThan(0);
+    });
+
+    test('블록 실행 채점(check_block_execution)이 있는 실행은 컴파일하지 않는다', async () => {
+        const build = () => ({
+            first: script([repeatN(3, [logBlock(txt('x'))]), logBlock(txt('end'))]),
+        });
+        Entry.container = {
+            objects_: [
+                { script: { hasBlockType: () => false } },
+                { script: { hasBlockType: (type) => type === 'check_block_execution' } },
+            ],
+        };
+        try {
+            const watched = await compareTurbo(build);
+            expect(watched.steps).toBe(0);
+        } finally {
+            delete Entry.container;
+        }
+        // 채점 블록이 없으면 컴파일한다
+        const plain = await compareTurbo(build);
+        expect(plain.steps).toBeGreaterThan(0);
+    });
+
+    test('실행기 코드의 실행 블록 목록(watchEvent)을 듣는 쪽이 있으면 컴파일하지 않는다', () => {
+        const stats = Entry.TurboCompiler._stats;
+        const run = (hasListeners) => {
+            Entry.useTurboCompiler = true;
+            Entry.useBlockCompiler = false;
+            Entry.TurboCompiler.reset();
+            resetVariables({});
+            log.length = 0;
+            const code = { watchEvent: { hasListeners: () => hasListeners } };
+            const executor = new Entry.Executor(script([logBlock(txt('w'))]), {}, code);
+            const steps = stats.steps;
+            try {
+                executor.execute(true);
+            } finally {
+                Entry.useTurboCompiler = false;
+            }
+            expect(log).toEqual(['w']);
+            return stats.steps - steps;
+        };
+        expect(run(true)).toBe(0);
+        expect(run(false)).toBeGreaterThan(0);
+    });
+});

@@ -242,16 +242,16 @@ function createjsSampler(bitmap, intersection, rect) {
         return undefined;
     }
     const image = bitmap.image;
-    if (!image || isMutableSource(image)) {
+    if (!image || isMutableSource(image) || !isLoaded(image)) {
         return undefined;
     }
     const sr = bitmap.sourceRect;
     let mask;
     if (sr) {
-        mask = getMask(image, sr.x, sr.y, sr.width, sr.height, 0);
+        mask = maskOf(bitmap, image, sr.x, sr.y, sr.width, sr.height, 0);
     } else {
         // drawImage(image, 0, 0, image.width, image.height)
-        mask = getMask(image, 0, 0, image.width, image.height, 0);
+        mask = maskOf(bitmap, image, 0, 0, image.width, image.height, 0);
     }
     const bl = bitmap.globalToLocal(intersection.x, intersection.y);
     const rotation = (cumulated(bitmap, 'rotation', false) * Math.PI) / 181;
@@ -353,7 +353,11 @@ function pixiSampler(obj, intersection) {
     if (!source) {
         return null;
     }
-    const mask = getMask(
+    if (!isLoaded(source)) {
+        return undefined;
+    }
+    const mask = maskOf(
+        obj,
         source,
         fr.x,
         fr.y,
@@ -433,6 +437,27 @@ function isMutableSource(image) {
 const unsupported = new WeakSet();
 
 /**
+ * 픽셀을 다 읽을 수 있는 이미지인지. 로드 중인 이미지로 마스크를 만들면 비거나 덜 그려진 마스크가
+ * 캐시에 남아, 로드가 끝난 뒤에도 계속 그 마스크로 판정한다. 이때는 원래 방식으로 판정한다.
+ */
+export function isLoaded(image) {
+    if (typeof HTMLImageElement !== 'undefined' && image instanceof HTMLImageElement) {
+        return image.complete && image.naturalWidth > 0;
+    }
+    return true;
+}
+
+/** 마스크를 읽다 실패하면(교차 출처 이미지 등) 그 이미지의 주인만 빠른 경로에서 뺀다 */
+function maskOf(owner, source, sx, sy, width, height, version) {
+    try {
+        return getMask(source, sx, sy, width, height, version);
+    } catch (e) {
+        unsupported.add(owner);
+        throw e;
+    }
+}
+
+/**
  * ndgmr.checkPixelCollision 과 같은 인자. 빠른 경로로 판정할 수 없으면 undefined.
  * getRect 가 true 인 호출은 다루지 않는다(엔트리에서는 쓰지 않는다).
  */
@@ -451,9 +476,11 @@ function check(bitmap1, bitmap2, alphaThreshold, getRect) {
             return checkPixi(bitmap1, bitmap2, alphaThreshold);
         }
     } catch (e) {
-        // 교차 출처 이미지 등으로 픽셀을 읽을 수 없다. 이 오브젝트는 원래 방식으로 판정한다.
-        unsupported.add(bitmap1);
-        unsupported.add(bitmap2);
+        // 픽셀을 못 읽은 쪽은 maskOf 가 이미 표시했다. 원인을 모르는 예외일 때만 둘 다 원래 방식으로 판정한다.
+        if (!unsupported.has(bitmap1) && !unsupported.has(bitmap2)) {
+            unsupported.add(bitmap1);
+            unsupported.add(bitmap2);
+        }
     }
     return undefined;
 }

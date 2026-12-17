@@ -10,7 +10,7 @@
  * 벽이 아니거나 이미지를 읽을 수 없으면 원래 방식으로 판정한다.
  */
 
-import PixelCollision from './pixelCollision';
+import PixelCollision, { isLoaded } from './pixelCollision';
 
 const rectCache = new WeakMap();
 let matrixForCreatejs = null;
@@ -77,7 +77,8 @@ function opaqueRect(source, sx, sy, width, height, minAlpha) {
 function globalOpaqueBounds(object, minAlpha) {
     if (typeof createjs !== 'undefined' && object instanceof createjs.Bitmap) {
         const image = object.image;
-        if (!image || !image.width || !image.height) {
+        // 로드 중인 이미지는 불투명 영역이 캐시에 굳지 않도록 원래 방식으로 판정한다
+        if (!image || !image.width || !image.height || !isLoaded(image)) {
             return undefined;
         }
         const sr = object.sourceRect;
@@ -99,7 +100,7 @@ function globalOpaqueBounds(object, minAlpha) {
         const base = texture.baseTexture;
         const source = base && base.resource && base.resource.source;
         const frame = texture.frame;
-        if (!source || !frame || texture.trim || texture.rotate) {
+        if (!source || !frame || texture.trim || texture.rotate || !isLoaded(source)) {
             return undefined;
         }
         const rect =

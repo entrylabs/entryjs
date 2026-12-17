@@ -17,6 +17,9 @@
 const MERGE_AT = 32;
 // 반투명 도장이 끼어들 때, 앞에 이만큼 모였으면 합친다
 const MIN_FLUSH = 8;
+// 오브젝트 하나가 가질 수 있는 합친 캔버스 수. 반투명 도장이 끼면 앞 캔버스를 이어 쓰지 못해 스테이지
+// 크기 캔버스가 붓 지우기 전까지 계속 쌓이므로, 넘으면 원래처럼 도장을 하나씩 그린다.
+const MAX_LAYERS = 4;
 
 function stageCanvas() {
     const stage = Entry.stage && Entry.stage.canvas;
@@ -210,7 +213,8 @@ export function stampAdded(entity) {
     if (Entry.mergeStamps === false || typeof createjs === 'undefined') {
         return;
     }
-    const state = entity._stampLayer || (entity._stampLayer = { layer: null, pending: [] });
+    const state =
+        entity._stampLayer || (entity._stampLayer = { layer: null, pending: [], layers: 0 });
     const stamp = entity.stamps[entity.stamps.length - 1];
     if (!stamp || !(stamp.object instanceof createjs.DisplayObject)) {
         return;
@@ -238,9 +242,13 @@ function flush(entity, state, minimum) {
         if (state.layer && extend(state.layer, pending)) {
             return;
         }
+        if (state.layers >= MAX_LAYERS) {
+            return;
+        }
         const layer = merge(entity, pending);
         if (layer) {
             state.layer = layer;
+            state.layers++;
         }
     } catch (e) {
         // 합치지 못하면 원래대로 하나씩 그린다

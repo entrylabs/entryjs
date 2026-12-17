@@ -23,7 +23,9 @@ import ViewBatch from './viewBatch';
  *   - 블록마다 보내던 blockExecute 이벤트를 보내지 않는다. 이 이벤트를 듣는 쪽이 있으면(실행 중인 블록
  *     강조 등) 실행기를 컴파일하지 않고 원래 경로로 돌려 이벤트를 원래와 같게 보낸다.
  *   - 비어 있는 반복 블록에서도 터보 모드의 isLooped 를 켠다.
- *   - 반복 밖의 '반복 중단하기'·'다음 반복으로' 는 비슷하게만 흉내 낸다.
+ *   - 반복 몸통 끝에 닿기 전에 '반복 중단하기'·'다음 반복으로' 로 빠져나와도 터보 모드의 isLooped 를 켠다.
+ *   - 블록 실행 채점(check_block_execution)이 있는 실행과 함수 몸통에서 반복 밖의 '반복 중단하기'·
+ *     '다음 반복으로' 는 컴파일하지 않고 원래 경로로 실행한다.
  *   - Entry.turboFastMath 를 켜면 계산을 BigNumber 대신 JS 실수 연산으로 한다(소수 오차가 생긴다).
  *
  * 보안 (new Function)
@@ -579,6 +581,8 @@ class Context {
         this.out = [];
         this.seq = 0;
         this.containers = [];
+        // 함수 정의 블록에서 시작한 실행기인지(반복 밖 중단·다음 반복의 동작이 다르다)
+        this.inFunction = false;
         this.variableSlots = new Map();
         this.listSlots = new Map();
         this.funcSlots = new Map();
@@ -1260,11 +1264,17 @@ function compileStatement(block, ctx, indent) {
         case 'function_create_value': {
             // 함수 정의 블록: 결괏값 함수는 호출한 쪽이 executor.result(정의 블록의 Scope)로 결괏값을 계산한다
             ctx.emit(`${indent}x.result = x.scope;`);
+            ctx.inFunction = true;
             compileStatements(block, schema, 'DO', ctx, indent);
             return;
         }
         case 'stop_repeat': {
             const loop = [...ctx.containers].reverse().find((c) => c.loop);
+            if (!loop && ctx.inFunction) {
+                // 원래는 반복 블록을 찾지 못하면 함수 정의 블록까지 올라가 함수가 끝난다. 그대로 흉내 내지
+                // 않고 원래 경로로 실행한다.
+                fail('stop_repeat outside loop in function');
+            }
             const target = loop || ctx.containers[0];
             if (target) {
                 ctx.emit(`${indent}break ${target.label};`);
@@ -1273,6 +1283,9 @@ function compileStatement(block, ctx, indent) {
         }
         case 'continue_repeat': {
             const loop = [...ctx.containers].reverse().find((c) => c.loop);
+            if (!loop && ctx.inFunction) {
+                fail('continue_repeat outside loop in function');
+            }
             if (loop) {
                 ctx.emit(`${indent}break ${loop.body};`);
             } else if (ctx.containers.length) {
@@ -1544,6 +1557,36 @@ function hasBlockExecuteListener() {
     return !!((start && start.length) || (end && end.length));
 }
 
+// 이번 실행에 블록 실행 채점(check_block_execution)이 있는지. 실행을 시작할 때(reset) 정한다.
+// 채점 블록은 대상 오브젝트의 code.watchEvent 로 Code.tick() 이 돌려준 실행 블록 목록을 받는데,
+// 컴파일한 스크립트는 그 목록을 만들지 않는다. 리스너는 실행 도중에 붙으므로 실행기마다 볼 수도 없다.
+let watched = false;
+
+function codeHasBlockType(code, type) {
+    return !!(code && typeof code.hasBlockType === 'function' && code.hasBlockType(type));
+}
+
+function hasWatcherBlock() {
+    const type = 'check_block_execution';
+    const container = Entry.container;
+    const objects = (container && container.objects_) || [];
+    if (objects.some(({ script }) => codeHasBlockType(script, type))) {
+        return true;
+    }
+    const variables = Entry.variableContainer;
+    const functions = (variables && variables.functions_) || {};
+    return Object.keys(functions).some((id) => {
+        const func = functions[id];
+        return func && codeHasBlockType(func.content, type);
+    });
+}
+
+function hasWatchListener(executor) {
+    const code = executor.code;
+    const event = code && code.watchEvent;
+    return !!(event && typeof event.hasListeners === 'function' && event.hasListeners());
+}
+
 function step(executor) {
     let gen = executor._turbo;
     if (gen && executor.scope !== executor._turboScope) {
@@ -1556,7 +1599,14 @@ function step(executor) {
         // 블록마다 blockExecute 이벤트를 듣는 쪽(실행 중인 블록 강조 등)이 있으면 이 실행기는
         // 원래 경로로 돌려 이벤트를 블록마다 원래와 같게 보낸다. 실행기마다 처음 한 번만 정한다
         // (스크립트 중간부터 컴파일할 수는 없으므로, 실행 도중 리스너가 바뀌어도 그대로 둔다).
-        if (available && executor.scope.block && !hasBlockExecuteListener()) {
+        // 채점 블록이 있는 실행이거나 이 코드의 실행 블록 목록을 듣는 쪽이 있어도 원래 경로로 돌린다.
+        if (
+            available &&
+            !watched &&
+            executor.scope.block &&
+            !hasBlockExecuteListener() &&
+            !hasWatchListener(executor)
+        ) {
             const factory = getFactory(executor.scope.block);
             if (factory) {
                 gen = factory(executor, executor.entity);
@@ -1663,6 +1713,11 @@ Entry.TurboCompiler = {
     step,
     reset() {
         epoch++;
+        try {
+            watched = hasWatcherBlock();
+        } catch (e) {
+            watched = true;
+        }
     },
     flush: ViewBatch.flush,
     _generate: generate,
