@@ -2,6 +2,7 @@
 
 import {
     exactArithmetic,
+    exactDivide,
     isExactDecimalEnabled,
     refreshExactArithmetic,
 } from '../util/exactArithmetic';
@@ -189,15 +190,25 @@ const INTRINSIC_KEYS = {
     value_of_index_from_list: { LIST: 1, INDEX: 3 },
 };
 
+// Entry 조회를 줄이려고 한 번 읽어 둔다
+let cachedIsNumber = null;
+const isNumber = (value) => (cachedIsNumber || (cachedIsNumber = Entry.Utils.isNumber))(value);
+
 // block_calc.js calc_basic 과 같다
+// parseFloat(value) || 0 과 같다. number 는 parseFloat 가 문자열로 바꿨다가 다시 읽으므로 건너뛴다
+// (String(x) 는 x 로 되읽히고, NaN·-0 은 || 0 에서 0 이 된다).
+function numberOf(value) {
+    return typeof value === 'number' ? value || 0 : parseFloat(value) || 0;
+}
+
 function calcBasic(left, operator, right) {
-    let leftValue = parseFloat(left) || 0;
-    let rightValue = parseFloat(right) || 0;
+    let leftValue = numberOf(left);
+    let rightValue = numberOf(right);
     if (operator === 'PLUS') {
-        if (!Entry.Utils.isNumber(left)) {
+        if (!isNumber(left)) {
             leftValue = left;
         }
-        if (!Entry.Utils.isNumber(right)) {
+        if (!isNumber(right)) {
             rightValue = right;
         }
         if (typeof leftValue === 'number' && typeof rightValue === 'number') {
@@ -211,6 +222,12 @@ function calcBasic(left, operator, right) {
     }
     if (operator === 'MINUS' || operator === 'MULTI') {
         const exact = exactArithmetic(leftValue, operator, rightValue);
+        if (exact !== undefined) {
+            return exact;
+        }
+    }
+    if (operator === 'DIVIDE') {
+        const exact = exactDivide(leftValue, rightValue);
         if (exact !== undefined) {
             return exact;
         }
@@ -920,6 +937,8 @@ function run(scope, entity) {
     }
     return result;
 }
+
+export { calcBasic, compareValues, booleanValue, numberOf };
 
 Entry.BlockCompiler = {
     MISS,

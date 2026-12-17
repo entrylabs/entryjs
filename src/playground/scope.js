@@ -2,6 +2,8 @@ import Block from './block';
 import STATIC from '../util/static';
 import generateHash from '../util/functions/generateHash';
 
+let blockCompiler = null;
+
 class Scope {
     constructor(block, executor) {
         this.block = block;
@@ -163,7 +165,9 @@ class Scope {
     }
 
     getNumberValue(key, scope) {
-        return parseFloat(this.getValue(key, scope)) || 0;
+        const value = this.getValue(key, scope);
+        // parseFloat(value) || 0 과 같다. number 는 문자열로 바꿨다 되읽지 않는다(NaN·-0 은 0).
+        return typeof value === 'number' ? value || 0 : parseFloat(value) || 0;
     }
 
     getBooleanValue(key, scope) {
@@ -211,10 +215,14 @@ class Scope {
     }
 
     run(entity, isValue) {
-        if (Entry.useBlockCompiler !== false && Entry.BlockCompiler) {
-            const result = Entry.BlockCompiler.run(this, entity);
-            if (result !== Entry.BlockCompiler.MISS) {
-                return result;
+        if (Entry.useBlockCompiler !== false) {
+            // Entry 는 속성이 많아 조회가 느리다. 컴파일러 객체는 한 번 읽어 둔다.
+            const compiler = blockCompiler || (blockCompiler = Entry.BlockCompiler);
+            if (compiler) {
+                const result = compiler.run(this, entity);
+                if (result !== compiler.MISS) {
+                    return result;
+                }
             }
         }
         const schema = this.block.getSchema();

@@ -6,6 +6,14 @@
  */
 
 global.Entry = {};
+// 이 spec 은 블록 파라미터 컴파일러를 본다. TURBO_COMPARE=1 이면 같은 시나리오로 스크립트 컴파일러(실험)를 비교한다.
+const TURBO_COMPARE = process.env.TURBO_COMPARE === '1';
+// 스크립트 컴파일러 기록 방식(실행한 블록 목록·blockExecute 이벤트를 남기지 않음)으로 기록하는지
+let turboTrace = TURBO_COMPARE;
+Entry.useTurboCompiler = false;
+if (process.env.TURBO_DEBUG) {
+    Entry.turboDebug = (e) => process.stdout.write(`[turbo] ${e.message}\n`);
+}
 global._ = require('lodash');
 global.BigNumber = require('../../extern/util/bignumber.min.js');
 
@@ -301,6 +309,10 @@ async function record(
         if (!executor.isPause()) {
             result = describeResult(executor.execute(true));
         }
+        if (turboTrace) {
+            // 스크립트 컴파일러는 실행한 블록 목록과 blockExecute 이벤트를 남기지 않는다(알고 받아들인 차이)
+            result = result && result.promises ? result.promises : 0;
+        }
         trace.push(
             JSON.stringify({
                 t,
@@ -311,7 +323,7 @@ async function record(
                 paused: executor.isPause(),
                 looped: !!executor.isLooped,
                 result,
-                events: events.length,
+                events: turboTrace ? 0 : events.length,
             })
         );
         await tick();
@@ -324,6 +336,9 @@ async function compareModes(build, options = {}) {
         // 컴파일러 쪽은 값을 지워 기본 상태(켜짐)로 돌린다
         if (useBlock) {
             delete Entry.useBlockCompiler;
+            if (TURBO_COMPARE) {
+                Entry.useTurboCompiler = true;
+            }
         } else {
             Entry.useBlockCompiler = false;
         }
@@ -332,14 +347,17 @@ async function compareModes(build, options = {}) {
             return await record(build, options);
         } finally {
             Entry.useBlockCompiler = false;
+            Entry.useTurboCompiler = false;
         }
     };
     const interpreted = await run(false);
 
-    const hitsBefore = Entry.BlockCompiler._stats.hits;
+    const counter = () =>
+        TURBO_COMPARE ? Entry.TurboCompiler._stats.steps : Entry.BlockCompiler._stats.hits;
+    const hitsBefore = counter();
     const blockCompiled = await run(true);
     // 컴파일 경로를 실제로 탔는지 확인한다 (컴파일 실패로 둘 다 interpreter 가 되는 것을 막음)
-    expect(Entry.BlockCompiler._stats.hits).toBeGreaterThan(hitsBefore);
+    expect(counter()).toBeGreaterThan(hitsBefore);
     expect(blockCompiled).toEqual(interpreted);
     return interpreted;
 }
@@ -1633,5 +1651,719 @@ describe('blockCompiler — 재귀 한 단계마다 쌓이는 호출 수', () =>
         expect(Entry.BlockCompiler._stats.hits).toBeGreaterThan(hitsBefore);
         expect(compiled).toEqual([3, 3, 3]);
         expect(framesPerLevel(false)).toEqual([3, 3, 3]);
+    });
+});
+
+// ---- 스크립트 컴파일러(turboCompiler): 함수 몸통·지역변수·리스트 블록 ----
+// 컴파일러를 끈 기록과 켠 기록을 tick 단위로 비교하고, 켠 쪽이 실제로 컴파일됐는지(compiled·rejected)도 본다.
+async function compareTurbo(build, options = {}) {
+    const run = async (useTurbo) => {
+        Entry.useTurboCompiler = useTurbo;
+        Entry.useBlockCompiler = false;
+        Entry.TurboCompiler.reset();
+        Block.seq = 0;
+        turboTrace = true;
+        try {
+            return await record(build, options);
+        } finally {
+            turboTrace = TURBO_COMPARE;
+            Entry.useTurboCompiler = false;
+        }
+    };
+    const interpreted = await run(false);
+    const stats = Entry.TurboCompiler._stats;
+    const before = { compiled: stats.compiled, rejected: stats.rejected, steps: stats.steps };
+    const compiled = await run(true);
+    expect(compiled).toEqual(interpreted);
+    return {
+        trace: interpreted,
+        compiled: stats.compiled - before.compiled,
+        rejected: stats.rejected - before.rejected,
+        steps: stats.steps - before.steps,
+    };
+}
+
+describe('turboCompiler — 함수 지역변수·리스트 블록을 직접 컴파일', () => {
+    Entry.block.set_func_variable = funcBlocks.set_func_variable;
+    const funcVar = (id) => new Block('get_func_variable', [id]);
+    const setFuncVar = (id, value) => new Block('set_func_variable', [id, value]);
+    const item = (listId, index) =>
+        new Block('value_of_index_from_list', [null, listId, null, index, null]);
+    const addItem = (value, listId) => new Block('add_value_to_list', [value, listId, null]);
+    const replaceItem = (listId, index, data) =>
+        new Block('change_value_list_index', [listId, index, data, null]);
+    const listLength = (listId) => new Block('length_of_list', [null, listId, null]);
+    // 계산될 때 표시를 남기고 값을 그대로 돌려주는 블록 (값 계산 순서 확인용)
+    Entry.block.test_tag = {
+        skeleton: 'basic_string_field',
+        paramsKeyMap: { VALUE: 0 },
+        func(sprite, script) {
+            const value = script.getValue('VALUE', script);
+            log.push(`tag:${value}`);
+            return value;
+        },
+    };
+    const tag = (value) => new Block('test_tag', [value]);
+
+    // listVariable.js 의 배열 다루기와 같은 동작만 옮긴 리스트
+    function makeList(id, values) {
+        return {
+            id_: id,
+            isRealTime_: false,
+            isCloud_: false,
+            array_: values.map((data) => ({ data })),
+            getArray() {
+                return this.array_;
+            },
+            appendValue(value) {
+                this.array_.push({ data: value });
+            },
+            replaceValue(index, data) {
+                this.array_[index - 1].data = data;
+            },
+        };
+    }
+    // block_func.js 의 Entry.Func 처럼 정의의 지역변수 목록과 getValue·setValue 를 가진 함수
+    function makeFunc(template) {
+        const find = (locals, id) => _.find(locals, (local) => local.id === id);
+        return {
+            localVariables: template,
+            getValue(variableId, localVariables) {
+                return find(localVariables || this.localVariables, variableId)?.value || 0;
+            },
+            setValue(value, variableId, localVariables) {
+                find(localVariables || this.localVariables, variableId).value = value;
+            },
+        };
+    }
+    const template = () => [
+        { id: 'f1_a', value: 0 },
+        { id: 'f1_b', value: '2.5' },
+    ];
+    function setup(listValues = {}) {
+        Object.keys(lists).forEach((key) => delete lists[key]);
+        Object.entries(listValues).forEach(([id, values]) => {
+            lists[id] = makeList(id, values);
+        });
+        // 컴파일러가 컴파일할 때 리스트 종류(클라우드·실시간)를 보는 목록
+        Entry.variableContainer.lists_ = Object.values(lists);
+        Object.keys(functions).forEach((key) => delete functions[key]);
+        functions.f1 = makeFunc(template());
+    }
+    afterAll(() => {
+        delete Entry.variableContainer.lists_;
+    });
+
+    test('함수 실행기에서 지역변수 읽기·쓰기를 컴파일하고 결과가 같다', async () => {
+        const body = () => [
+            new Block(
+                'repeat_basic',
+                [num('5'), null],
+                [
+                    new Thread([
+                        setFuncVar('f1_a', calc(funcVar('f1_a'), 'PLUS', num('1'))),
+                        logBlock(calc(funcVar('f1_a'), 'MULTI', funcVar('f1_b'))),
+                    ]),
+                ]
+            ),
+            setFuncVar('f1_b', txt('x')),
+            logBlock(funcVar('f1_b')),
+            // 정의에 없는 지역변수: 읽으면 0, 쓰면 원래 func 와 같은 에러
+            logBlock(funcVar('f1_missing')),
+            setFuncVar('f1_missing', num('1')),
+        ];
+        const result = await compareTurbo(
+            () => {
+                setup();
+                return { first: script(body()) };
+            },
+            { funcExecutor: true, localVariables: template, runs: 2 }
+        );
+        expect(result.compiled).toBeGreaterThan(0);
+        expect(result.rejected).toBe(0);
+    });
+
+    test('지역변수 목록의 자리가 정의와 달라도(앞에 항목이 끼어듦) 같은 결과', async () => {
+        const result = await compareTurbo(
+            () => {
+                setup();
+                return {
+                    first: script([
+                        setFuncVar('f1_b', calc(funcVar('f1_b'), 'PLUS', num('1'))),
+                        logBlock(funcVar('f1_b')),
+                    ]),
+                };
+            },
+            {
+                funcExecutor: true,
+                localVariables: () => [{ id: 'other', value: 9 }, ...template()],
+            }
+        );
+        expect(result.compiled).toBeGreaterThan(0);
+    });
+
+    test('리스트 추가·항목 바꾸기·길이: 결과·에러·값 계산 순서(파라미터 순서)가 같다', async () => {
+        const body = () => [
+            new Block(
+                'repeat_basic',
+                [num('3'), null],
+                [
+                    new Thread([
+                        addItem(calc(listLength('L'), 'PLUS', num('1')), 'L'),
+                        // 값 계산 순서: Scope 가 파라미터 순서(INDEX, DATA)로 미리 계산한다
+                        replaceItem('L', tag('1'), tag('x')),
+                        logBlock(listLength('L')),
+                        logBlock(item('L', txt('LAST'))),
+                    ]),
+                ]
+            ),
+            logBlock(item('L', num('1'))),
+            // 범위 밖 인덱스: 같은 에러 (원래 실행기는 에러 뒤 작품을 멈추므로 마지막에 둔다)
+            replaceItem('L', num('99'), txt('z')),
+        ];
+        const result = await compareTurbo(() => {
+            setup({ L: [10, 20] });
+            return { first: script(body()) };
+        }, {});
+        expect(result.compiled).toBeGreaterThan(0);
+        expect(result.rejected).toBe(0);
+    });
+
+    test('「<다음 반복으로>가 아니다 가 될 때까지 기다리기」는 기다리지 않고 다음 바퀴로 간다', async () => {
+        const skip = () =>
+            new Block('wait_until_true', [
+                new Block('boolean_not', [null, new Block('continue_repeat', []), null]),
+            ]);
+        const body = () => [
+            new Block(
+                'repeat_basic',
+                [num('6'), null],
+                [
+                    new Thread([
+                        setVar('i', calc(getVar('i'), 'PLUS', num('1'))),
+                        new Block(
+                            '_if',
+                            [cmp(getVar('i'), 'LESS', num('4')), null],
+                            [new Thread([skip()])]
+                        ),
+                        logBlock(getVar('i')),
+                    ]),
+                ]
+            ),
+            new Block(
+                'repeat_while_true',
+                [cmp(getVar('j'), 'LESS', num('5')), 'while'],
+                [new Thread([setVar('j', calc(getVar('j'), 'PLUS', num('1'))), skip()])]
+            ),
+            logBlock(getVar('j')),
+        ];
+        const result = await compareTurbo(() => ({ first: script(body()) }), {
+            initial: { i: 0, j: 0 },
+        });
+        expect(result.compiled).toBeGreaterThan(0);
+        expect(result.rejected).toBe(0);
+        // 실제로 프레임을 덜 기다리는지: 바퀴 수(6 + 5)보다 적은 tick 에 끝난다
+        expect(result.trace.length).toBeLessThan(11);
+    });
+
+    test('수학 연산·몫과 나머지·합치기 블록을 직접 계산하고 결과가 같다', async () => {
+        const operation = (value, op) => new Block('calc_operation', [null, value, null, op]);
+        const quotient = (l, r, op) => new Block('quotient_and_mod', [null, l, null, r, null, op]);
+        const combine = (l, r) => new Block('combine_something', [null, l, null, r, null]);
+        const values = ['7.5', '-2.25', '0', 'abc', '1e3', '0.1'];
+        const ops = [
+            'square',
+            'root',
+            'sin',
+            'cos',
+            'tan',
+            'abs',
+            'floor',
+            'ceil',
+            'round',
+            'unnatural',
+            'log',
+            'ln',
+            'factorial',
+            'nope',
+        ];
+        const body = () => [
+            ...values.flatMap((v) => ops.map((op) => logBlock(operation(txt(v), op)))),
+            ...values.flatMap((v) => [
+                logBlock(quotient(txt(v), num('2'), 'QUOTIENT')),
+                logBlock(quotient(txt(v), txt('-0.75'), 'MOD')),
+                logBlock(quotient(num('5'), txt(v), 'QUOTIENT')),
+                logBlock(combine(txt(v), calc(txt(v), 'PLUS', num('1')))),
+            ]),
+            logBlock(combine(new Block('True', []), num('3'))),
+            logBlock(operation(txt('0.5'), 'asin_radian')),
+            logBlock(operation(txt('-1'), 'acos_radian')),
+            // 범위 밖 asin: 같은 에러 (마지막에 둔다)
+            logBlock(operation(num('2'), 'asin_radian')),
+        ];
+        const result = await compareTurbo(() => ({ first: script(body()) }), {});
+        expect(result.compiled).toBeGreaterThan(0);
+        expect(result.rejected).toBe(0);
+    });
+
+    test('반복 밖의 같은 블록, 다른 모양으로 값 자리에 든 흐름 블록은 컴파일하지 않고 원래대로 실행한다', async () => {
+        const skip = () =>
+            new Block('wait_until_true', [
+                new Block('boolean_not', [null, new Block('continue_repeat', []), null]),
+            ]);
+        const outside = await compareTurbo(
+            () => ({ first: script([setVar('i', num('1')), skip(), logBlock(getVar('i'))]) }),
+            { initial: { i: 0 }, maxTicks: 5 }
+        );
+        expect(outside.compiled).toBe(0);
+        expect(outside.rejected).toBeGreaterThan(0);
+
+        const inValue = await compareTurbo(
+            () => ({
+                first: script([
+                    new Block(
+                        'repeat_basic',
+                        [num('3'), null],
+                        [
+                            new Thread([
+                                setVar('i', calc(getVar('i'), 'PLUS', num('1'))),
+                                logBlock(new Block('stop_repeat', [])),
+                                logBlock(getVar('i')),
+                            ]),
+                        ]
+                    ),
+                    logBlock(txt('end')),
+                ]),
+            }),
+            { initial: { i: 0 } }
+        );
+        expect(inValue.compiled).toBe(0);
+        expect(inValue.rejected).toBeGreaterThan(0);
+    });
+});
+
+describe('turboCompiler — 여러 스크립트와 비동기 블록의 실행 순서', () => {
+    // n 틱 뒤에 끝나는 Promise. 틱 사이에 setTimeout(0) 을 한 번 기다리므로 setTimeout 을 n 번 이어 건다.
+    const afterTicks = (n, value) =>
+        new Promise((resolve) => {
+            const next = (left) =>
+                left <= 0 ? resolve(value) : setTimeout(() => next(left - 1), 0);
+            next(n);
+        });
+    const asyncError = () => {
+        const error = new Error('async');
+        error.name = 'AsyncError';
+        return error;
+    };
+    const failures = {};
+    Object.assign(Entry.block, {
+        // 확장 블록처럼 Promise 를 돌려주는 명령 블록: 시작과 끝을 기록한다
+        test_async_stmt: {
+            skeleton: 'basic',
+            paramsKeyMap: { NAME: 0, TICKS: 1 },
+            func(sprite, script) {
+                const name = script.getValue('NAME', script);
+                const ticks = script.getNumberValue('TICKS', script);
+                log.push(`start:${name}`);
+                return afterTicks(ticks).then(() => log.push(`end:${name}`));
+            },
+        },
+        // 처음 n 번은 AsyncError 를 던지고(서버 응답 전처럼) 그다음 기록한다
+        test_async_retry_throw: {
+            skeleton: 'basic',
+            paramsKeyMap: { NAME: 0, FAILS: 1 },
+            func(sprite, script) {
+                const name = script.getValue('NAME', script);
+                failures[name] = (failures[name] || 0) + 1;
+                if (failures[name] <= script.getNumberValue('FAILS', script)) {
+                    log.push(`retry:${name}`);
+                    throw asyncError();
+                }
+                log.push(`done:${name}`);
+            },
+        },
+        // 계산될 때마다 기록하고 정해진 값을 돌려주는 값 블록(무작위 수처럼 계산에 부작용이 있는 식)
+        test_counted_value: {
+            skeleton: 'basic_string_field',
+            paramsKeyMap: { NAME: 0, VALUE: 1 },
+            func(sprite, script) {
+                const name = script.getValue('NAME', script);
+                log.push(`calc:${name}`);
+                return script.getValue('VALUE', script);
+            },
+        },
+        // 실행하면 오류를 던지는 명령 블록·값 블록
+        test_throw_stmt: {
+            skeleton: 'basic',
+            paramsKeyMap: { NAME: 0 },
+            func(sprite, script) {
+                const name = script.getValue('NAME', script);
+                log.push(`throw:${name}`);
+                throw new Error(`boom ${name}`);
+            },
+        },
+        test_throw_value: {
+            skeleton: 'basic_string_field',
+            paramsKeyMap: { NAME: 0 },
+            func(sprite, script) {
+                const name = script.getValue('NAME', script);
+                log.push(`throwv:${name}`);
+                throw new Error(`boomv ${name}`);
+            },
+        },
+        // 처음 n 번은 AsyncError 로 거절되는 Promise 를 돌려준다
+        test_async_retry_reject: {
+            skeleton: 'basic',
+            paramsKeyMap: { NAME: 0, FAILS: 1 },
+            func(sprite, script) {
+                const name = script.getValue('NAME', script);
+                failures[name] = (failures[name] || 0) + 1;
+                if (failures[name] <= script.getNumberValue('FAILS', script)) {
+                    log.push(`reject:${name}`);
+                    return afterTicks(1).then(() => {
+                        throw asyncError();
+                    });
+                }
+                log.push(`resolved:${name}`);
+                return afterTicks(1);
+            },
+        },
+    });
+    const asyncStmt = (name, ticks) =>
+        new Block('test_async_stmt', [txt(name), num(String(ticks))]);
+    const retryThrow = (name, fails) =>
+        new Block('test_async_retry_throw', [txt(name), num(String(fails))]);
+    const retryReject = (name, fails) =>
+        new Block('test_async_retry_reject', [txt(name), num(String(fails))]);
+    const wait = (ticks) => new Block('test_wait_ticks', [num(String(ticks))]);
+    const repeat = (count, blocks) =>
+        new Block('repeat_basic', [num(String(count)), null], [new Thread(blocks)]);
+
+    // code.js tick 처럼 실행기들을 차례로 돌린다(멈춘 실행기는 건너뛰고, 끝난 실행기는 뺀다)
+    async function recordMany(build, { initial = {}, maxTicks = 120, funcExecutor = [] } = {}) {
+        log.length = 0;
+        errors.length = 0;
+        resetVariables(initial);
+        Object.keys(failures).forEach((key) => delete failures[key]);
+        const starts = build();
+        const executors = starts.map((first, i) => {
+            const created = new Entry.Executor(first, {}, {});
+            created.name = i;
+            if (funcExecutor.includes(i)) {
+                created.isFuncExecutor = true;
+                created.parentScope = {
+                    block: { type: 'parent_func_block', data: { id: 'parent' } },
+                };
+            }
+            return created;
+        });
+        const trace = [];
+        for (let t = 0; t < maxTicks && executors.length; t++) {
+            const ran = [];
+            for (let i = 0; i < executors.length; i++) {
+                const executor = executors[i];
+                if (executor.isPause()) {
+                    continue;
+                }
+                if (executor.isEnd()) {
+                    executors.splice(i--, 1);
+                    continue;
+                }
+                executor.execute(true);
+                ran.push(executor.name);
+            }
+            trace.push(
+                JSON.stringify({
+                    t,
+                    ran,
+                    vars: Object.fromEntries(
+                        Object.entries(variables).map(([k, v]) => [k, v.value])
+                    ),
+                    log: log.slice(),
+                    errors: errors.slice(),
+                })
+            );
+            await tick();
+        }
+        return trace;
+    }
+
+    async function compareMany(build, options) {
+        // BLOCK_ONLY=1 이면 블록 컴파일러(하위 호환 브랜치의 빠른 경로)만 켜고 비교한다
+        const blockOnly = !!process.env.BLOCK_ONLY;
+        const run = async (useTurbo) => {
+            Entry.useTurboCompiler = blockOnly ? false : useTurbo;
+            Entry.useBlockCompiler = blockOnly ? useTurbo : false;
+            Entry.TurboCompiler.reset();
+            Block.seq = 0;
+            try {
+                return await recordMany(build, options);
+            } finally {
+                Entry.useTurboCompiler = false;
+            }
+        };
+        const interpreted = await run(false);
+        const stats = Entry.TurboCompiler._stats;
+        const before = stats.compiled;
+        const hits = Entry.BlockCompiler._stats.hits;
+        const compiled = await run(true);
+        expect(compiled).toEqual(interpreted);
+        if (blockOnly) {
+            expect(Entry.BlockCompiler._stats.hits).toBeGreaterThan(hits);
+        } else {
+            expect(stats.compiled - before).toBeGreaterThan(0);
+        }
+        return interpreted;
+    }
+
+    test('Promise 를 돌려주는 명령 블록이 반복 안에서 다른 스크립트와 섞여 돈다', async () => {
+        const trace = await compareMany(
+            () => [
+                script([
+                    repeat(3, [
+                        asyncStmt('a', 2),
+                        setVar('n', calc(getVar('n'), 'PLUS', num('1'))),
+                        logBlock(getVar('n')),
+                    ]),
+                ]),
+                script([repeat(6, [logBlock(txt('b')), asyncStmt('b', 1)])]),
+                script([wait(3), logBlock(getVar('n')), asyncStmt('c', 0), logBlock(txt('c-end'))]),
+            ],
+            { initial: { n: 0 } }
+        );
+        expect(JSON.parse(trace[trace.length - 1]).log).toContain('end:a');
+    });
+
+    test('AsyncError 로 다시 시도하는 블록(던지기·거절)이 같은 틱에 같은 횟수로 다시 실행된다', async () => {
+        await compareMany(() => [
+            script([
+                logBlock(txt('x0')),
+                retryThrow('x', 3),
+                logBlock(txt('x1')),
+                retryReject('y', 2),
+                logBlock(txt('x2')),
+            ]),
+            script([repeat(4, [retryThrow('z', 1), logBlock(txt('z')), wait(1)])]),
+            script([repeat(8, [logBlock(txt('tick'))])]),
+        ]);
+    });
+
+    test('반복 횟수 식은 바퀴마다 다시 계산된다(부작용 있는 식은 원래와 같은 횟수·시점)', async () => {
+        const counted = (name, value) =>
+            new Block('test_counted_value', [txt(name), num(String(value))]);
+        const repeatBy = (countBlock, blocks) =>
+            new Block('repeat_basic', [countBlock, null], [new Thread(blocks)]);
+        const trace = await compareMany(() => [
+            script([
+                repeatBy(counted('a', 3), [logBlock(txt('a-body'))]),
+                logBlock(txt('a-end')),
+                repeatBy(counted('z', 0), [logBlock(txt('never'))]),
+                repeatBy(calc(counted('b', 1), 'PLUS', num('1')), [
+                    repeatBy(counted('c', 2), [logBlock(txt('c-body'))]),
+                ]),
+                logBlock(txt('end')),
+            ]),
+            script([repeat(10, [logBlock(txt('tick'))])]),
+        ]);
+        const last = JSON.parse(trace[trace.length - 1]).log;
+        expect(last.filter((x) => x === 'calc:a')).toHaveLength(4);
+        expect(last.filter((x) => x === 'calc:c')).toHaveLength(6);
+    });
+
+    test('블록에서 오류가 나도 정지되기 전까지 같은 tick 에서 다음 블록을 이어 실행한다', async () => {
+        const throwStmt = (name) => new Block('test_throw_stmt', [txt(name)]);
+        const throwValue = (name) => new Block('test_throw_value', [txt(name)]);
+        const trace = await compareMany(() => [
+            script([
+                logBlock(txt('a0')),
+                throwStmt('s1'),
+                logBlock(txt('a1')),
+                new Block(
+                    'repeat_basic',
+                    [throwValue('count'), null],
+                    [new Thread([logBlock(txt('never-repeat'))])]
+                ),
+                logBlock(txt('a2')),
+                new Block(
+                    '_if',
+                    [throwValue('cond'), null],
+                    [new Thread([logBlock(txt('never-if'))])]
+                ),
+                logBlock(txt('a3')),
+                repeat(3, [logBlock(txt('b0')), throwStmt('s2'), logBlock(txt('b1'))]),
+                new Block(
+                    'repeat_while_true',
+                    [throwValue('while'), 'until', null],
+                    [new Thread([logBlock(txt('never-while'))])]
+                ),
+                setVar('n', calc(throwValue('set'), 'PLUS', num('1'))),
+                logBlock(txt('a4')),
+            ]),
+            script([repeat(6, [logBlock(txt('tick'))])]),
+        ]);
+        const last = JSON.parse(trace[trace.length - 1]);
+        expect(last.log).toContain('a4');
+        expect(last.errors.length).toBeGreaterThan(5);
+    });
+
+    test('blockExecute 이벤트를 듣는 쪽이 있으면 컴파일하지 않고 블록마다 원래처럼 이벤트를 보낸다', async () => {
+        const build = () => [
+            script([
+                logBlock(txt('a')),
+                repeat(3, [setVar('n', calc(getVar('n'), 'PLUS', num('1')))]),
+                logBlock(getVar('n')),
+            ]),
+            script([repeat(4, [logBlock(txt('b'))])]),
+        ];
+        const run = async (useTurbo, listener) => {
+            Entry.useTurboCompiler = useTurbo;
+            Entry.useBlockCompiler = false;
+            Entry.TurboCompiler.reset();
+            Block.seq = 0;
+            events.length = 0;
+            // 실행 중인 블록 강조(bindBlockExecuteFocusEvents)처럼 리스너를 단다
+            Entry.events_ = listener ? { [listener]: [() => {}] } : {};
+            try {
+                const trace = await recordMany(build, { initial: { n: 0 } });
+                return { trace, events: events.slice() };
+            } finally {
+                Entry.useTurboCompiler = false;
+                delete Entry.events_;
+            }
+        };
+        const stats = Entry.TurboCompiler._stats;
+        const interpreted = await run(false, 'blockExecute');
+        expect(interpreted.events.filter((e) => e === 'blockExecute').length).toBeGreaterThan(3);
+        for (const listener of ['blockExecute', 'blockExecuteEnd']) {
+            const steps = stats.steps;
+            expect(await run(true, listener)).toEqual(interpreted);
+            expect(stats.steps).toBe(steps);
+        }
+        // 리스너가 없으면 컴파일한 경로로 돈다
+        const steps = stats.steps;
+        const compiled = await run(true, null);
+        expect(stats.steps).toBeGreaterThan(steps);
+        expect(compiled.trace).toEqual(interpreted.trace);
+    });
+
+    test('터보 모드에서 같은 Code 의 반복 실행기들은 한 바퀴씩 번갈아 돈다(컴파일해도 몰아 돌지 않는다)', () => {
+        const Code = require('../../src/playground/code').default;
+        const forever = (blocks) => new Block('repeat_inf', [null, null], [new Thread(blocks)]);
+        const run = (useTurbo) => {
+            Entry.useTurboCompiler = useTurbo;
+            Entry.useBlockCompiler = false;
+            Entry.TurboCompiler.reset();
+            resetVariables({ x: 0, y: 0, viol: 0, rounds: 0 });
+            const starts = [
+                script([forever([setVar('x', calc(getVar('x'), 'PLUS', num('1')))])]),
+                script([
+                    forever([
+                        new Block(
+                            '_if',
+                            [
+                                new Block('boolean_and_or', [
+                                    new Block('boolean_basic_operator', [
+                                        getVar('y'),
+                                        'GREATER',
+                                        num('0'),
+                                    ]),
+                                    'AND',
+                                    new Block('boolean_not', [
+                                        null,
+                                        new Block('boolean_basic_operator', [
+                                            calc(getVar('x'), 'MINUS', getVar('y')),
+                                            'EQUAL',
+                                            num('1'),
+                                        ]),
+                                        null,
+                                    ]),
+                                ]),
+                                null,
+                            ],
+                            [new Thread([setVar('viol', calc(getVar('viol'), 'PLUS', num('1')))])]
+                        ),
+                        setVar('y', getVar('x')),
+                        setVar('rounds', calc(getVar('rounds'), 'PLUS', num('1'))),
+                    ]),
+                ]),
+            ];
+            const fake = {
+                executors: starts.map((first) => new Entry.Executor(first, {}, {})),
+                watchEvent: { hasListeners: () => false, notify() {} },
+                executeEndEvent: { notify() {} },
+                board: null,
+            };
+            const savedTurbo = Entry.isTurbo;
+            const savedTick = Entry.tickTime;
+            const savedEngine = Entry.engine;
+            Entry.engine = { ...savedEngine, addPromiseExecutor() {} };
+            Entry.isTurbo = true;
+            Entry.tickTime = 5;
+            try {
+                for (let t = 0; t < 4; t++) {
+                    Code.prototype.tick.call(fake);
+                }
+            } finally {
+                Entry.isTurbo = savedTurbo;
+                Entry.tickTime = savedTick;
+                Entry.engine = savedEngine;
+                Entry.useTurboCompiler = false;
+            }
+            return { viol: variables.viol.value, rounds: variables.rounds.value };
+        };
+        const interpreted = run(false);
+        const hits = Entry.TurboCompiler._stats.steps;
+        const compiled = run(true);
+        expect(Entry.TurboCompiler._stats.steps).toBeGreaterThan(hits);
+        expect(interpreted.viol).toBe(0);
+        expect(compiled.viol).toBe(0);
+        expect(Number(compiled.rounds)).toBeGreaterThan(4);
+    });
+
+    test('함수 실행기 안의 비동기 블록·기다리기', async () => {
+        await compareMany(
+            () => [
+                script([
+                    logBlock(txt('f0')),
+                    asyncStmt('f', 2),
+                    wait(2),
+                    repeat(2, [asyncStmt('g', 1), logBlock(txt('g'))]),
+                    logBlock(txt('f1')),
+                ]),
+                script([
+                    repeat(10, [
+                        logBlock(getVar('n')),
+                        setVar('n', calc(getVar('n'), 'PLUS', num('1'))),
+                    ]),
+                ]),
+            ],
+            { initial: { n: 0 }, funcExecutor: [0] }
+        );
+    });
+
+    test('Promise 값 블록과 Promise 명령 블록이 조건 안에서 섞인다', async () => {
+        await compareMany(
+            () => [
+                script([
+                    repeat(4, [
+                        new Block(
+                            'if_else',
+                            [
+                                cmp(
+                                    new Block('test_async_value', [getVar('n')]),
+                                    'EQUAL',
+                                    txt('async:2')
+                                ),
+                                null,
+                            ],
+                            [new Thread([asyncStmt('two', 1)]), new Thread([logBlock(getVar('n'))])]
+                        ),
+                        setVar('n', calc(getVar('n'), 'PLUS', num('1'))),
+                    ]),
+                ]),
+                script([repeat(12, [logBlock(txt('other'))])]),
+            ],
+            { initial: { n: 0 } }
+        );
     });
 });

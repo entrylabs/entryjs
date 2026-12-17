@@ -25,6 +25,7 @@ Entry.block = { converters: anyValue };
 const calcBasic = require('../../src/playground/blocks/block_calc').getBlocks().calc_basic;
 const {
     exactArithmetic,
+    exactDivide,
     refreshExactArithmetic,
     isExactDecimalEnabled,
 } = require('../../src/util/exactArithmetic');
@@ -232,5 +233,127 @@ describe('calc_basic 빠른 경로', () => {
         expect(exactArithmetic(0.1, 'PLUS', 0.2)).toBe(undefined);
         // 안전한 정수는 설정과 무관하게 같은 값이다
         expect(exactArithmetic(2, 'MULTI', 3)).toBe(6);
+    });
+});
+
+describe('calc_basic 나누기 빠른 경로 (exactDivide)', () => {
+    const saved = BigNumber.config();
+    beforeEach(() => {
+        BigNumber.config({ ERRORS: false });
+        refreshExactArithmetic();
+    });
+    afterEach(() => {
+        BigNumber.config({
+            ERRORS: saved.ERRORS,
+            DECIMAL_PLACES: saved.DECIMAL_PLACES,
+            ROUNDING_MODE: saved.ROUNDING_MODE,
+        });
+        refreshExactArithmetic();
+    });
+
+    const legacyDivide = (a, b) => new BigNumber(a).dividedBy(new BigNumber(b)).toNumber();
+
+    function check(pairs) {
+        const mismatches = [];
+        let fast = 0;
+        for (const [a, b] of pairs) {
+            const value = exactDivide(a, b);
+            if (value === undefined) {
+                continue;
+            }
+            fast++;
+            const expected = legacyDivide(a, b);
+            if (!Object.is(value, expected) && mismatches.length < 5) {
+                mismatches.push(`${a} / ${b} → ${value} ↔ ${expected}`);
+            }
+        }
+        return { mismatches, fast };
+    }
+
+    test('작은 정수끼리 전부(-400 ~ 400): BigNumber 와 같다', () => {
+        const pairs = [];
+        for (let a = -400; a <= 400; a++) {
+            for (let b = -400; b <= 400; b++) {
+                pairs.push([a, b]);
+            }
+        }
+        const { mismatches, fast } = check(pairs);
+        expect(mismatches).toEqual([]);
+        // 대부분 빠른 경로로 계산한다
+        expect(fast).toBeGreaterThan(pairs.length * 0.6);
+    });
+
+    test('무작위 정수 50만 쌍(여러 크기, 경계 근처): BigNumber 와 같다', () => {
+        const r = random(20261215);
+        const magnitude = () => 10 ** Math.floor(r() * 16);
+        const pairs = [];
+        for (let i = 0; i < 500000; i++) {
+            const b = Math.floor((r() - 0.5) * 2 * magnitude()) || 7;
+            let a;
+            const kind = i % 4;
+            if (kind === 0) {
+                a = Math.floor((r() - 0.5) * 2 * magnitude());
+            } else if (kind === 1) {
+                // 빠른 경로 문턱(|a/b| ≈ 4e-4·|b|) 근처
+                a = Math.round(4e-4 * b * b * (0.5 + r()));
+            } else if (kind === 2) {
+                // 나누어떨어지기 직전·직후
+                a = b * Math.floor((r() - 0.5) * 2000) + (Math.floor(r() * 3) - 1);
+            } else {
+                a = Math.floor((r() - 0.5) * 2 * Number.MAX_SAFE_INTEGER);
+            }
+            if (Number.isSafeInteger(a) && Number.isSafeInteger(b)) {
+                pairs.push([a, b]);
+            }
+        }
+        const { mismatches, fast } = check(pairs);
+        expect(mismatches).toEqual([]);
+        expect(fast).toBeGreaterThan(pairs.length * 0.3);
+    });
+
+    test('0 의 부호와 나누어떨어지는 큰 수', () => {
+        expect(Object.is(exactDivide(0, -5), -0)).toBe(true);
+        expect(Object.is(exactDivide(0, -5), legacyDivide(0, -5))).toBe(true);
+        expect(Object.is(exactDivide(-0, 5), legacyDivide(-0, 5))).toBe(true);
+        const M = Number.MAX_SAFE_INTEGER;
+        expect(exactDivide(M, 1)).toBe(legacyDivide(M, 1));
+        expect(exactDivide(M, -M)).toBe(legacyDivide(M, -M));
+        expect(exactDivide(2 ** 52, 2 ** 20)).toBe(legacyDivide(2 ** 52, 2 ** 20));
+    });
+
+    test('0 으로 나누기·NaN 은 BigNumber 에 맡기고, 정수가 아니거나 문턱 아래면 정확한 몫으로 따진다', () => {
+        expect(exactDivide(1, 0)).toBe(undefined);
+        expect(exactDivide(0, 0)).toBe(undefined);
+        expect(exactDivide(NaN, 3)).toBe(undefined);
+        // 정수 빠른 경로가 아닌 입력도 계산하면 BigNumber 와 같다 (util/exactExpansion.js)
+        [
+            [0.5, 2],
+            [1, 0.5],
+            [2 ** 53, 3],
+            [1, 1e9],
+            [-27.469059781343056, 4],
+            [0.04469553487859479, 7.124075444575246],
+        ].forEach(([a, b]) => {
+            const value = exactDivide(a, b);
+            if (value !== undefined) {
+                expect([a, b, value]).toEqual([a, b, legacyDivide(a, b)]);
+            }
+        });
+        expect(exactDivide(0.5, 2)).toBe(0.25);
+    });
+
+    test('BigNumber 설정이 운영 설정과 다르면 쓰지 않는다', () => {
+        BigNumber.config({ DECIMAL_PLACES: 10 });
+        refreshExactArithmetic();
+        expect(exactDivide(1, 3)).toBe(undefined);
+        BigNumber.config({ DECIMAL_PLACES: 20, ROUNDING_MODE: 1 });
+        refreshExactArithmetic();
+        expect(exactDivide(1, 3)).toBe(undefined);
+        BigNumber.config({ ROUNDING_MODE: 4, ERRORS: true });
+        refreshExactArithmetic();
+        expect(exactDivide(1, 3)).toBe(undefined);
+        BigNumber.config({ ERRORS: false });
+        refreshExactArithmetic();
+        expect(exactDivide(1, 3)).toBe(legacyDivide(1, 3));
     });
 });

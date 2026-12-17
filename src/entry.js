@@ -86,6 +86,8 @@ require('./playground/connection_ripple');
 require('./playground/executors');
 require('./playground/scope');
 require('./playground/blockCompiler');
+require('./playground/turboCompiler');
+require('./playground/fastCollision');
 require('./playground/globalSvg');
 require('./playground/mutator');
 require('./playground/renderView');

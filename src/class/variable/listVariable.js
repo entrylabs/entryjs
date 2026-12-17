@@ -1,4 +1,5 @@
 import Variable from './variable';
+import ViewBatch from '../../playground/viewBatch';
 import { GEHelper } from '../../graphicEngine/GEHelper';
 import { GEDragHelper } from '../../graphicEngine/GEDragHelper';
 
@@ -184,6 +185,14 @@ class ListVariable extends Variable {
         Entry.stage.loadVariable(this);
     }
 
+    /** 실행 중이면 화면 갱신을 프레임 끝으로 미룬다(viewBatch.js) */
+    _requestViewUpdate() {
+        if (!ViewBatch.defer(this)) {
+            this.updateView();
+        }
+        Entry.requestUpdate = true;
+    }
+
     getArray() {
         if (!this.isRealTime_) {
             return this.array_;
@@ -200,7 +209,7 @@ class ListVariable extends Variable {
     setArray(array) {
         if (!this.isRealTime_) {
             this.array_ = array;
-            this.updateView();
+            this._requestViewUpdate();
             Entry.requestUpdateTwice = true;
         } else {
             return new Promise(async (resolve, reject) => {
@@ -228,7 +237,7 @@ class ListVariable extends Variable {
                 data: value,
             });
             this._trimToMaxLength();
-            this.updateView();
+            this._requestViewUpdate();
         } else {
             return new Promise(async (resolve, reject) => {
                 try {
@@ -257,7 +266,7 @@ class ListVariable extends Variable {
     deleteValue(index) {
         if (!this.isRealTime_) {
             this.array_.splice(index - 1, 1);
-            this.updateView();
+            this._requestViewUpdate();
         } else {
             return new Promise(async (resolve, reject) => {
                 try {
@@ -285,7 +294,7 @@ class ListVariable extends Variable {
         if (!this.isRealTime_) {
             this.array_.splice(index - 1, 0, { data });
             this._trimToMaxLength();
-            this.updateView();
+            this._requestViewUpdate();
         } else {
             return new Promise(async (resolve, reject) => {
                 try {
@@ -312,7 +321,7 @@ class ListVariable extends Variable {
     replaceValue(index, data) {
         if (!this.isRealTime_) {
             this.array_[index - 1].data = data;
-            this.updateView();
+            this._requestViewUpdate();
         } else {
             return new Promise(async (resolve, reject) => {
                 try {

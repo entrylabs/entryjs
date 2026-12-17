@@ -5,6 +5,7 @@ import Thread from './thread';
 import Scope from './scope';
 import STATIC from '../util/static';
 import generateId from '../util/functions/generateId';
+import TurboCompiler from './turboCompiler';
 
 function isEmptyPlainObject(obj) {
     if (!obj || typeof obj !== 'object') {
@@ -32,13 +33,26 @@ class Executor {
         this.parentExecutor = null;
         this.valueMap = {};
         this.valueState = {};
-        this.id = generateId();
+        // id 는 거의 쓰지 않아서(하드웨어 블록 일부) 처음 읽을 때 만든다. 함수를 부를 때마다
+        // 실행기를 새로 만들므로 무작위 id 를 미리 만드는 비용이 쌓였다.
+        this._id = undefined;
+        // 스크립트 컴파일러(turboCompiler)가 지금 실행 중인 블록을 적어 둔다(에러를 보고할 블록)
+        this._tb = null;
+    }
+
+    get id() {
+        if (this._id === undefined) {
+            this._id = generateId();
+        }
+        return this._id;
+    }
+
+    set id(value) {
+        this._id = value;
     }
 
     execute(isFromOrigin) {
-        if (Entry.isTurbo && !this.isUpdateTime) {
-            this.isUpdateTime = performance.now();
-        }
+        // (예전에는 터보 모드에서 this.isUpdateTime 에 시각을 넣었지만 읽는 곳이 없어 뺐다)
         if (this.isEnd()) {
             return;
         }
@@ -47,6 +61,13 @@ class Executor {
         const promises = [];
         if (isFromOrigin) {
             Entry.callStackLength = 0;
+        }
+
+        if (Entry.useTurboCompiler !== false) {
+            const turboResult = TurboCompiler.step(this);
+            if (turboResult !== TurboCompiler.MISS) {
+                return turboResult;
+            }
         }
 
         const entity = this.entity;

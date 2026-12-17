@@ -1,5 +1,5 @@
 import _get from 'lodash/get';
-import { exactArithmetic } from '../../util/exactArithmetic';
+import { exactArithmetic, exactDivide } from '../../util/exactArithmetic';
 
 const calcOperationOptions = EntryStatic.isPracticalCourse
     ? [
@@ -27,7 +27,70 @@ const calcOperationOptions = EntryStatic.isPracticalCourse
           [Lang.Blocks.CALC_calc_operation_abs, 'abs'],
       ];
 
+/**
+ * 계산 블록 「(x) 의 (제곱·루트·sin …)」(calc_operation) 의 계산. 블록 func 와 스크립트 컴파일러가 함께 쓴다.
+ * @param {number} value getNumberValue('LEFTHAND') 값
+ * @param {string} operatorField getField('VALUE') 값
+ */
+function calcOperation(value, operatorField) {
+    let operator = operatorField;
+    const xRangeCheckList = ['asin_radian', 'acos_radian'];
+    if (xRangeCheckList.indexOf(operator) > -1 && (value > 1 || value < -1)) {
+        throw new Error('x range exceeded');
+    }
+
+    if (!calcOperationOptions.some((option) => option[1] === operator)) {
+        operator = 'round';
+    }
+
+    if (operator.indexOf('_')) {
+        operator = operator.split('_')[0];
+    }
+
+    let returnVal = 0;
+    switch (operator) {
+        case 'square':
+            returnVal = value * value;
+            break;
+        case 'factorial':
+            returnVal = Entry.factorial(value);
+            break;
+        case 'root':
+            returnVal = Math.sqrt(value);
+            break;
+        case 'log':
+            returnVal = Math.log(value) / Math.LN10;
+            break;
+        case 'ln':
+            returnVal = Math.log(value);
+            break;
+        case 'asin':
+        case 'acos':
+        case 'atan':
+            returnVal = Entry.toDegrees(Math[operator](value));
+            break;
+        case 'sin':
+        case 'cos':
+        case 'tan':
+            returnVal = Entry.preciseTrig(value, operator);
+            break;
+        case 'unnatural': {
+            returnVal = new BigNumber(value).minus(Math.floor(value));
+            returnVal = returnVal.toNumber();
+            if (value < 0 && returnVal !== 0) {
+                returnVal = 1 - returnVal;
+            }
+            break;
+        }
+        default:
+            returnVal = Math[operator](value);
+    }
+
+    return returnVal;
+}
+
 module.exports = {
+    _calcOperation: calcOperation,
     getBlocks() {
         return {
             calc_basic: {
@@ -181,6 +244,12 @@ module.exports = {
                     // below statements assume both arguments are number
                     if (operator === 'MINUS' || operator === 'MULTI') {
                         const exact = exactArithmetic(leftValue, operator, rightValue);
+                        if (exact !== undefined) {
+                            return exact;
+                        }
+                    }
+                    if (operator === 'DIVIDE') {
+                        const exact = exactDivide(leftValue, rightValue);
                         if (exact !== undefined) {
                             return exact;
                         }
@@ -767,60 +836,8 @@ module.exports = {
                 isNotFor: [],
                 func(sprite, script) {
                     const value = script.getNumberValue('LEFTHAND', script);
-                    let operator = script.getField('VALUE', script);
-                    const xRangeCheckList = ['asin_radian', 'acos_radian'];
-                    if (xRangeCheckList.indexOf(operator) > -1 && (value > 1 || value < -1)) {
-                        throw new Error('x range exceeded');
-                    }
-
-                    if (!calcOperationOptions.some((option) => option[1] === operator)) {
-                        operator = 'round';
-                    }
-
-                    if (operator.indexOf('_')) {
-                        operator = operator.split('_')[0];
-                    }
-
-                    let returnVal = 0;
-                    switch (operator) {
-                        case 'square':
-                            returnVal = value * value;
-                            break;
-                        case 'factorial':
-                            returnVal = Entry.factorial(value);
-                            break;
-                        case 'root':
-                            returnVal = Math.sqrt(value);
-                            break;
-                        case 'log':
-                            returnVal = Math.log(value) / Math.LN10;
-                            break;
-                        case 'ln':
-                            returnVal = Math.log(value);
-                            break;
-                        case 'asin':
-                        case 'acos':
-                        case 'atan':
-                            returnVal = Entry.toDegrees(Math[operator](value));
-                            break;
-                        case 'sin':
-                        case 'cos':
-                        case 'tan':
-                            returnVal = Entry.preciseTrig(value, operator);
-                            break;
-                        case 'unnatural': {
-                            returnVal = new BigNumber(value).minus(Math.floor(value));
-                            returnVal = returnVal.toNumber();
-                            if (value < 0 && returnVal !== 0) {
-                                returnVal = 1 - returnVal;
-                            }
-                            break;
-                        }
-                        default:
-                            returnVal = Math[operator](value);
-                    }
-
-                    return returnVal;
+                    const operator = script.getField('VALUE', script);
+                    return calcOperation(value, operator);
                 },
                 syntax: {
                     js: [],

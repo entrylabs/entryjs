@@ -1,6 +1,7 @@
 import { GEHelper } from '../graphicEngine/GEHelper';
 import audioUtils from '../util/audioUtils';
 import { EntryEngineState } from './engine/constants';
+import ViewBatch from '../playground/viewBatch';
 import controlView from './engine/control_view';
 import fullScreen from './engine/full_screen';
 import EntryFunc from './function';
@@ -93,6 +94,8 @@ Entry.Engine = class Engine {
     update = () => {
         if (Entry.engine.isState('run')) {
             Entry.container.mapObjectOnScene(this.computeFunction);
+            // 실행 중에 바뀐 변수·리스트의 화면 표시를 프레임마다 한 번 갱신한다(viewBatch.js)
+            ViewBatch.flush();
             if (Entry.hw.communicationType !== 'manual') {
                 Entry.hw.update();
             }
@@ -131,6 +134,8 @@ Entry.Engine = class Engine {
      * toggle this engine state run
      */
     toggleRun(disableAchieve) {
+        // 실행 중에는 블록을 고칠 수 없으므로, 시작할 때마다 컴파일한 스크립트를 버린다
+        Entry.TurboCompiler && Entry.TurboCompiler.reset();
         const isSupportWebAudio = window.AudioContext || window.webkitAudioContext;
         if (isSupportWebAudio && !this.isSoundInitialized) {
             createjs.WebAudioPlugin.playEmptySound();
@@ -197,6 +202,7 @@ Entry.Engine = class Engine {
      * toggle this engine state stop
      */
     async toggleStop() {
+        ViewBatch.flush();
         this.state = EntryEngineState.stopping;
         Entry.dispatchEvent('beforeStop');
         try {
@@ -290,6 +296,7 @@ Entry.Engine = class Engine {
      * toggle this engine state pause
      */
     togglePause({ visible = true } = {}) {
+        ViewBatch.flush();
         const timer = Entry.engine.projectTimer;
         if (this.state === EntryEngineState.pause) {
             this.setEnableInputField(true);

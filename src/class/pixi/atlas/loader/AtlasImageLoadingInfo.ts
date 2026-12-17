@@ -197,6 +197,8 @@ export class AtlasImageLoadingInfo {
         const ctx: CanvasRenderingContext2D = canvas.getContext('2d')!;
         ctx.imageSmoothingEnabled = true;
         ctx.drawImage(img, 0, 0, r.width, r.height);
+        // 만든 뒤 다시 그리지 않는 캔버스다. 픽셀 충돌 판정이 alpha 를 한 번만 읽어 두어도 된다(pixelCollision.js)
+        (canvas as any).__entryImmutable = true;
         return canvas;
     }
 }
