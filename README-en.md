@@ -145,6 +145,28 @@ Once you have loaded the necessary libraries and entryjs, you can inject the ent
     ```
    Free Korean web fonts can be downloaded from https://fonts.google.com.
 
+### Block execution speed options
+
+Compilers that speed up block execution are on by default. Block execution order and results are the same as the original interpreter, and a script that cannot be compiled identically falls back to the original interpreter automatically. Set the values below to `false` to turn them off. Set them before running a project.
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `Entry.useBlockCompiler` | on | Compiles value blocks (calculation, comparison, variable value, etc.) into JS functions. |
+| `Entry.useTurboCompiler` | on | Compiles a script (from its event block to the end) into a single generator function. |
+| `Entry.turboFastCollision` | off | Experimental. Checks wall collision with rectangles instead of pixels. Results may differ slightly for rotated objects. |
+| `Entry.turboFastMath` | off | Experimental. Calculates with JS floating point numbers. Decimal rounding errors may occur. |
+
+```javascript
+Entry.useTurboCompiler = false; // turn the script compiler off
+Entry.turboDebug = function(error) {
+    console.log(error.message); // why a script was not compiled
+};
+```
+
+ * It uses `new Function`. If CSP blocks it, the script compiler turns itself off and the original interpreter runs.
+ * A run is not compiled when something listens to the `blockExecute` event or when a block execution check block exists.
+ * See the header comments of `src/playground/turboCompiler.js` and `src/playground/blockCompiler.js` for details.
+
 ### Entry.playground.setBlockMenu();
  Block menu reset
     

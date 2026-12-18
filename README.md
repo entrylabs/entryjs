@@ -163,6 +163,28 @@ Workspace 타입과 폰트정보를 제외한 모든 옵션은 선택사항이�
     ```
     무료 한글 웹폰트는 https://fonts.google.com 에서 다운로드 하실 수 있습니다.
 
+### 블록 실행 속도 옵션
+
+블록 실행을 빠르게 하는 컴파일러가 기본으로 켜져 있습니다. 블록 실행 순서와 결과는 기존 인터프리터와 같고, 같게 만들 수 없는 스크립트는 자동으로 기존 인터프리터로 실행합니다. 문제가 생기면 아래 값을 `false` 로 두어 끌 수 있습니다. 값은 작품을 실행하기 전에 정합니다.
+
+| 옵션 | 기본값 | 설명 |
+| --- | --- | --- |
+| `Entry.useBlockCompiler` | 켜짐 | 값 블록(계산, 비교, 변수 값 등)의 계산을 JS 함수로 컴파일합니다. |
+| `Entry.useTurboCompiler` | 켜짐 | 스크립트(이벤트 블록부터 끝까지)를 generator 함수 하나로 컴파일합니다. |
+| `Entry.turboFastCollision` | 꺼짐 | 실험 기능. 벽 충돌을 픽셀 대신 사각형으로 판정합니다. 회전한 오브젝트에서 결과가 조금 달라질 수 있습니다. |
+| `Entry.turboFastMath` | 꺼짐 | 실험 기능. 계산을 JS 실수 연산으로 합니다. 소수 오차가 생길 수 있습니다. |
+
+```javascript
+Entry.useTurboCompiler = false; // 스크립트 컴파일러 끄기
+Entry.turboDebug = function(error) {
+    console.log(error.message); // 스크립트를 컴파일하지 못한 이유
+};
+```
+
+-   `new Function` 을 씁니다. CSP 로 막혀 있으면 스크립트 컴파일러는 스스로 꺼지고 기존 인터프리터로 실행합니다.
+-   `blockExecute` 이벤트를 듣는 쪽이 있거나 블록 실행 채점 블록이 있는 실행은 컴파일하지 않습니다.
+-   자세한 동작은 `src/playground/turboCompiler.js`, `src/playground/blockCompiler.js` 의 머리말에 있습니다.
+
 ### Entry.playground.setBlockMenu();
 
 블록메뉴 초기화
