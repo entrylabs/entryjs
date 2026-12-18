@@ -2329,35 +2329,156 @@ describe('turboCompiler — 여러 스크립트와 비동기 블록의 실행 �
         ]);
     });
 
-    test('바퀴마다 다시 계산하는 반복 횟수에 하드웨어 블록이 있으면 컴파일하지 않는다', async () => {
-        const schema = Entry.block.test_async_value;
-        const isNotFor = schema.isNotFor;
-        schema.isNotFor = ['microbit2'];
-        try {
-            const stats = Entry.TurboCompiler._stats;
-            const rejected = stats.rejected;
-            const trace = await recordMany(() => {
-                Entry.useTurboCompiler = true;
+    test('바퀴마다 다시 계산하는 반복 횟수에서 AsyncError 가 나면 횟수 식만 다시 계산하고 이어 간다', async () => {
+        // 횟수 식은 바퀴가 끝날 때마다(빠져나갈 때도) 다시 계산한다. 그때 응답을 기다려도 반복을 처음부터
+        // 다시 시작하지 않는다. 처음 계산, 두 번째 다시 계산, 빠져나갈 때의 계산에서 한 번씩 기다린다.
+        let calls = 0;
+        // 하드웨어 블록처럼 helper 안에서 던져 func 소스에 비동기를 뜻하는 글자가 없게 한다
+        const busy = () => asyncError();
+        Entry.block.test_async_count = {
+            skeleton: 'basic_string_field',
+            paramsKeyMap: {},
+            func() {
+                calls++;
+                if (calls === 1 || calls === 4 || calls === 6) {
+                    log.push(`wait:${calls}`);
+                    throw busy();
+                }
+                return 3;
+            },
+        };
+        const build = () => {
+            calls = 0;
+            return [
+                script([
+                    new Block(
+                        'repeat_basic',
+                        [new Block('test_async_count', []), null],
+                        [new Thread([logBlock(txt('body'))])]
+                    ),
+                    logBlock(txt('end')),
+                ]),
+                script([repeat(10, [logBlock(txt('tick'))])]),
+            ];
+        };
+        const trace = await compareMany(build);
+        const last = JSON.parse(trace[trace.length - 1]).log;
+        expect(last.filter((x) => x !== 'tick')).toEqual([
+            'wait:1',
+            'body',
+            'body',
+            'wait:4',
+            'body',
+            'wait:6',
+            'end',
+        ]);
+    });
+
+    describe('실행기의 현재 Scope 에 요청 상태와 응답을 두는 하드웨어 값 블록', () => {
+        // block_microbit.js 의 checkValue·asyncFlowControl 처럼 script.executor.scope 에 요청 상태(isStart)와
+        // 응답 값(cacheValue)을 둔다. 원래 실행기에서 그 Scope 는 값 블록을 품은 문장 블록의 Scope 다.
+        const notReady = () => asyncError();
+        beforeAll(() => {
+            Entry.block.test_hw_scope_value = {
+                skeleton: 'basic_string_field',
+                paramsKeyMap: { NAME: 0 },
+                func(sprite, script) {
+                    const name = script.getValue('NAME', script);
+                    const { executor } = script;
+                    const { scope } = executor;
+                    if (scope.cacheValue && scope.cacheValue[name]) {
+                        log.push(`cached:${name}`);
+                        return scope.cacheValue[name];
+                    }
+                    if (!scope.isStart) {
+                        scope.isStart = true;
+                        log.push(`request:${name}`);
+                        throw notReady();
+                    }
+                    delete scope.isStart;
+                    scope.cacheValue = { ...scope.cacheValue, [name]: 1 };
+                    return 1;
+                },
+            };
+        });
+        const sensor = (name) => new Block('test_hw_scope_value', [txt(name)]);
+        const pressed = (name) => cmp(sensor(name), 'EQUAL', num('1'));
+        // 변수 바꾸기는 Scope 를 만들지 않고 직접 컴파일된다(실행기의 현재 Scope 가 바뀌지 않는다)
+        const addOne = () => setVar('n', calc(getVar('n'), 'PLUS', num('1')));
+        const compare = async (build) => {
+            const run = async (useTurbo) => {
+                Entry.useTurboCompiler = useTurbo;
+                Entry.useBlockCompiler = false;
                 Entry.TurboCompiler.reset();
+                Block.seq = 0;
+                try {
+                    return await recordMany(build);
+                } finally {
+                    Entry.useTurboCompiler = false;
+                }
+            };
+            const interpreted = await run(false);
+            const stats = Entry.TurboCompiler._stats;
+            const before = { compiled: stats.compiled, rejected: stats.rejected };
+            const compiled = await run(true);
+            expect(compiled).toEqual(interpreted);
+            return {
+                log: JSON.parse(interpreted[interpreted.length - 1]).log,
+                compiled: stats.compiled - before.compiled,
+                rejected: stats.rejected - before.rejected,
+            };
+        };
+
+        test('조건·기다리기·반복 조건에 있으면 블록마다 다시 요청한다(컴파일하지 않는다)', async () => {
+            for (const body of [
+                // 만약: 실행할 때마다 새 Scope 라서 매번 다시 요청한다
+                () => [
+                    repeat(3, [new Block('_if', [pressed('A'), null], [new Thread([addOne()])])]),
+                ],
+                // 앞 조건이 남긴 응답을 다음 기다리기가 쓰면 안 된다
+                () => [
+                    new Block('_if', [pressed('A'), null], [new Thread([addOne()])]),
+                    new Block('wait_until_true', [pressed('A'), null]),
+                    addOne(),
+                ],
+                // 반복 조건: 원래는 같은 반복 Scope 를 다시 써서 두 번째 바퀴부터 응답이 남아 있다
+                () => [
+                    new Block(
+                        'repeat_while_true',
+                        [cmp(getVar('n'), 'LESS', sensor('A')), 'while', null],
+                        [new Thread([setVar('n', calc(getVar('n'), 'PLUS', num('0.4')))])]
+                    ),
+                    logBlock(getVar('n')),
+                ],
+            ]) {
+                const result = await compare(() => {
+                    resetVariables({ n: 0 });
+                    return [script(body())];
+                });
+                expect(
+                    result.log.filter((x) => String(x).startsWith('request:')).length
+                ).toBeGreaterThan(0);
+                expect(result.rejected).toBeGreaterThan(0);
+            }
+        });
+
+        test('명령 블록의 인자에 있으면 그 블록의 Scope 를 쓰므로 그대로 컴파일한다', async () => {
+            const result = await compare(() => {
+                resetVariables({ n: 0 });
                 return [
                     script([
-                        new Block(
-                            'repeat_basic',
-                            [new Block('test_async_value', [txt('re'), num('1'), num('3')]), null],
-                            [new Thread([logBlock(txt('body'))])]
-                        ),
+                        repeat(3, [
+                            logBlock(sensor('B')),
+                            setVar('n', calc(getVar('n'), 'PLUS', sensor('B'))),
+                        ]),
+                        logBlock(getVar('n')),
                     ]),
                 ];
             });
-            Entry.useTurboCompiler = false;
-            expect(stats.rejected).toBeGreaterThan(rejected);
-            expect(
-                JSON.parse(trace[trace.length - 1]).log.filter((x) => x === 'body')
-            ).toHaveLength(3);
-        } finally {
-            schema.isNotFor = isNotFor;
-            Entry.useTurboCompiler = false;
-        }
+            expect(result.log.filter((x) => x === 'request:B')).toHaveLength(6);
+            expect(result.log[result.log.length - 1]).toBe(3);
+            expect(result.compiled).toBeGreaterThan(0);
+        });
     });
 
     test('터보 모드에서 같은 Code 의 반복 실행기들은 한 바퀴씩 번갈아 돈다(컴파일해도 몰아 돌지 않는다)', () => {

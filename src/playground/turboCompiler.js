@@ -990,24 +990,6 @@ const PURE_VALUE_TYPES = new Set([
     'length_of_list',
 ]);
 
-/**
- * 값을 계산하다 AsyncError 를 던질 수 있는가. 응답을 받기 전에 AsyncError 를 던지는 블록은 하드웨어
- * 블록(isNotFor 에 하드웨어 이름이 있다)뿐이다. 스키마를 찾을 수 없으면 그렇다고 본다.
- */
-function mayThrowAsync(param, depth) {
-    if (!isBlock(param)) {
-        return false;
-    }
-    const schema = param.getSchema();
-    if (!schema || depth > 64) {
-        return true;
-    }
-    if (Array.isArray(schema.isNotFor) && schema.isNotFor.some(Boolean)) {
-        return true;
-    }
-    return (param.params || []).some((p) => mayThrowAsync(p, depth + 1));
-}
-
 function isPureValue(param, depth) {
     if (!isBlock(param)) {
         return true;
@@ -1105,6 +1087,33 @@ function funcMayWait(funcId, seen = new Set(), depth = 0) {
 }
 
 /**
+ * 값 안에 실행기를 읽는 블록이 있는가. 하드웨어 값 블록(block_microbit.js checkValue 등)은 요청 상태와 응답을
+ * script.executor.scope 에 두는데, 원래 실행기에서 그 Scope 는 값을 품은 문장 블록의 Scope 다. 구조로
+ * 컴파일한 흐름 블록은 자기 Scope 를 만들지 않으므로, 그런 값이 조건·반복 횟수에 있으면 컴파일하지 않는다.
+ * (명령 블록의 인자에 있으면 compileGeneric 이 그 블록의 Scope 를 x.scope 에 넣어 원래와 같다.)
+ */
+function readsExecutor(block, depth) {
+    if (depth > 64) {
+        return true;
+    }
+    const schema = block.getSchema();
+    if (!schema) {
+        return true;
+    }
+    const type = String(block.type);
+    // 직접 계산하는 블록과 함수 호출·매개변수 블록은 실행기에서 지역변수·인자만 읽는다
+    const known =
+        DIRECT_VALUE_TYPES.has(type) ||
+        type.startsWith('func_') ||
+        type.startsWith('stringParam_') ||
+        type.startsWith('booleanParam_');
+    if (!known && EXECUTOR_TOUCH.test(String(schema.func))) {
+        return true;
+    }
+    return (block.params || []).some((param) => isBlock(param) && readsExecutor(param, depth + 1));
+}
+
+/**
  * 조건·반복 횟수처럼 흐름 블록이 읽는 값.
  * 값이 Promise 일 수 있으면 원래 실행기는 기다린 뒤 흐름 블록을 실행하는데, 컴파일한 코드는 기다리지 않고
  * 판단해 버리므로 스크립트를 컴파일하지 않는다.
@@ -1114,6 +1123,9 @@ function valueOf(block, schema, key, ctx) {
     const result = compileParam(param, ctx);
     if (!result.sync && isBlock(param) && mayBeAsync(param, 0, new Set())) {
         fail(`async value in ${block.type}`);
+    }
+    if (isBlock(param) && readsExecutor(param, 0)) {
+        fail(`executor value in ${block.type}`);
     }
     return result.code;
 }
@@ -1229,18 +1241,33 @@ function compileStatement(block, ctx, indent) {
             // 들어올 때마다(마지막에 빠져나갈 때도) 횟수 식을 다시 계산하고 값은 버린다. 무작위·함수 값처럼
             // 계산에 부작용이 있거나 오류가 날 수 있는 식이면 같은 때에 다시 계산한다.
             const pure = isPureValue(countParam, 0);
-            if (!pure && mayThrowAsync(countParam, 0)) {
-                // 바퀴마다 다시 계산하다 AsyncError 가 나면 원래는 같은 반복 Scope 로 다음 tick 에 이어 가는데,
-                // 컴파일한 반복은 처음부터 다시 시작하게 되므로 컴파일하지 않는다.
-                fail('repeat count may throw AsyncError');
+            const init = `${counter} = R.rep(${valueOf(block, schema, 'VALUE', ctx)});`;
+            if (pure) {
+                return compileLoop(block, schema, ctx, indent, {
+                    init,
+                    test: ` ${counter} > 0`,
+                    update: ` ${counter}--`,
+                });
             }
-            const recount = pure
-                ? ''
-                : `(x._tb = ${at}, ${valueOf(block, schema, 'VALUE', ctx)}), `;
+            // 다시 계산하다 AsyncError(하드웨어 값 블록이 응답 전에 던진다)가 나면 원래는 같은 반복 Scope 로
+            // 다음 tick 에 횟수 식만 다시 계산하고 이어 간다. 반복을 처음부터 다시 시작하지 않도록 여기서 잡는다.
+            const entered = `c${ctx.next()}`;
+            const value = valueOf(block, schema, 'VALUE', ctx);
+            const guard = [
+                `if (${entered}) {`,
+                `for (;;) {`,
+                `try { x._tb = ${at}; ${value}; }`,
+                `catch (er) { if (R.async(er)) { yield; if (x.scope.block === null) return; continue; } throw er; }`,
+                `break;`,
+                `}`,
+                `${counter}--;`,
+                `}`,
+                `${entered} = 1;`,
+                `if (!(${counter} > 0)) break;`,
+            ].join(' ');
             return compileLoop(block, schema, ctx, indent, {
-                init: `${counter} = R.rep(${valueOf(block, schema, 'VALUE', ctx)});`,
-                test: ` ${counter} > 0`,
-                update: ` ${recount}${counter}--`,
+                init: `${init} ${entered} = 0;`,
+                guard,
             });
         }
         case 'repeat_inf':
