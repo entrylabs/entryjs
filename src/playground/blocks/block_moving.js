@@ -122,6 +122,10 @@ module.exports = {
                         return script.callReturn();
                     }
                     const threshold = 0;
+                    // 실험: Entry.turboFastCollision 이면 벽 충돌을 사각형으로 판정한다(fastCollision.js)
+                    const wallCollision = Entry.FastCollision
+                        ? Entry.FastCollision.check
+                        : ndgmr.checkPixelCollision;
                     const method = sprite.parent.getRotateMethod();
 
                     let angle;
@@ -134,7 +138,7 @@ module.exports = {
                     let skip = Entry.Utils.COLLISION.NONE;
                     if ((angle < 90 && angle >= 0) || (angle < 360 && angle >= 270)) {
                         skip = sprite.collision == Entry.Utils.COLLISION.UP;
-                        let up = ndgmr.checkPixelCollision(
+                        let up = wallCollision(
                             Entry.stage.wall.up,
                             sprite.object,
                             threshold,
@@ -160,7 +164,7 @@ module.exports = {
                             sprite.collision = Entry.Utils.COLLISION.UP;
                         } else {
                             skip = sprite.collision == Entry.Utils.COLLISION.DOWN;
-                            let down = ndgmr.checkPixelCollision(
+                            let down = wallCollision(
                                 Entry.stage.wall.down,
                                 sprite.object,
                                 threshold,
@@ -188,7 +192,7 @@ module.exports = {
                         }
                     } else if (angle < 270 && angle >= 90) {
                         skip = sprite.collision == Entry.Utils.COLLISION.DOWN;
-                        let down = ndgmr.checkPixelCollision(
+                        let down = wallCollision(
                             Entry.stage.wall.down,
                             sprite.object,
                             threshold,
@@ -215,7 +219,7 @@ module.exports = {
                             //sprite.setY(-135 + bound.height/2 + 1);
                         } else {
                             skip = sprite.collision == Entry.Utils.COLLISION.UP;
-                            let up = ndgmr.checkPixelCollision(
+                            let up = wallCollision(
                                 Entry.stage.wall.up,
                                 sprite.object,
                                 threshold,
@@ -245,7 +249,7 @@ module.exports = {
                     }
                     if (angle < 360 && angle >= 180) {
                         skip = sprite.collision == Entry.Utils.COLLISION.LEFT;
-                        let left = ndgmr.checkPixelCollision(
+                        let left = wallCollision(
                             Entry.stage.wall.left,
                             sprite.object,
                             threshold,
@@ -271,7 +275,7 @@ module.exports = {
                             sprite.collision = Entry.Utils.COLLISION.LEFT;
                         } else {
                             skip = sprite.collision == Entry.Utils.COLLISION.RIGHT;
-                            let right = ndgmr.checkPixelCollision(
+                            let right = wallCollision(
                                 Entry.stage.wall.right,
                                 sprite.object,
                                 threshold,
@@ -299,7 +303,7 @@ module.exports = {
                         }
                     } else if (angle < 180 && angle >= 0) {
                         skip = sprite.collision == Entry.Utils.COLLISION.RIGHT;
-                        let right = ndgmr.checkPixelCollision(
+                        let right = wallCollision(
                             Entry.stage.wall.right,
                             sprite.object,
                             threshold,
@@ -325,7 +329,7 @@ module.exports = {
                             sprite.collision = Entry.Utils.COLLISION.RIGHT;
                         } else {
                             skip = sprite.collision == Entry.Utils.COLLISION.LEFT;
-                            let left = ndgmr.checkPixelCollision(
+                            let left = wallCollision(
                                 Entry.stage.wall.left,
                                 sprite.object,
                                 threshold,
