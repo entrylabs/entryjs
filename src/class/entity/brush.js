@@ -4,6 +4,7 @@
 // entity.js 가 클래스 메서드와 같은 속성(열거 안 됨)으로 prototype 에 붙인다.
 
 import { GEHelper } from '../../graphicEngine/GEHelper';
+import { stampAdded, stampsRemoved } from '../../graphicEngine/stampLayer';
 
 export default {
     /*
@@ -80,11 +81,16 @@ export default {
         const stage = Entry.stage;
         stage.loadEntity(stampEntity, stage.selectedObjectContainer.getChildIndex(this.object));
         this.stamps.push(stampEntity);
+        if (!GEHelper.isWebGL) {
+            // 연달아 쌓인 도장은 한 장으로 합쳐 그린다(stampLayer.js)
+            stampAdded(this);
+        }
 
         Entry.requestUpdate = true;
     },
 
     removeStamps() {
+        stampsRemoved(this);
         this.stamps.forEach((s) => s.destroy());
         this.stamps = [];
         Entry.requestUpdate = true;

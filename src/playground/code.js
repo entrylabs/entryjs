@@ -11,6 +11,22 @@ import generateHash from '../util/functions/generateHash';
 
 Entry.STATEMENT = 0;
 Entry.PARAM = -1;
+
+/**
+ * 블록이 작업판에 바로 놓인 스크립트의 첫 블록인지. block.pointer() 가 [x, y, 스크립트 순번, 0] 인지
+ * 보는 것과 같다. pointer() 는 배열을 새로 만들고 부모를 거슬러 올라가는데, 함수를 부를 때마다
+ * raiseEvent('funcDef') 가 이 검사를 해서 비용이 쌓였다. 흔한 경우(작업판의 스크립트)만 바로 보고
+ * 나머지는 원래대로 pointer() 로 본다.
+ */
+function isThreadTop(block) {
+    const thread = block.thread;
+    if (thread instanceof Thread && thread._code && thread.parent === thread._code) {
+        return thread.indexOf(block) === 0;
+    }
+    const pointer = block.pointer();
+    return pointer[3] === 0 && pointer.length === 4;
+}
+
 class Code {
     schema = {
         view: null,
@@ -136,8 +152,7 @@ class Code {
 
         for (let i = 0; i < blocks.length; i++) {
             const block = blocks[i];
-            const pointer = block.pointer();
-            if (pointer[3] !== 0 || pointer.length !== 4) {
+            if (!isThreadTop(block)) {
                 continue;
             }
             if (value === undefined || block.params.indexOf(value) > -1) {
@@ -178,6 +193,8 @@ class Code {
             } else if (!executor.isEnd()) {
                 const { view } = executor.scope.block || {};
                 _executeEvent(view);
+                // 첫 패스는 실행기마다 한 바퀴씩만 돈다(컴파일한 반복도 터보 모드에서 몰아 돌지 않는다)
+                executor._turboSolo = false;
                 result = executor.execute(true);
                 if (executor.isLooped) {
                     loopExecutor.push(executor);
@@ -203,6 +220,9 @@ class Code {
                 } else if (!executor.isEnd()) {
                     const { view } = executor.scope.block || {};
                     _executeEvent(view);
+                    // 원래는 반복 중인 실행기들을 한 바퀴씩 번갈아 돌린다. 하나뿐일 때만 컴파일한 반복이
+                    // 여러 바퀴를 몰아 돌아도 같은 결과다(원래도 그 실행기만 시간이 다 될 때까지 돈다).
+                    executor._turboSolo = loopExecutor.length === 1;
                     result = executor.execute(true);
                     if (shouldNotifyWatch) {
                         const { blocks } = result;

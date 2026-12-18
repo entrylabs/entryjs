@@ -9,6 +9,7 @@ import { GEDragHelper } from '../graphicEngine/GEDragHelper';
 import textBox from './entity/text_box';
 import effect from './entity/effect';
 import brush from './entity/brush';
+import { cacheWithSharedFilters } from '../graphicEngine/sharedFilterCache';
 
 /**
  * Construct entity class
@@ -820,7 +821,8 @@ class EntityObject {
                     object.cacheCanvas = this._spareCacheCanvas;
                 }
                 this._spareCacheCanvas = null;
-                object.cache(0, 0, this.getWidth(), this.getHeight());
+                // 같은 모양·같은 효과의 필터 결과는 공유 캐시에서 복사한다(sharedFilterCache.js)
+                cacheWithSharedFilters(object, 0, 0, this.getWidth(), this.getHeight());
             }
             Entry.requestUpdate = true;
         }

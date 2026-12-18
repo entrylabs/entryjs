@@ -4,6 +4,7 @@ import { GEHelper } from '../../graphicEngine/GEHelper';
 import { GEDragHelper } from '../../graphicEngine/GEDragHelper';
 import CloudVariable from '../../extensions/CloudVariable';
 import BinPacking from '../../util/binPacking';
+import ViewBatch from '../../playground/viewBatch';
 
 const VariableBP = new BinPacking(460, 250);
 /*
@@ -406,7 +407,8 @@ class Variable {
         if (!this.isRealTime_) {
             this.value_ = value;
             this._valueWidth = null;
-            this.updateView();
+            // 실행 중이면 화면 갱신은 프레임 끝에 한 번만 한다(viewBatch.js)
+            ViewBatch.defer(this) || this.updateView();
             Entry.requestUpdateTwice = true;
         } else {
             return new Promise(async (resolve, reject) => {

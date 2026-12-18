@@ -16,6 +16,8 @@
  *  - BigInt 가 없는 환경도 BigInt 경로를 쓰지 않는다.
  */
 
+import { expansionArithmetic, expansionDivide } from './exactExpansion';
+
 /* global BigInt */
 const HAS_BIGINT = typeof BigInt === 'function';
 const BIG_TEN = HAS_BIGINT ? BigInt(10) : null;
@@ -25,10 +27,58 @@ const bigPow10Cache = HAS_BIGINT ? [BigInt(1)] : [];
 // null: 아직 BigNumber 설정을 읽지 않음
 let decimalEnabled = null;
 
+// null: 아직 BigNumber 설정을 읽지 않음 (나누기 빠른 경로를 쓸 수 있는지)
+let divideEnabled = null;
+
 export function refreshExactArithmetic() {
     decimalEnabled =
         HAS_BIGINT && typeof BigNumber !== 'undefined' && BigNumber.config().ERRORS === false;
+    divideEnabled = null;
     return decimalEnabled;
+}
+
+function isExactDivideEnabled() {
+    if (divideEnabled === null) {
+        const config = typeof BigNumber !== 'undefined' ? BigNumber.config() : null;
+        divideEnabled =
+            !!config &&
+            config.ERRORS === false &&
+            config.DECIMAL_PLACES === 20 &&
+            config.ROUNDING_MODE === 4;
+    }
+    return divideEnabled;
+}
+
+/**
+ * new BigNumber(left).dividedBy(right).toNumber() 와 같은 값. 계산할 수 없으면 undefined 를 돌려준다
+ * (그때는 BigNumber 로 계산한다). 두 인자가 안전한 정수면 아래처럼 JS 나누기 한 번으로 정한다.
+ *
+ * BigNumber 는 몫 q = left / right 를 소수 20자리에서 반올림(HALF_UP)한 r 을 만들고, toNumber() 가
+ * r 을 가장 가까운 double 로 바꾼다. JS 의 left / right 는 q 를 바로 가장 가까운 double 로 바꾼다.
+ * 둘이 다르려면 q 와 r 사이(거리 5e-21 이하)에 double 반올림 경계(이웃한 두 double 의 중점)가 있어야 한다.
+ *  - 나누어떨어지면 q 는 |left| 이하의 정수라 r = q 이고 double 로 정확하다.
+ *  - 아니면 q 의 지수를 e 라 할 때 중점은 K·2^(e-54) 꼴(K 정수)이고, q 가 중점과 같을 수는 없으므로
+ *    |q - 중점| ≥ 2^(e-54) / |right| ≥ |q|·2^-55 / |right| 이다(e = floor(log2|q|), 2의 거듭제곱 경계에서
+ *    아래쪽 간격이 절반인 것까지 셈). 이 값이 5e-21 보다 크면, 곧 |q| > 5e-21·2^55·|right|
+ *    (≈ 1.8e-4·|right|) 이면 r 과 q 는 같은 double 이 된다. 부동소수 오차를 생각해 4e-4 로 비교한다.
+ *  - BigNumber 설정(소수 자릿수 20, HALF_UP, ERRORS false)이 다르면 쓰지 않는다.
+ * 0 으로 나누기(±Infinity, NaN)와 -0 은 BigNumber 와 JS 가 같지만, 0 으로 나누기는 BigNumber 에 맡긴다.
+ * @param {number} left
+ * @param {number} right
+ * @return {number|undefined}
+ */
+export function exactDivide(left, right) {
+    if (right === 0 || !isExactDivideEnabled()) {
+        return undefined;
+    }
+    if (Number.isSafeInteger(left) && Number.isSafeInteger(right)) {
+        const quotient = left / right;
+        if (left % right === 0 || Math.abs(quotient) > 4e-4 * Math.abs(right)) {
+            return quotient;
+        }
+    }
+    // 정수가 아니거나 위 조건에 걸리지 않으면 정확한 몫으로 따진다(exactExpansion.js)
+    return expansionDivide(left, right);
 }
 
 export function isExactDecimalEnabled() {
@@ -96,6 +146,11 @@ export function exactArithmetic(left, operator, right) {
     }
     if (!isExactDecimalEnabled() || !isFinite(left) || !isFinite(right)) {
         return undefined;
+    }
+    // BigInt 없이 같은 값을 계산하는 길(exactExpansion.js)을 먼저 쓴다
+    const expanded = expansionArithmetic(left, operator, right);
+    if (expanded !== undefined) {
+        return expanded;
     }
     splitDecimal(left);
     let leftMantissa = partMantissa;

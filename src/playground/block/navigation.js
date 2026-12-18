@@ -145,11 +145,14 @@ export default {
     },
 
     getFuncId() {
-        const ret = /func_(.*)/.exec(this.type);
-        if (!ret) {
-            return;
+        // 함수를 부를 때마다 읽는다. type 이 같으면 지난 결과를 쓴다.
+        if (this._funcIdType === this.type) {
+            return this._funcId;
         }
-        return ret[1];
+        const ret = /func_(.*)/.exec(this.type);
+        this._funcIdType = this.type;
+        this._funcId = ret ? ret[1] : undefined;
+        return this._funcId;
     },
 
     getRootBlock() {

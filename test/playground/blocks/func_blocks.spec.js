@@ -525,3 +525,52 @@ describe('결괏값 함수 (function_value · function_create_value)', () => {
         expect(log).toEqual([0, 0]);
     });
 });
+
+describe('지역 변수 목록 복사 (함수를 부를 때마다)', () => {
+    const {
+        _cloneLocalVariables: cloneLocalVariables,
+    } = require('../../../src/playground/blocks/block_func');
+    const cloneDeep = require('lodash/cloneDeep');
+
+    test('원시값만 든 항목은 얕은 복사로 _.cloneDeep 과 같은 결과를 낸다', () => {
+        const source = [
+            { id: 'f_a', name: 'a', value: 0 },
+            { id: 'f_b', name: 'b', value: '2.5' },
+            { id: 'f_c', name: 'c', value: null, extra: undefined },
+            { id: 'f_d', name: 'd', value: true },
+        ];
+        const copy = cloneLocalVariables(source);
+        expect(copy).toEqual(cloneDeep(source));
+        expect(copy).not.toBe(source);
+        copy.forEach((item, i) => expect(item).not.toBe(source[i]));
+        // 복사본을 바꿔도 원본은 그대로
+        copy[0].value = 99;
+        expect(source[0].value).toBe(0);
+    });
+
+    test('객체 값·일반 객체가 아닌 항목·빈 칸·배열이 아닌 목록은 _.cloneDeep 으로 복사한다', () => {
+        const nested = [{ id: 'f_a', value: { deep: [1, 2] } }];
+        const nestedCopy = cloneLocalVariables(nested);
+        expect(nestedCopy).toEqual(cloneDeep(nested));
+        expect(nestedCopy[0].value).not.toBe(nested[0].value);
+
+        class Local {
+            constructor() {
+                this.id = 'f_a';
+                this.value = 1;
+            }
+        }
+        const custom = [new Local()];
+        expect(cloneLocalVariables(custom)).toEqual(cloneDeep(custom));
+        expect(Object.getPrototypeOf(cloneLocalVariables(custom)[0])).toBe(Local.prototype);
+
+        // eslint-disable-next-line no-sparse-arrays
+        const sparse = [{ id: 'f_a', value: 1 }, , { id: 'f_c', value: 3 }];
+        expect(cloneLocalVariables(sparse)).toEqual(cloneDeep(sparse));
+
+        expect(cloneLocalVariables(undefined)).toEqual(cloneDeep(undefined));
+        expect(cloneLocalVariables({ a: { id: 'x', value: 1 } })).toEqual(
+            cloneDeep({ a: { id: 'x', value: 1 } })
+        );
+    });
+});

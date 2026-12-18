@@ -33,6 +33,28 @@ function decimalMod(x, y) {
 }
 
 export default function numberMod(value, n) {
+    // 둘 다 안전한 정수면 JS 나머지로도 결과가 정확히 같다(decimal.js 를 거치지 않는다)
+    if (
+        typeof value === 'number' &&
+        typeof n === 'number' &&
+        n > 0 &&
+        Number.isSafeInteger(value) &&
+        Number.isSafeInteger(n)
+    ) {
+        return ((value % n) + n) % n || 0;
+    }
+    // 실험: fastMath 에서는 정수가 아니어도 실수 나머지로 계산한다(소수 오차가 생길 수 있다)
+    if (
+        typeof Entry !== 'undefined' &&
+        Entry.turboFastMath &&
+        typeof value === 'number' &&
+        typeof n === 'number' &&
+        n > 0 &&
+        Number.isFinite(value) &&
+        Number.isFinite(n)
+    ) {
+        return ((value % n) + n) % n || 0;
+    }
     try {
         const left = toDecimal(value);
         const right = toDecimal(n);
