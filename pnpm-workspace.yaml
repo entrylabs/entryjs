@@ -60,6 +60,8 @@ overrides:
   'compression@^1': '^1.8.2'
   'follow-redirects@^1': '^1.16.2'
   'http-proxy-middleware@^2': '^2.0.12'
+  # domutils 2 계열에는 GHSA-42h4-gpjh-8xhf, GHSA-pvqx-4ghw-x6gp 패치가 없어 htmlparser2 를 domutils 4 를 쓰는 12 로 올린다.
+  'htmlparser2@^6': '^12.0.0'
   'launch-editor@^2': '^2.14.2'
   'postcss-selector-parser@^6': '^6.1.5'
   'uuid@^8': '^11.1.1'
