@@ -9,6 +9,12 @@ on:
             - develop
     workflow_dispatch:
 
+# 같은 브랜치에 push 가 이어지면 앞선 실행을 취소하고 마지막 커밋만 배포한다.
+# 동시에 돌면 같은 dev 번호를 계산해 한쪽 publish 가 409 로 실패한다.
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: true
+
 jobs:
     build-and-deploy:
         # npm publish 와 build 브랜치 강제 push 를 하므로 원본 저장소에서만 돈다.
@@ -54,12 +60,24 @@ jobs:
                       const re = new RegExp("^" + process.env.NEXT.replace(/\./g, "\\.") + "-dev\\.(\\d+)$");
                       console.log(vs.reduce((max, v) => { const hit = re.exec(v); return hit ? Math.max(max, +hit[1]) : max; }, 0) + 1);
                   ')
-                  VERSION="$NEXT-dev.$DEV_SEQ"
-                  # 버전 계산이 조용히 실패한 채 publish 되는 것을 막는다.
-                  [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+-dev\.[0-9]+$ ]] || { echo "::error::계산된 버전이 올바르지 않습니다: $VERSION"; exit 1; }
-                  echo "publish $PKG@$VERSION (dist-tag: dev)"
-                  npm pkg set version="$VERSION"
-                  npm publish --tag dev
+                  # publish 가 끝나도 npm 목록에는 몇 분 뒤에 나타나므로, 그 사이에는 이미 쓴 번호가 다시 계산된다.
+                  # 번호가 겹쳐 거절됐을 때만 1 을 더해 다시 올리고, 다른 오류는 바로 실패시킨다.
+                  PUBLISH_LOG="$RUNNER_TEMP/npm-publish.log"
+                  MAX_TRIES=5
+                  for ((TRY = 1; TRY <= MAX_TRIES; TRY++)); do
+                      VERSION="$NEXT-dev.$DEV_SEQ"
+                      # 버전 계산이 조용히 실패한 채 publish 되는 것을 막는다.
+                      [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+-dev\.[0-9]+$ ]] || { echo "::error::계산된 버전이 올바르지 않습니다: $VERSION"; exit 1; }
+                      echo "publish $PKG@$VERSION (dist-tag: dev, $TRY/$MAX_TRIES)"
+                      npm pkg set version="$VERSION"
+                      if npm publish --tag dev 2>&1 | tee "$PUBLISH_LOG"; then
+                          break
+                      fi
+                      grep -qi 'cannot publish over' "$PUBLISH_LOG" || { echo "::error::npm publish 가 실패했습니다: $VERSION"; exit 1; }
+                      ((TRY < MAX_TRIES)) || { echo "::error::$MAX_TRIES 번 모두 이미 쓴 번호라 publish 하지 못했습니다: $VERSION"; exit 1; }
+                      echo "::warning::$VERSION 은 이미 쓴 번호라 다음 번호로 다시 올립니다."
+                      DEV_SEQ=$((DEV_SEQ + 1))
+                  done
                   git checkout -- package.json
               env:
                   NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
