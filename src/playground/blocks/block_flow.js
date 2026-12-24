@@ -600,7 +600,7 @@ module.exports = {
 
                     switch (script.getField('TARGET', script)) {
                         case 'all':
-                            Entry.container.mapObject(function(obj) {
+                            Entry.container.mapObject((obj) => {
                                 if (!obj.objectType) {
                                     return;
                                 }
@@ -634,7 +634,7 @@ module.exports = {
                             return script.callReturn();
                         }
                         case 'other_objects':
-                            Entry.container.mapObject(function(obj) {
+                            Entry.container.mapObject((obj) => {
                                 if (!obj.objectType || obj === object) {
                                     return;
                                 }
@@ -851,7 +851,7 @@ module.exports = {
                 isNotFor: [],
                 func(sprite, script) {
                     let clonedEntities = sprite.parent.getClonedEntities();
-                    clonedEntities.map(function(entity) {
+                    clonedEntities.map((entity) => {
                         entity.removeClone();
                     });
                     clonedEntities = null;
