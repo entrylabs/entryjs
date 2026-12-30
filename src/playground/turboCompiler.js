@@ -1575,6 +1575,10 @@ function errorScope(executor) {
 }
 
 function stopWithError(executor, e) {
+    if (executor.isRunStopped()) {
+        console.error(e);
+        return;
+    }
     const scope = errorScope(executor);
     if (e.name === 'IncompatibleError') {
         Entry.Utils.stopProjectWithToast(scope, 'IncompatibleError', e);

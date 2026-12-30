@@ -31,6 +31,7 @@ class Executor {
         this.register = {};
         this.paused = false;
         this.parentExecutor = null;
+        this._runId = Entry.engine?.runId;
         this.valueMap = {};
         this.valueState = {};
         // id 는 거의 쓰지 않아서(하드웨어 블록 일부) 처음 읽을 때 만든다. 함수를 부를 때마다
@@ -49,6 +50,20 @@ class Executor {
 
     set id(value) {
         this._id = value;
+    }
+
+    /**
+     * 이 실행기가 속한 실행이 이미 정지됐는지. 정지된 실행의 에러는 사용자에게 알리지 않는다.
+     * 기다리던 함수가 다음 실행 중에 깨어나 함수 실행기를 새로 만들 수 있어 부른 쪽까지 확인한다.
+     */
+    isRunStopped() {
+        const runId = Entry.engine?.runId;
+        for (let executor = this; executor; executor = executor.parentExecutor) {
+            if (executor._runId !== runId) {
+                return true;
+            }
+        }
+        return false;
     }
 
     execute(isFromOrigin) {
@@ -87,6 +102,8 @@ class Executor {
             } catch (e) {
                 if (e.name === 'AsyncError') {
                     returnVal = STATIC.BREAK;
+                } else if (this.isRunStopped()) {
+                    console.error(e);
                 } else if (e.name === 'IncompatibleError') {
                     Entry.Utils.stopProjectWithToast(this.scope, 'IncompatibleError', e);
                 } else if (e.name === 'OfflineError') {
@@ -169,6 +186,8 @@ class Executor {
                 if (e.name === 'AsyncError') {
                     // 원래 코드는 여기서 루프 변수 returnVal 에 BREAK 를 넣었지만,
                     // 루프를 이미 빠져나온 뒤라 쓰이지 않는 값이었다.
+                } else if (this.isRunStopped()) {
+                    console.error(e);
                 } else if (e.name === 'IncompatibleError') {
                     Entry.Utils.stopProjectWithToast(this.scope, 'IncompatibleError', e);
                 } else if (this.isFuncExecutor) {
