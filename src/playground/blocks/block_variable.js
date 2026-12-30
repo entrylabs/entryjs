@@ -869,8 +869,14 @@ module.exports = {
                     const list = Entry.variableContainer.getList(listId, sprite);
                     index = Entry.getListRealIndex(index, list);
                     const array = list.getArray();
-                    if (!array || !Entry.Utils.isNumber(index) || index > array.length) {
-                        throw new Error('can not insert value to array');
+                    if (
+                        !array ||
+                        !Entry.Utils.isNumber(index) ||
+                        !Number.isInteger(Number(index)) ||
+                        index < 1 ||
+                        index > array.length
+                    ) {
+                        throw new Error('can not get value from array');
                     }
 
                     return array[index - 1].data;
@@ -1370,8 +1376,14 @@ module.exports = {
                     const [data, index] = script.getValues(['DATA', 'INDEX'], script);
                     const list = Entry.variableContainer.getList(listId, sprite);
                     const array = list.getArray();
-                    if (!array || !Entry.Utils.isNumber(index) || index > array.length) {
-                        throw new Error('can not insert value to array');
+                    if (
+                        !array ||
+                        !Entry.Utils.isNumber(index) ||
+                        !Number.isInteger(Number(index)) ||
+                        index < 1 ||
+                        index > array.length
+                    ) {
+                        throw new Error('can not replace value in array');
                     }
 
                     const { isRealTime_ } = list;

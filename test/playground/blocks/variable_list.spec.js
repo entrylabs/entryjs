@@ -48,6 +48,9 @@ function createList(items) {
     });
 }
 
+// 1보다 작거나 정수가 아닌 번호
+const INVALID_INDEXES = [0, '0', -1, '-1', 0.5, 1.5, '1.5', NaN, -Infinity];
+
 const itemsOf = (list) => list.getArray().map(({ data }) => data);
 
 /**
@@ -130,7 +133,15 @@ describe('리스트 블록: 읽기', () => {
 
     test('리스트 길이보다 큰 번호는 오류를 낸다', () => {
         expect(() => run('value_of_index_from_list', createList(['가']), { INDEX: 2 })).toThrow(
-            'can not insert value to array'
+            'can not get value from array'
+        );
+    });
+
+    test.each(INVALID_INDEXES)('%p 번째 항목을 가져오면 오류를 낸다', (index) => {
+        const list = createList(['가', '나', '다']);
+
+        expect(() => run('value_of_index_from_list', list, { INDEX: index })).toThrow(
+            'can not get value from array'
         );
     });
 
@@ -210,9 +221,27 @@ describe('리스트 블록: 바꾸기', () => {
         const list = createList(['가']);
 
         expect(() => run('change_value_list_index', list, { DATA: 'x', INDEX: 2 })).toThrow(
-            'can not insert value to array'
+            'can not replace value in array'
         );
         expect(itemsOf(list)).toEqual(['가']);
+    });
+
+    test.each(INVALID_INDEXES)('%p 번째 항목은 바꾸지 않고 오류를 낸다', (index) => {
+        const list = createList(['가', '나', '다']);
+
+        expect(() => run('change_value_list_index', list, { DATA: 'x', INDEX: index })).toThrow(
+            'can not replace value in array'
+        );
+        expect(itemsOf(list)).toEqual(['가', '나', '다']);
+    });
+
+    test('정수로 읽히는 문자열 번호의 항목을 바꾼다', () => {
+        const list = createList(['가', '나', '다']);
+
+        run('change_value_list_index', list, { DATA: 'x', INDEX: '1' });
+        run('change_value_list_index', list, { DATA: 'y', INDEX: '3.0' });
+
+        expect(itemsOf(list)).toEqual(['x', '나', 'y']);
     });
 });
 
@@ -245,15 +274,6 @@ describe('리스트 블록: 1보다 작거나 정수가 아닌 번호 (현재 �
 
     test.failing('-1번째 자리에 넣기는 리스트를 바꾸지 않는다 (지금은 2번째 자리에 들어감)', () => {
         expect(itemsAfter('insert_value_to_list', { DATA: 'x', INDEX: -1 })).toEqual([
-            '가',
-            '나',
-            '다',
-        ]);
-    });
-
-    // 지금은 블록 문구('can not ...')가 아닌 TypeError 로 멈추지만 리스트는 바뀌지 않는다.
-    test('0번째 항목 바꾸기는 리스트를 바꾸지 않는다', () => {
-        expect(itemsAfter('change_value_list_index', { DATA: 'x', INDEX: 0 })).toEqual([
             '가',
             '나',
             '다',
