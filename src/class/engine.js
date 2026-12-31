@@ -10,6 +10,8 @@ Entry.Engine = class Engine {
     constructor() {
         this.execPromises = [];
         this.state = EntryEngineState.stop;
+        // 정지할 때마다 올린다. 실행기는 만들어질 때의 값을 기억해 자기 실행이 끝났는지 판단한다.
+        this.runId = 0;
         this.popup = null;
         this.isUpdating = true;
         this.speeds = [1, 15, 30, 45, 60];
@@ -204,6 +206,7 @@ Entry.Engine = class Engine {
     async toggleStop() {
         ViewBatch.flush();
         this.state = EntryEngineState.stopping;
+        this.runId++;
         Entry.dispatchEvent('beforeStop');
         try {
             await Promise.all(this.execPromises);
