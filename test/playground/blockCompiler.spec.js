@@ -127,7 +127,7 @@ Object.assign(Entry.block, {
 });
 
 Entry.skeleton = new Proxy(
-    { basic_event: { executable: false } },
+    { basic_event: { executable: true } },
     { get: (target, key) => target[key] || { executable: true } }
 );
 const events = [];
@@ -2688,5 +2688,87 @@ describe('turboCompiler — 리뷰에서 찾은 경우', () => {
         };
         expect(run(true)).toBe(0);
         expect(run(false)).toBeGreaterThan(0);
+    });
+});
+
+describe('turboCompiler — func 가 없는 블록의 인자와 이벤트 블록의 func', () => {
+    let asyncErrors = 0;
+    let pressed = false;
+    Object.assign(Entry.block, {
+        test_no_func: { skeleton: 'basic', paramsKeyMap: { A: 0, B: 1 } },
+        // 처음 몇 번은 AsyncError 를 던지는 값 블록 (응답을 기다리는 하드웨어 값 블록처럼)
+        test_async_error: {
+            skeleton: 'basic_string_field',
+            paramsKeyMap: {},
+            func() {
+                log.push('try');
+                if (asyncErrors-- > 0) {
+                    const error = new Error('wait');
+                    error.name = 'AsyncError';
+                    throw error;
+                }
+                return 1;
+            },
+        },
+        test_throw: {
+            skeleton: 'basic_string_field',
+            paramsKeyMap: {},
+            func() {
+                throw new Error('boom');
+            },
+        },
+        // 조건이 맞지 않으면 스크립트를 끝내는 이벤트 블록 (하드웨어 이벤트 블록처럼)
+        test_event: {
+            skeleton: 'basic_event',
+            paramsKeyMap: { VALUE: 0 },
+            func(sprite, script) {
+                log.push(script.getValue('VALUE', script));
+                return pressed ? script.callReturn() : this.die();
+            },
+        },
+    });
+    const noFunc = (...params) => new Block('test_no_func', params);
+    const counter = () => new Block('test_counter', []);
+    const asyncValue = () => new Block('test_async_value', [counter()]);
+    const repeat = (blocks) =>
+        new Block('repeat_basic', [num('3'), null], [new Thread(blocks)]);
+    const lastLog = ({ trace }) => JSON.parse(trace[trace.length - 1]).log;
+
+    test.each([
+        ['인자 없음', () => [noFunc()], ['end']],
+        ['인자 두 개', () => [noFunc(counter(), counter())], ['counter', 'counter', 'end']],
+        ['Promise 값은 기다리지 않는다', () => [noFunc(asyncValue())], ['counter', 'end']],
+        [
+            'AsyncError 는 다음 tick 에 다시 계산한다',
+            () => [noFunc(new Block('test_async_error', []))],
+            ['try', 'try', 'try', 'end'],
+        ],
+        ['값에서 난 오류를 보고한다', () => [noFunc(new Block('test_throw', []))], ['end']],
+        [
+            '반복 끝의 Promise 값',
+            () => [repeat([noFunc(asyncValue())])],
+            ['counter', 'counter', 'counter', 'end'],
+        ],
+    ])('func 가 없는 블록: %s', async (name, body, expected) => {
+        const result = await compareTurbo(() => {
+            asyncErrors = 2;
+            return { first: script([...body(), logBlock(txt('end'))]) };
+        });
+        expect(lastLog(result)).toEqual(expected);
+        expect(result.compiled).toBeGreaterThan(0);
+    });
+
+    test.each([
+        [false, [3]],
+        [true, [3, 'ran']],
+    ])('이벤트 블록의 func 가 스크립트를 이어 갈지 정한다 (조건 %s)', async (value, expected) => {
+        pressed = value;
+        const result = await compareTurbo(() => {
+            const first = new Block('test_event', [calc(num('1'), 'PLUS', num('2'))]);
+            new Thread([first, logBlock(txt('ran'))]);
+            return { first };
+        });
+        expect(lastLog(result)).toEqual(expected);
+        expect(result.compiled).toBeGreaterThan(0);
     });
 });

@@ -1226,10 +1226,6 @@ function compileStatement(block, ctx, indent) {
         fail('ai_learning');
     }
     const type = block.type;
-    if (skeleton === Entry.skeleton.basic_event) {
-        // 이벤트 블록은 시작점일 때만 온다. func 는 다음 블록으로 넘어가는 일만 한다.
-        return;
-    }
     ctx.lastAsync = false;
     // 에러가 나면 이 블록으로 보고한다 (원래 실행기는 실행 중인 블록의 Scope 로 보고한다)
     const at = ctx.block(block);
@@ -1438,9 +1434,6 @@ function isPlainVariableStatement(block, schema) {
 }
 
 function compileGeneric(block, schema, ctx, indent) {
-    if (!schema.func) {
-        return;
-    }
     const id = ctx.next();
     const s = `s${id}`;
     const values = [];
@@ -1450,22 +1443,12 @@ function compileGeneric(block, schema, ctx, indent) {
         sync = sync && param.sync;
         values.push(param.code);
     }
-    const type = block.type;
-    const asyncFunc =
-        typeof type === 'string' && type.startsWith('func_')
-            ? funcMayWait(type.slice(5))
-            : MAYBE_ASYNC.test(String(schema.func)) && !isPlainVariableStatement(block, schema);
-    const asyncParam =
-        !sync && block.params.some((param) => isBlock(param) && mayBeAsync(param, 0, new Set()));
-    if (asyncFunc || asyncParam) {
-        ctx.lastAsync = true;
-    }
     const i1 = `${indent}    `;
     const i2 = `${indent}        `;
     ctx.emit(`${indent}${s} = new R.Scope(${ctx.block(block)}, x);`);
     ctx.emit(`${indent}x.scope = ${s};`);
-    ctx.emit(`${indent}for (;;) {`);
     if (values.length) {
+        ctx.emit(`${indent}for (;;) {`);
         // 인자 계산에서 난 AsyncError 도 원래처럼 같은 Scope 로 다음 tick 에 다시 실행한다
         ctx.emit(`${i1}try {`);
         ctx.emit(`${i2}${s}.values = [${values.join(', ')}];`);
@@ -1477,6 +1460,14 @@ function compileGeneric(block, schema, ctx, indent) {
         ctx.emit(`${i2}}`);
         ctx.emit(`${i2}throw er;`);
         ctx.emit(`${i1}}`);
+        // func 가 없는 블록도 원래 Scope.run 처럼 인자는 계산한다. Promise 값은 기다리지 않고 버린다.
+        if (!schema.func) {
+            ctx.emit(`${i1}break;`);
+            ctx.emit(`${indent}}`);
+            ctx.emit(`${indent}if (x.scope.block === null) return;`);
+            ctx.emit(`${indent}R.rv(x);`);
+            return;
+        }
         if (!sync) {
             ctx.emit(`${i1}if (R.hp(${s}.values)) {`);
             ctx.emit(`${i2}r = yield R.all(${s}.values);`);
@@ -1485,6 +1476,21 @@ function compileGeneric(block, schema, ctx, indent) {
             ctx.emit(`${i2}${s}.values = r;`);
             ctx.emit(`${i1}}`);
         }
+    } else if (!schema.func) {
+        ctx.emit(`${indent}R.rv(x);`);
+        return;
+    } else {
+        ctx.emit(`${indent}for (;;) {`);
+    }
+    const type = block.type;
+    const asyncFunc =
+        typeof type === 'string' && type.startsWith('func_')
+            ? funcMayWait(type.slice(5))
+            : MAYBE_ASYNC.test(String(schema.func)) && !isPlainVariableStatement(block, schema);
+    const asyncParam =
+        !sync && block.params.some((param) => isBlock(param) && mayBeAsync(param, 0, new Set()));
+    if (asyncFunc || asyncParam) {
+        ctx.lastAsync = true;
     }
     ctx.emit(`${i1}try {`);
     ctx.emit(`${i2}r = ${ctx.func(schema.func)}.call(${s}, e, ${s});`);
