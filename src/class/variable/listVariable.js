@@ -16,7 +16,11 @@ class ListVariable extends Variable {
     }
 
     _showListFullWarning() {
-        Entry.toast?.warning(
+        // 반복문에서 계속 넘치면 경고가 수천 개 쌓이므로, 떠 있는 경고가 있으면 새로 만들지 않는다
+        if (ListVariable.fullWarningToast_?.isConnected) {
+            return;
+        }
+        ListVariable.fullWarningToast_ = Entry.toast?.warning(
             Lang?.Workspace?.list_cant_add_item || 'Warning',
             Lang?.Workspace?.list_max_length_exceeded ||
                 `You can add up to ${this.LIST_MAX_LENGTH} items to a list.`

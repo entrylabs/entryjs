@@ -51,6 +51,7 @@ Entry.Toast = class Toast {
         if (!isNotAutoDispose) {
             window.setTimeout(f, 1000);
         }
+        return toast;
     }
 
     success(title, message, isNotAutoDispose) {
