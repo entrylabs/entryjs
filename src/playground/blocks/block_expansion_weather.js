@@ -41,7 +41,6 @@ Entry.EXPANSION_BLOCK.weather = {
         const localDateYear = localDate.getFullYear();
         const localDateMonth = String(localDate.getMonth() + 1).padStart(2, '0');
         const localDateDay = String(localDate.getDate()).padStart(2, '0');
-        // eslint-disable-next-line max-len
         Entry.EXPANSION_BLOCK.weather.localDate = `${localDateYear}${localDateMonth}${localDateDay}`;
         Entry.EXPANSION_BLOCK.weather.getData('week', 'Seoul', 'today');
         Entry.EXPANSION_BLOCK.weather.getData('hour', 'Seoul', '00');

@@ -12,30 +12,39 @@ entryjs는 HTML Canvas와 오디오, 벡터 이미지등을 다루기 위해 몇
 
 -   [jQuery](http://jquery.com/download/) - 1.9.1
 -   [jquery-ui](https://github.com/jquery/jquery-ui) - 1.10.4
--   [Underscore](https://github.com/jashkenas/underscore) - 1.8.3
 -   [CreateJS](http://createjs.com/downloads)
     -   EaselJS - 0.8.0
     -   PreloadJS - 0.6.0
     -   SoundJS - 0.6.0
--   [Lodash](https://lodash.com/docs/4.17.15) - 4.17.10
--   [Velocity](https://github.com/julianshapiro/velocity) - ~1.2.3
--   [CodeMirror](https://codemirror.net) - 5.12.0
--   [Fuzzy](https://github.com/mattyork/fuzzy) - ~0.1.1
--   [Literallycanvas](https://github.com/entrylabs/literallycanvas) - entry version
+-   [Lodash](https://lodash.com/docs) - 4.18.1
+-   [Velocity](https://github.com/julianshapiro/velocity) - 1.2.3
+-   [CodeMirror](https://codemirror.net/5/) - 5.65.21
+-   [Fuzzy](https://github.com/mattyork/fuzzy)
+-   [socket.io-client](https://github.com/socketio/socket.io)
+-   [React](https://react.dev), ReactDOM - 18.3.1
+-   [PixiJS](https://pixijs.com) - 4.8.5 (`useWebGL` 옵션을 쓸 때만)
 -   [EntryTool](https://github.com/entrylabs/entry-tool) - entry version
-    위 라이브러리들은 모두 오픈소스로 배포되며, 직접 다운로드 받거나 [npm](http://npmjs.org), [bower](http://bower.io)등을 이용해 설치할 수 있습니다.
+-   entry-paint - entry version (그림판)
+-   entry-lms, 소리 편집기(sound-editor), legacy-video - entry version
+
+버전은 [엔트리](https://playentry.org) 사이트와 `example/example.ejs` 가 불러오는 것을 기준으로 적었습니다.
 
 ### 자바스크립트 라이브러리
 
+실제로 동작하는 전체 목록과 순서는 `example/example.ejs` 에 있습니다.
+
 ```html
+<!-- 언어 -->
+<script type="text/javascript" src="${LIBDIR}/entry-js/extern/lang/ko.js"></script>
+
 <!-- 써드파티 라이브러리들 -->
 <script type="text/javascript" src="${LIBDIR}/PreloadJS/lib/preloadjs-0.6.0.min.js"></script>
 <script type="text/javascript" src="${LIBDIR}/EaselJS/lib/easeljs-0.8.0.min.js"></script>
 <script type="text/javascript" src="${LIBDIR}/SoundJS/lib/soundjs-0.6.0.min.js"></script>
 <script type="text/javascript" src="${LIBDIR}/SoundJS/lib/flashaudioplugin-0.6.0.min.js"></script>
-<script type="text/javascript" src="${LIBDIR}/lodash/dist/lodash.min.js"></script>
+<script type="text/javascript" src="${LIBDIR}/lodash/lodash.min.js"></script>
 <script type="text/javascript" src="${LIBDIR}/jquery/jquery.min.js"></script>
-<script type="text/javascript" src="${LIBDIR}/jquery-ui/ui/minified/jquery-ui.min.js"></script>
+<script type="text/javascript" src="${LIBDIR}/jquery-ui/jquery-ui.min.js"></script>
 <script type="text/javascript" src="${LIBDIR}/velocity/velocity.min.js"></script>
 <script type="text/javascript" src="${LIBDIR}/codemirror/lib/codemirror.js"></script>
 <script type="text/javascript" src="${LIBDIR}/codemirror/addon/hint/show-hint.js"></script>
@@ -45,30 +54,36 @@ entryjs는 HTML Canvas와 오디오, 벡터 이미지등을 다루기 위해 몇
 <script type="text/javascript" src="${LIBDIR}/codemirror/addon/hint/javascript-hint.js"></script>
 <script type="text/javascript" src="${LIBDIR}/fuzzy/lib/fuzzy.js"></script>
 <script type="text/javascript" src="${LIBDIR}/socket.io-client/socket.io.js"></script>
-<script type="text/javascript" src="${LIBDIR}/react/react.js"></script>
-<script type="text/javascript" src="${LIBDIR}/react/react-dom.js"></script>
+<script type="text/javascript" src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+<script type="text/javascript" src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
 <script type="text/javascript" src="${LIBDIR}/entry-lms/dist/assets/app.js"></script>
-<script
-    type="text/javascript"
-    src="${LIBDIR}/literallycanvas-mobile/lib/js/literallycanvas.js"
-></script>
-<script type="text/javascript" src="${LIBDIR}/entry-tool/dist/entry-tool.js"></script>
 
 <!-- playentry 서버에 포함된 코드 -->
 <script type="text/javascript" src="https://playentry.org/js/jshint.js"></script>
-<script type="text/javascript" src="https://playentry.org/js/textmode/python/python.js"></script>
+<script type="text/javascript" src="https://playentry.org/js/ws/python.js"></script>
 
-<!-- entryjs 및 entryjs 에 포함된 라이브러리들 -->
-<script type="text/javascript" src="${LIBDIR}/entryjs/extern/util/filbert.js"></script>
-<script type="text/javascript" src="${LIBDIR}/entryjs/extern/util/CanvasInput.js"></script>
-<script type="text/javascript" src="${LIBDIR}/entryjs/extern/util/ndgmr.Collision.js"></script>
-<script type="text/javascript" src="${LIBDIR}/entryjs/extern/util/handle.js"></script>
-<script type="text/javascript" src="${LIBDIR}/entryjs/extern/util/bignumber.min.js"></script>
+<!-- entryjs 에 포함된 라이브러리들 -->
+<script type="text/javascript" src="${LIBDIR}/entry-js/extern/util/filbert.js"></script>
+<script type="text/javascript" src="${LIBDIR}/entry-js/extern/util/CanvasInput.js"></script>
+<script type="text/javascript" src="${LIBDIR}/entry-js/extern/util/ndgmr.Collision.js"></script>
+<script type="text/javascript" src="${LIBDIR}/entry-js/extern/util/handle.js"></script>
+<script type="text/javascript" src="${LIBDIR}/entry-js/extern/util/bignumber.min.js"></script>
+<script type="text/javascript" src="${LIBDIR}/entry-js/extern/util/static.js"></script>
 
-<!-- entryjs core / 언어 및 글로벌 설정이 포함되어있습니다. -->
-<script type="text/javascript" src="${LIBDIR}/entryjs/extern/lang/ko.js"></script>
-<script type="text/javascript" src="${LIBDIR}/entryjs/extern/util/static.js"></script>
-<script type="text/javascript" src="${LIBDIR}/entryjs/dist/entry.min.js"></script>
+<!-- 엔트리 도구들 -->
+<script type="text/javascript" src="${LIBDIR}/entry-tool/dist/entry-tool.js"></script>
+<script type="text/javascript" src="${LIBDIR}/entry-paint/dist/static/js/entry-paint.js"></script>
+<script type="text/javascript" src="https://entry-cdn.pstatic.net/external/sound/sound-editor.js"></script>
+<script type="text/javascript" src="https://entry-cdn.pstatic.net/module/legacy-video/index.js"></script>
+
+<!-- entryjs -->
+<script type="text/javascript" src="${LIBDIR}/entry-js/dist/entry.min.js"></script>
+```
+
+`entry.min.js` 는 하드웨어 블록, AI 학습 모듈 등을 필요할 때 따로 받습니다. 이 파일들(`dist/` 안의 `*.js`, `*.wasm`)은 `entry.min.js` 와 같은 폴더에서 찾습니다. 다른 경로에 두었다면 entryjs 를 불러오기 전에 경로를 정합니다.
+
+```javascript
+window.PUBLIC_PATH_FOR_ENTRYJS = '/lib/entry-js/dist/';
 ```
 
 ### entryjs 스타일시트
@@ -76,7 +91,9 @@ entryjs는 HTML Canvas와 오디오, 벡터 이미지등을 다루기 위해 몇
 블록 디자인과 관련된 기본적인 스타일들이 정의되어 있습니다.
 
 ```html
-<link rel="stylesheet" href="${LIBDIR}/entryjs/dist/entry.css" />
+<link rel="stylesheet" href="${LIBDIR}/entry-js/dist/entry.css" />
+<link rel="stylesheet" href="${LIBDIR}/entry-tool/dist/entry-tool.css" />
+<link rel="stylesheet" href="${LIBDIR}/entry-lms/dist/assets/app.css" />
 ```
 
 ### 엔트리 초기화 (Inject Options)
@@ -110,13 +127,17 @@ entryjs는 HTML Canvas와 오디오, 벡터 이미지등을 다루기 위해 몇
 
 ### initOptions
 
-Workspace 타입과 폰트정보를 제외한 모든 옵션은 선택사항이며 Boolean 타입입니다.
+`type` 을 제외한 모든 옵션은 선택사항입니다. 따로 적지 않은 옵션은 Boolean 타입이고, 괄호 안은 기본값입니다.
 
 -   필수항목
 
     -   type: 워크스페이스 타입. (workspace: 만들기 환경, minimize: 구경하기 환경)
-    -   libDir: 써드파티 라이브러리 저장소. entryjs를 포함한 Library 위치. (기본값: '/lib')
-    -   fonts: 웹폰트 정보
+
+-   경로
+
+    -   libDir: 써드파티 라이브러리 저장소. ('/lib')
+    -   entryDir: libDir 아래 entryjs 위치. 이미지 등은 `${libDir}${entryDir}/images/` 에서 찾습니다. ('/@entrylabs/entry')
+    -   fonts: 웹폰트 정보 (빈 배열)
 
 -   선택항목
 
@@ -131,9 +152,19 @@ Workspace 타입과 폰트정보를 제외한 모든 옵션은 선택사항이�
     -   messageEnable: 신호 사용가능 여부 (true)
     -   variableEnable: 변수 사용가능 여부 (true)
     -   listEnable: 리스트 사용가능 여부 (true)
-    -   isForLecture: 강의용 프로젝트 여부 (false)
-    -   textCodingEnable: 엔트리 파이선 사용가능 여부 (true)
     -   hardwareEnable: 하드웨어 사용가능 여부 (true)
+    -   aiLearningEnable: 인공지능 모델 학습 사용가능 여부 (true)
+    -   exportObjectEnable: 오브젝트 내보내기 가능 여부 (true)
+    -   blockSaveImageEnable: 블록 이미지 저장 가능 여부 (true)
+    -   fullScreenEnable: 전체 화면 사용가능 여부 (true)
+    -   backpackDisable: 나의 보관함 사용 안 함 (false)
+    -   readOnly: 읽기 전용 (false). true 면 소리·장면 수정과 오브젝트 추가가 막힌다.
+    -   isForLecture: 강의용 프로젝트 여부 (false)
+    -   textCodingEnable: 엔트리 파이선 사용가능 여부 (false)
+    -   isStartOnLoaded: 구경하기 환경에서 프로젝트를 불러오면 바로 실행할지 여부 (false)
+    -   useWebGL: WebGL(PixiJS) 렌더러 사용 여부 (false). PixiJS 를 먼저 불러와야 합니다.
+    -   paintMode: 그림판 종류. 문자열 ('entry-paint')
+    -   modalContainer: 모달을 붙일 DOM 노드 (document.body)
 
 -   웹폰트 정보
     엔트리 글상자와 그림판에서 사용할 폰트들을 하나 이상 배열로 추가할 수 있습니다.
@@ -162,6 +193,28 @@ Workspace 타입과 폰트정보를 제외한 모든 옵션은 선택사항이�
     ];
     ```
     무료 한글 웹폰트는 https://fonts.google.com 에서 다운로드 하실 수 있습니다.
+
+### 블록 실행 속도 옵션
+
+블록 실행을 빠르게 하는 컴파일러가 기본으로 켜져 있습니다. 블록 실행 순서와 결과는 기존 인터프리터와 같고, 같게 만들 수 없는 스크립트는 자동으로 기존 인터프리터로 실행합니다. 문제가 생기면 아래 값을 `false` 로 두어 끌 수 있습니다. 값은 작품을 실행하기 전에 정합니다.
+
+| 옵션 | 기본값 | 설명 |
+| --- | --- | --- |
+| `Entry.useBlockCompiler` | 켜짐 | 값 블록(계산, 비교, 변수 값 등)의 계산을 JS 함수로 컴파일합니다. |
+| `Entry.useTurboCompiler` | 켜짐 | 스크립트(이벤트 블록부터 끝까지)를 generator 함수 하나로 컴파일합니다. |
+| `Entry.turboFastCollision` | 꺼짐 | 실험 기능. 벽 충돌을 픽셀 대신 사각형으로 판정합니다. 회전한 오브젝트에서 결과가 조금 달라질 수 있습니다. |
+| `Entry.turboFastMath` | 꺼짐 | 실험 기능. 계산을 JS 실수 연산으로 합니다. 소수 오차가 생길 수 있습니다. |
+
+```javascript
+Entry.useTurboCompiler = false; // 스크립트 컴파일러 끄기
+Entry.turboDebug = function(error) {
+    console.log(error.message); // 스크립트를 컴파일하지 못한 이유
+};
+```
+
+-   `new Function` 을 씁니다. CSP 로 막혀 있으면 스크립트 컴파일러는 스스로 꺼지고 기존 인터프리터로 실행합니다.
+-   `blockExecute` 이벤트를 듣는 쪽이 있거나 블록 실행 채점 블록이 있는 실행은 컴파일하지 않습니다.
+-   자세한 동작은 `src/playground/turboCompiler.js`, `src/playground/blockCompiler.js` 의 머리말에 있습니다.
 
 ### Entry.playground.setBlockMenu();
 
@@ -211,18 +264,19 @@ Entry.dispatchEvent(eventName, params);
 
 -   windowResized
 
-### Entry.Toast
+### Entry.toast
 
 -   워크스페이스 하단에 알림 메시지 표시
 
-*   Entry.Toast.warning(title, message, auto-dospose); // 주의
-*   Entry.Toast.success(title, message, auto-dospose); // 성공
-*   Entry.Toast.alert(title, message, auto-dospose); // 경고
+*   Entry.toast.warning(title, message, isNotAutoDispose); // 주의
+*   Entry.toast.success(title, message, isNotAutoDispose); // 성공
+*   Entry.toast.alert(title, message, isNotAutoDispose); // 경고
+*   isNotAutoDispose 를 true 로 주면 알림이 자동으로 사라지지 않습니다.
 
 ### 블록 모양 정의와 실행 스크립트.
 
 ```
-${entryjs}/src/blocks/**/*
+${entryjs}/src/playground/blocks/**/*
 ```
 
 ### 블록 모양 정의
@@ -424,6 +478,20 @@ var SoundSchema = new Schema({
     fileurl: String, // 사운드 파일 URL
     duration: Number, // 재생시간. (초단위)
 });
+```
+
+## 개발
+
+Node.js 22.15 이상, pnpm 11 이상이 필요합니다.
+
+```bash
+pnpm install
+pnpm serve        # 개발 서버 (http://127.0.0.1:8080, example/example.ejs)
+pnpm serve:webgl  # WebGL 렌더러로 개발 서버 실행
+pnpm serve:mini   # 구경하기 환경(example/example_mini.ejs)
+pnpm test         # jest 테스트
+pnpm lint         # eslint
+pnpm prod         # 운영 빌드 (dist/entry.min.js)
 ```
 
 ## Copyright and License

@@ -173,8 +173,15 @@ module.exports = {
                         return false;
                     }
                     const isWall = reg.test(targetSpriteId);
-                    const collision = ndgmr.checkPixelCollision;
+                    // 픽셀 충돌은 Entry.FastCollision 이 마스크로 빠르게 판정한다(pixelCollision.js)
+                    const collision = Entry.FastCollision
+                        ? Entry.FastCollision.check
+                        : ndgmr.checkPixelCollision;
                     if (isWall) {
+                        // 실험: Entry.turboFastCollision 이면 벽 충돌을 사각형으로 판정한다(fastCollision.js)
+                        const collision = Entry.FastCollision
+                            ? Entry.FastCollision.check
+                            : ndgmr.checkPixelCollision;
                         const wall = Entry.stage.wall;
                         switch (targetSpriteId) {
                             case 'wall':

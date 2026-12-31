@@ -19,7 +19,7 @@ module.exports = {
                 },
                 events: {
                     mousedown: [
-                        function() {
+                        function () {
                             Entry.variableContainer.openVariableAddPanel('message');
                         },
                     ],
@@ -301,7 +301,7 @@ module.exports = {
                 ],
                 events: {
                     dataAdd: [
-                        function(block) {
+                        function (block) {
                             const vc = Entry.variableContainer;
                             if (vc) {
                                 vc.addRef('_messageRefs', block);
@@ -309,7 +309,7 @@ module.exports = {
                         },
                     ],
                     viewDestroy: [
-                        function(block) {
+                        function (block) {
                             const vc = Entry.variableContainer;
                             if (vc) {
                                 vc.removeRef('_messageRefs', block);
@@ -381,7 +381,7 @@ module.exports = {
                 ],
                 events: {
                     dataAdd: [
-                        function(block) {
+                        function (block) {
                             const vc = Entry.variableContainer;
                             if (vc) {
                                 vc.addRef('_messageRefs', block);
@@ -389,7 +389,7 @@ module.exports = {
                         },
                     ],
                     viewDestroy: [
-                        function(block) {
+                        function (block) {
                             const vc = Entry.variableContainer;
                             if (vc) {
                                 vc.removeRef('_messageRefs', block);
@@ -468,7 +468,7 @@ module.exports = {
                 ],
                 events: {
                     dataAdd: [
-                        function(block) {
+                        function (block) {
                             const vc = Entry.variableContainer;
                             if (vc) {
                                 vc.addRef('_messageRefs', block);
@@ -476,7 +476,7 @@ module.exports = {
                         },
                     ],
                     dataDestroy: [
-                        function(block) {
+                        function (block) {
                             const vc = Entry.variableContainer;
                             if (vc) {
                                 vc.removeRef('_messageRefs', block);
@@ -989,16 +989,21 @@ module.exports = {
                 isNotFor: ['checker'],
                 func(sprite, script) {
                     if (this.isSubmitted) {
-                        Entry.removeEventListener('answerSubmitted', checkFunc);
+                        // 등록해 둔 리스너를 지운다. 예전에는 아래에서 선언하는 checkFunc 를
+                        // 여기서 참조해, ES5 변환 결과에서는 undefined 가 넘어가 아무것도
+                        // 지우지 못했고 네이티브 const 로는 ReferenceError 가 난다.
+                        Entry.removeEventListener('answerSubmitted', this.answerSubmittedListener);
+                        delete this.answerSubmittedListener;
                         return;
                     } else if (this.isSubmitted === false) {
                         return Entry.STATIC.BREAK;
                     }
-                    const checkFunc = function() {
+                    const that = this;
+                    const checkFunc = function () {
                         that.isSubmitted = true;
                     };
                     this.isSubmitted = false;
-                    const that = this;
+                    this.answerSubmittedListener = checkFunc;
                     Entry.addEventListener('answerSubmitted', checkFunc);
                     return Entry.STATIC.BREAK;
                 },
@@ -1038,7 +1043,7 @@ module.exports = {
                 ],
                 events: {
                     dataAdd: [
-                        function(block) {
+                        function (block) {
                             Entry.registerAchievement(block);
                         },
                     ],

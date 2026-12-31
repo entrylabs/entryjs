@@ -1,6 +1,8 @@
 import { createParamBlock, DropDownDynamicGenerator } from './block_ai_learning';
-import { OPTION_DEFAULT_VALUE, KERNEL_STRING_TYPE } from '.././../class/learning/Svm';
-
+import {
+    SVM_OPTION_DEFAULT_VALUE as OPTION_DEFAULT_VALUE,
+    SVM_KERNEL_STRING_TYPE as KERNEL_STRING_TYPE,
+} from '../../class/learning/constants';
 
 module.exports = {
     getBlocks() {
@@ -12,9 +14,9 @@ module.exports = {
                     menuName() {
                         const value = this.getTargetValue('kernel');
                         if (value === KERNEL_STRING_TYPE.POLYNOMIAL) {
-                            return [[Lang.AiLearning.train_param_degree, 'degree']]
+                            return [[Lang.AiLearning.train_param_degree, 'degree']];
                         } else if (value === KERNEL_STRING_TYPE.RBF) {
-                            return [[Lang.AiLearning.train_param_gamma, 'gamma']]
+                            return [[Lang.AiLearning.train_param_gamma, 'gamma']];
                         } else {
                             return;
                         }
@@ -28,11 +30,11 @@ module.exports = {
                             return options[0][1];
                         }
                         return null;
-                    }
-                }
+                    },
+                };
                 return param;
-            }
-        }
+            },
+        };
         return {
             learning_title_svm: {
                 skeleton: 'basic_text',
@@ -60,9 +62,7 @@ module.exports = {
                 params: [
                     {
                         type: 'Dropdown',
-                        options: [
-                            [Lang.AiLearning.train_param_C, 'C'],
-                        ],
+                        options: [[Lang.AiLearning.train_param_C, 'C']],
                         value: 'C',
                         bgColor: EntryStatic.colorSet.block.darken.AI_LEARNING,
                         arrowColor: EntryStatic.colorSet.common.WHITE,
@@ -71,13 +71,13 @@ module.exports = {
                         type: 'Block',
                         accept: 'string',
                         defaultType: 'number',
-                        value: OPTION_DEFAULT_VALUE.C
+                        value: OPTION_DEFAULT_VALUE.C,
                     },
                     {
                         type: 'Indicator',
                         img: 'block_icon/ai_utilize_icon.svg',
                         size: 11,
-                    }
+                    },
                 ],
                 def: {
                     type: 'set_svm_option',
@@ -151,7 +151,10 @@ module.exports = {
                     {
                         type: 'Dropdown',
                         options: [
-                            [Lang.AiLearning.train_param_kernel_polynomial, KERNEL_STRING_TYPE.POLYNOMIAL],
+                            [
+                                Lang.AiLearning.train_param_kernel_polynomial,
+                                KERNEL_STRING_TYPE.POLYNOMIAL,
+                            ],
                             [Lang.AiLearning.train_param_kernel_rbf, KERNEL_STRING_TYPE.RBF],
                         ],
                         value: 'polynomial',
@@ -164,13 +167,13 @@ module.exports = {
                         type: 'Block',
                         accept: 'string',
                         defaultType: 'number',
-                        value: OPTION_DEFAULT_VALUE.degree
+                        value: OPTION_DEFAULT_VALUE.degree,
                     },
                     {
                         type: 'Indicator',
                         img: 'block_icon/ai_utilize_icon.svg',
                         size: 11,
-                    }
+                    },
                 ],
                 def: {
                     type: 'set_kernel_option',
@@ -203,7 +206,7 @@ module.exports = {
                     js: [],
                     py: [],
                 },
-            }
+            },
         };
-    }
+    },
 };

@@ -37,7 +37,6 @@ const getDisasterAlert = (params, defaultValue) => {
     const key = `disasterAlert-${day}-${hour}`;
     const promiseManager = new PromiseManager();
     const job = promiseManager
-        // eslint-disable-next-line new-cap
         .Promise((resolve) => {
             callApi(key, {
                 url: `${Entry.EXPANSION_BLOCK.disasterAlert.api}`,
@@ -52,7 +51,7 @@ const getDisasterAlert = (params, defaultValue) => {
                         switch (params.command) {
                             case 'count':
                                 return resolve(items?.length || defaultValue || 0);
-                            case 'get':
+                            case 'get': {
                                 const result = items?.[params?.index - 1]?.[params.option];
                                 if (!result) {
                                     return resolve(defaultValue);
@@ -61,6 +60,7 @@ const getDisasterAlert = (params, defaultValue) => {
                                     return resolve(new Date(result).toLocaleString());
                                 }
                                 return resolve(result);
+                            }
                             case 'exist':
                                 return resolve(items?.length > 0);
                             default:

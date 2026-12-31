@@ -5112,7 +5112,7 @@ Lang.Msgs = {
     expansion_weather_description:
         '기온, 강수량, 미세먼지 농도 등 한국의 날씨와 관련된 블록 모음입니다. [웨더아이 제공]',
     expansion_festival_description:
-        '국내 지역별 다양한 행사 및 축제와 관련된 불록 모음 입니다. [한국관광공사 제공]',
+        '국내 지역별 다양한 행사 및 축제와 관련된 블록 모음입니다. [한국관광공사 제공]',
     expansion_translate_description:
         '파파고를 이용하여 다른 언어로 번역할 수 있는 블록 모음입니다.',
     expansion_behaviorConductDisaster_description:

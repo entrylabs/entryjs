@@ -203,10 +203,8 @@ module.exports = {
                         setValue: () => {
                             const table = Entry.aiLearning?.getTableData?.();
                             if (table) {
-                                const {
-                                    select = [],
-                                    fields = [],
-                                } = Entry.aiLearning?.getTableData?.();
+                                const { select = [], fields = [] } =
+                                    Entry.aiLearning?.getTableData?.();
                                 return fields[select?.[0]?.[0]] || Lang.AiLearning.model_attr_str;
                             }
                             return Lang.AiLearning.model_attr_str;
@@ -253,10 +251,8 @@ module.exports = {
                         setValue: () => {
                             const table = Entry.aiLearning?.getTableData?.();
                             if (table) {
-                                const {
-                                    select = [],
-                                    fields = [],
-                                } = Entry.aiLearning?.getTableData?.();
+                                const { select = [], fields = [] } =
+                                    Entry.aiLearning?.getTableData?.();
                                 return fields[select?.[0]?.[0]] || Lang.AiLearning.model_attr_str;
                             }
                             return Lang.AiLearning.model_attr_str;
@@ -272,10 +268,8 @@ module.exports = {
                         setValue: () => {
                             const table = Entry.aiLearning?.getTableData?.();
                             if (table) {
-                                const {
-                                    select = [],
-                                    fields = [],
-                                } = Entry.aiLearning?.getTableData?.();
+                                const { select = [], fields = [] } =
+                                    Entry.aiLearning?.getTableData?.();
                                 return fields[select?.[0]?.[1]] || Lang.AiLearning.model_attr_str;
                             }
                             return Lang.AiLearning.model_attr_str;
@@ -324,10 +318,8 @@ module.exports = {
                         setValue: () => {
                             const table = Entry.aiLearning?.getTableData?.();
                             if (table) {
-                                const {
-                                    select = [],
-                                    fields = [],
-                                } = Entry.aiLearning?.getTableData?.();
+                                const { select = [], fields = [] } =
+                                    Entry.aiLearning?.getTableData?.();
                                 return fields[select?.[0]?.[0]] || Lang.AiLearning.model_attr_str;
                             }
                             return Lang.AiLearning.model_attr_str;
@@ -343,10 +335,8 @@ module.exports = {
                         setValue: () => {
                             const table = Entry.aiLearning?.getTableData?.();
                             if (table) {
-                                const {
-                                    select = [],
-                                    fields = [],
-                                } = Entry.aiLearning?.getTableData?.();
+                                const { select = [], fields = [] } =
+                                    Entry.aiLearning?.getTableData?.();
                                 return fields[select?.[0]?.[1]] || Lang.AiLearning.model_attr_str;
                             }
                             return Lang.AiLearning.model_attr_str;
@@ -362,10 +352,8 @@ module.exports = {
                         setValue: () => {
                             const table = Entry.aiLearning?.getTableData?.();
                             if (table) {
-                                const {
-                                    select = [],
-                                    fields = [],
-                                } = Entry.aiLearning?.getTableData?.();
+                                const { select = [], fields = [] } =
+                                    Entry.aiLearning?.getTableData?.();
                                 return fields[select?.[0]?.[2]] || Lang.AiLearning.model_attr_str;
                             }
                             return Lang.AiLearning.model_attr_str;
@@ -416,10 +404,8 @@ module.exports = {
                         setValue: () => {
                             const table = Entry.aiLearning?.getTableData?.();
                             if (table) {
-                                const {
-                                    select = [],
-                                    fields = [],
-                                } = Entry.aiLearning?.getTableData?.();
+                                const { select = [], fields = [] } =
+                                    Entry.aiLearning?.getTableData?.();
                                 return fields[select?.[0]?.[0]] || Lang.AiLearning.model_attr_str;
                             }
                             return Lang.AiLearning.model_attr_str;
@@ -435,10 +421,8 @@ module.exports = {
                         setValue: () => {
                             const table = Entry.aiLearning?.getTableData?.();
                             if (table) {
-                                const {
-                                    select = [],
-                                    fields = [],
-                                } = Entry.aiLearning?.getTableData?.();
+                                const { select = [], fields = [] } =
+                                    Entry.aiLearning?.getTableData?.();
                                 return fields[select?.[0]?.[1]] || Lang.AiLearning.model_attr_str;
                             }
                             return Lang.AiLearning.model_attr_str;
@@ -454,10 +438,8 @@ module.exports = {
                         setValue: () => {
                             const table = Entry.aiLearning?.getTableData?.();
                             if (table) {
-                                const {
-                                    select = [],
-                                    fields = [],
-                                } = Entry.aiLearning?.getTableData?.();
+                                const { select = [], fields = [] } =
+                                    Entry.aiLearning?.getTableData?.();
                                 return fields[select?.[0]?.[2]] || Lang.AiLearning.model_attr_str;
                             }
                             return Lang.AiLearning.model_attr_str;
@@ -473,10 +455,8 @@ module.exports = {
                         setValue: () => {
                             const table = Entry.aiLearning?.getTableData?.();
                             if (table) {
-                                const {
-                                    select = [],
-                                    fields = [],
-                                } = Entry.aiLearning?.getTableData?.();
+                                const { select = [], fields = [] } =
+                                    Entry.aiLearning?.getTableData?.();
                                 return fields[select?.[0]?.[3]] || Lang.AiLearning.model_attr_str;
                             }
                             return Lang.AiLearning.model_attr_str;
@@ -529,10 +509,8 @@ module.exports = {
                         setValue: () => {
                             const table = Entry.aiLearning?.getTableData?.();
                             if (table) {
-                                const {
-                                    select = [],
-                                    fields = [],
-                                } = Entry.aiLearning?.getTableData?.();
+                                const { select = [], fields = [] } =
+                                    Entry.aiLearning?.getTableData?.();
                                 return fields[select?.[0]?.[0]] || Lang.AiLearning.model_attr_str;
                             }
                             return Lang.AiLearning.model_attr_str;
@@ -548,10 +526,8 @@ module.exports = {
                         setValue: () => {
                             const table = Entry.aiLearning?.getTableData?.();
                             if (table) {
-                                const {
-                                    select = [],
-                                    fields = [],
-                                } = Entry.aiLearning?.getTableData?.();
+                                const { select = [], fields = [] } =
+                                    Entry.aiLearning?.getTableData?.();
                                 return fields[select?.[0]?.[1]] || Lang.AiLearning.model_attr_str;
                             }
                             return Lang.AiLearning.model_attr_str;
@@ -567,10 +543,8 @@ module.exports = {
                         setValue: () => {
                             const table = Entry.aiLearning?.getTableData?.();
                             if (table) {
-                                const {
-                                    select = [],
-                                    fields = [],
-                                } = Entry.aiLearning?.getTableData?.();
+                                const { select = [], fields = [] } =
+                                    Entry.aiLearning?.getTableData?.();
                                 return fields[select?.[0]?.[2]] || Lang.AiLearning.model_attr_str;
                             }
                             return Lang.AiLearning.model_attr_str;
@@ -586,10 +560,8 @@ module.exports = {
                         setValue: () => {
                             const table = Entry.aiLearning?.getTableData?.();
                             if (table) {
-                                const {
-                                    select = [],
-                                    fields = [],
-                                } = Entry.aiLearning?.getTableData?.();
+                                const { select = [], fields = [] } =
+                                    Entry.aiLearning?.getTableData?.();
                                 return fields[select?.[0]?.[3]] || Lang.AiLearning.model_attr_str;
                             }
                             return Lang.AiLearning.model_attr_str;
@@ -605,10 +577,8 @@ module.exports = {
                         setValue: () => {
                             const table = Entry.aiLearning?.getTableData?.();
                             if (table) {
-                                const {
-                                    select = [],
-                                    fields = [],
-                                } = Entry.aiLearning?.getTableData?.();
+                                const { select = [], fields = [] } =
+                                    Entry.aiLearning?.getTableData?.();
                                 return fields[select?.[0]?.[4]] || Lang.AiLearning.model_attr_str;
                             }
                             return Lang.AiLearning.model_attr_str;
@@ -663,10 +633,8 @@ module.exports = {
                         setValue: () => {
                             const table = Entry.aiLearning?.getTableData?.();
                             if (table) {
-                                const {
-                                    select = [],
-                                    fields = [],
-                                } = Entry.aiLearning?.getTableData?.();
+                                const { select = [], fields = [] } =
+                                    Entry.aiLearning?.getTableData?.();
                                 return fields[select?.[0]?.[0]] || Lang.AiLearning.model_attr_str;
                             }
                             return Lang.AiLearning.model_attr_str;
@@ -682,10 +650,8 @@ module.exports = {
                         setValue: () => {
                             const table = Entry.aiLearning?.getTableData?.();
                             if (table) {
-                                const {
-                                    select = [],
-                                    fields = [],
-                                } = Entry.aiLearning?.getTableData?.();
+                                const { select = [], fields = [] } =
+                                    Entry.aiLearning?.getTableData?.();
                                 return fields[select?.[0]?.[1]] || Lang.AiLearning.model_attr_str;
                             }
                             return Lang.AiLearning.model_attr_str;
@@ -701,10 +667,8 @@ module.exports = {
                         setValue: () => {
                             const table = Entry.aiLearning?.getTableData?.();
                             if (table) {
-                                const {
-                                    select = [],
-                                    fields = [],
-                                } = Entry.aiLearning?.getTableData?.();
+                                const { select = [], fields = [] } =
+                                    Entry.aiLearning?.getTableData?.();
                                 return fields[select?.[0]?.[2]] || Lang.AiLearning.model_attr_str;
                             }
                             return Lang.AiLearning.model_attr_str;
@@ -720,10 +684,8 @@ module.exports = {
                         setValue: () => {
                             const table = Entry.aiLearning?.getTableData?.();
                             if (table) {
-                                const {
-                                    select = [],
-                                    fields = [],
-                                } = Entry.aiLearning?.getTableData?.();
+                                const { select = [], fields = [] } =
+                                    Entry.aiLearning?.getTableData?.();
                                 return fields[select?.[0]?.[3]] || Lang.AiLearning.model_attr_str;
                             }
                             return Lang.AiLearning.model_attr_str;
@@ -739,10 +701,8 @@ module.exports = {
                         setValue: () => {
                             const table = Entry.aiLearning?.getTableData?.();
                             if (table) {
-                                const {
-                                    select = [],
-                                    fields = [],
-                                } = Entry.aiLearning?.getTableData?.();
+                                const { select = [], fields = [] } =
+                                    Entry.aiLearning?.getTableData?.();
                                 return fields[select?.[0]?.[4]] || Lang.AiLearning.model_attr_str;
                             }
                             return Lang.AiLearning.model_attr_str;
@@ -758,10 +718,8 @@ module.exports = {
                         setValue: () => {
                             const table = Entry.aiLearning?.getTableData?.();
                             if (table) {
-                                const {
-                                    select = [],
-                                    fields = [],
-                                } = Entry.aiLearning?.getTableData?.();
+                                const { select = [], fields = [] } =
+                                    Entry.aiLearning?.getTableData?.();
                                 return fields[select?.[0]?.[5]] || Lang.AiLearning.model_attr_str;
                             }
                             return Lang.AiLearning.model_attr_str;

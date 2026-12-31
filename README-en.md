@@ -9,30 +9,39 @@ After these libraries are loaded in the web project, entryjs should be loaded.
 ### 3rd party library
  * [jQuery](http://jquery.com/download/) - 1.9.1
  * [jquery-ui](https://github.com/jquery/jquery-ui) - 1.10.4
- * [Underscore](https://github.com/jashkenas/underscore) - 1.8.3
  * [CreateJS](http://createjs.com/downloads)
    * EaselJS - 0.8.0
    * PreloadJS - 0.6.0
    * SoundJS - 0.6.0
- * [Lodash](https://lodash.com/docs/4.17.15) - 4.17.10
- * [Velocity](https://github.com/julianshapiro/velocity) - ~1.2.3
- * [CodeMirror](https://codemirror.net) - 5.12.0
- * [Fuzzy](https://github.com/mattyork/fuzzy) - ~0.1.1
- * [Literallycanvas](https://github.com/entrylabs/literallycanvas) - entry version
+ * [Lodash](https://lodash.com/docs) - 4.18.1
+ * [Velocity](https://github.com/julianshapiro/velocity) - 1.2.3
+ * [CodeMirror](https://codemirror.net/5/) - 5.65.21
+ * [Fuzzy](https://github.com/mattyork/fuzzy)
+ * [socket.io-client](https://github.com/socketio/socket.io)
+ * [React](https://react.dev), ReactDOM - 18.3.1
+ * [PixiJS](https://pixijs.com) - 4.8.5 (only when the `useWebGL` option is used)
  * [EntryTool](https://github.com/entrylabs/entry-tool) - entry version
-  All of these libraries are distributed as open source, You can download it yourself or install it using [npm](http://npmjs.org) or [bower](http://bower.io).
+ * entry-paint - entry version (paint editor)
+ * entry-lms, sound-editor, legacy-video - entry version
+
+Versions follow what the [Entry](https://playentry.org) site and `example/example.ejs` load.
 
 ###  JavaScript library
- 
+
+The full working list and order is in `example/example.ejs`.
+
 ```html
-<!--  third party libraries -->
+<!-- language -->
+<script type="text/javascript" src="${LIBDIR}/entry-js/extern/lang/en.js"></script>
+
+<!-- 3rd party libraries -->
 <script type="text/javascript" src="${LIBDIR}/PreloadJS/lib/preloadjs-0.6.0.min.js"></script>
 <script type="text/javascript" src="${LIBDIR}/EaselJS/lib/easeljs-0.8.0.min.js"></script>
 <script type="text/javascript" src="${LIBDIR}/SoundJS/lib/soundjs-0.6.0.min.js"></script>
 <script type="text/javascript" src="${LIBDIR}/SoundJS/lib/flashaudioplugin-0.6.0.min.js"></script>
-<script type="text/javascript" src="${LIBDIR}/lodash/dist/lodash.min.js"></script>
+<script type="text/javascript" src="${LIBDIR}/lodash/lodash.min.js"></script>
 <script type="text/javascript" src="${LIBDIR}/jquery/jquery.min.js"></script>
-<script type="text/javascript" src="${LIBDIR}/jquery-ui/ui/minified/jquery-ui.min.js"></script>
+<script type="text/javascript" src="${LIBDIR}/jquery-ui/jquery-ui.min.js"></script>
 <script type="text/javascript" src="${LIBDIR}/velocity/velocity.min.js"></script>
 <script type="text/javascript" src="${LIBDIR}/codemirror/lib/codemirror.js"></script>
 <script type="text/javascript" src="${LIBDIR}/codemirror/addon/hint/show-hint.js"></script>
@@ -42,33 +51,44 @@ After these libraries are loaded in the web project, entryjs should be loaded.
 <script type="text/javascript" src="${LIBDIR}/codemirror/addon/hint/javascript-hint.js"></script>
 <script type="text/javascript" src="${LIBDIR}/fuzzy/lib/fuzzy.js"></script>
 <script type="text/javascript" src="${LIBDIR}/socket.io-client/socket.io.js"></script>
-<script type="text/javascript" src="${LIBDIR}/react/react.js"></script>
-<script type="text/javascript" src="${LIBDIR}/react/react-dom.js"></script>
+<script type="text/javascript" src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+<script type="text/javascript" src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
 <script type="text/javascript" src="${LIBDIR}/entry-lms/dist/assets/app.js"></script>
-<script type="text/javascript" src="${LIBDIR}/literallycanvas-mobile/lib/js/literallycanvas.js"></script>
-<script type="text/javascript" src="${LIBDIR}/entry-tool/dist/entry-tool.js"></script>
 
-<!-- Code included in the playentry server -->
+<!-- code served by playentry -->
 <script type="text/javascript" src="https://playentry.org/js/jshint.js"></script>
-<script type="text/javascript" src="https://playentry.org/js/textmode/python/python.js"></script>
+<script type="text/javascript" src="https://playentry.org/js/ws/python.js"></script>
 
-<!-- library included in entryjs and entryjs -->
-<script type="text/javascript" src="${LIBDIR}/entryjs/extern/util/filbert.js"></script>
-<script type="text/javascript" src="${LIBDIR}/entryjs/extern/util/CanvasInput.js"></script>
-<script type="text/javascript" src="${LIBDIR}/entryjs/extern/util/ndgmr.Collision.js"></script>
-<script type="text/javascript" src="${LIBDIR}/entryjs/extern/util/handle.js"></script>
-<script type="text/javascript" src="${LIBDIR}/entryjs/extern/util/bignumber.min.js"></script>
+<!-- libraries included in entryjs -->
+<script type="text/javascript" src="${LIBDIR}/entry-js/extern/util/filbert.js"></script>
+<script type="text/javascript" src="${LIBDIR}/entry-js/extern/util/CanvasInput.js"></script>
+<script type="text/javascript" src="${LIBDIR}/entry-js/extern/util/ndgmr.Collision.js"></script>
+<script type="text/javascript" src="${LIBDIR}/entry-js/extern/util/handle.js"></script>
+<script type="text/javascript" src="${LIBDIR}/entry-js/extern/util/bignumber.min.js"></script>
+<script type="text/javascript" src="${LIBDIR}/entry-js/extern/util/static.js"></script>
 
-<!-- entryjs core / contains language and global settings -->
-<script type='text/javascript' src='${LIBDIR}/entryjs/extern/lang/ko.js'></script>
-<script type='text/javascript' src='${LIBDIR}/entryjs/extern/util/static.js'></script>
-<script type='text/javascript' src='${LIBDIR}/entryjs/dist/entry.min.js'></script>
+<!-- entry tools -->
+<script type="text/javascript" src="${LIBDIR}/entry-tool/dist/entry-tool.js"></script>
+<script type="text/javascript" src="${LIBDIR}/entry-paint/dist/static/js/entry-paint.js"></script>
+<script type="text/javascript" src="https://entry-cdn.pstatic.net/external/sound/sound-editor.js"></script>
+<script type="text/javascript" src="https://entry-cdn.pstatic.net/module/legacy-video/index.js"></script>
+
+<!-- entryjs -->
+<script type="text/javascript" src="${LIBDIR}/entry-js/dist/entry.min.js"></script>
+```
+
+`entry.min.js` loads hardware blocks, AI learning modules, etc. on demand. These files (`*.js`, `*.wasm` in `dist/`) are looked up in the same folder as `entry.min.js`. If they are served from another path, set it before loading entryjs.
+
+```javascript
+window.PUBLIC_PATH_FOR_ENTRYJS = '/lib/entry-js/dist/';
 ```
 
 ###  entryjs stylesheet
 Basic styles related to block design are defined.
 ```html
-<link rel='stylesheet'  href='${LIBDIR}/entryjs/dist/entry.css'>
+<link rel="stylesheet" href="${LIBDIR}/entry-js/dist/entry.css" />
+<link rel="stylesheet" href="${LIBDIR}/entry-tool/dist/entry-tool.css" />
+<link rel="stylesheet" href="${LIBDIR}/entry-lms/dist/assets/app.css" />
 ```
 
 ### Entry Initialization (Inject Options)
@@ -97,13 +117,16 @@ Once you have loaded the necessary libraries and entryjs, you can inject the ent
  * initOptions : Option value of entryjs workspace.
    
 ### initOptions
- All options except Workspace type and font information are optional and Boolean type. 
-   
+ All options except `type` are optional. Options are Boolean unless noted, and the value in parentheses is the default.
+
  * Required
    - type: Workspace type. (workspace: creation environment, minimize: viewing environment)
-   - libDir:Third-party library repository. Library location including entryjs. (default: '/lib')
-   - fonts: Web font information
-   
+
+ * Paths
+   - libDir: Third-party library location. ('/lib')
+   - entryDir: entryjs location under libDir. Images are looked up in `${libDir}${entryDir}/images/`. ('/@entrylabs/entry')
+   - fonts: Web font information (empty array)
+
  * choice
    - projectsaveable: Whether the project can be saved (true)
    - objectaddable: Whether objects can be added (true)
@@ -116,10 +139,20 @@ Once you have loaded the necessary libraries and entryjs, you can inject the ent
    - messageEnable: signal available (true)
    - variableEnable: Whether the variable is available (true)
    - listEnable: list available (true)
-   - isForLecture: Lecture project or not (false)
-   - textCodingEnable: Whether entry python is available (true)
    - hardwareEnable: Hardware availability (true)
-   
+   - aiLearningEnable: Whether AI model training is available (true)
+   - exportObjectEnable: Whether objects can be exported (true)
+   - blockSaveImageEnable: Whether blocks can be saved as images (true)
+   - fullScreenEnable: Whether full screen is available (true)
+   - backpackDisable: Disable the backpack (false)
+   - readOnly: Read only (false). When true, sound and scene editing and adding objects are blocked.
+   - isForLecture: Lecture project or not (false)
+   - textCodingEnable: Whether entry python is available (false)
+   - isStartOnLoaded: Whether to run the project as soon as it is loaded in the viewing environment (false)
+   - useWebGL: Whether to use the WebGL (PixiJS) renderer (false). PixiJS must be loaded first.
+   - paintMode: Paint editor type. String ('entry-paint')
+   - modalContainer: DOM node to attach modals to (document.body)
+
  * Web font information 정보
     You can add one or more arrays of fonts to be used in the entry textbox and paint.
     ```javascript
@@ -144,6 +177,28 @@ Once you have loaded the necessary libraries and entryjs, you can inject the ent
     }]
     ```
    Free Korean web fonts can be downloaded from https://fonts.google.com.
+
+### Block execution speed options
+
+Compilers that speed up block execution are on by default. Block execution order and results are the same as the original interpreter, and a script that cannot be compiled identically falls back to the original interpreter automatically. Set the values below to `false` to turn them off. Set them before running a project.
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `Entry.useBlockCompiler` | on | Compiles value blocks (calculation, comparison, variable value, etc.) into JS functions. |
+| `Entry.useTurboCompiler` | on | Compiles a script (from its event block to the end) into a single generator function. |
+| `Entry.turboFastCollision` | off | Experimental. Checks wall collision with rectangles instead of pixels. Results may differ slightly for rotated objects. |
+| `Entry.turboFastMath` | off | Experimental. Calculates with JS floating point numbers. Decimal rounding errors may occur. |
+
+```javascript
+Entry.useTurboCompiler = false; // turn the script compiler off
+Entry.turboDebug = function(error) {
+    console.log(error.message); // why a script was not compiled
+};
+```
+
+ * It uses `new Function`. If CSP blocks it, the script compiler turns itself off and the original interpreter runs.
+ * A run is not compiled when something listens to the `blockExecute` event or when a block execution check block exists.
+ * See the header comments of `src/playground/turboCompiler.js` and `src/playground/blockCompiler.js` for details.
 
 ### Entry.playground.setBlockMenu();
  Block menu reset
@@ -183,15 +238,16 @@ Once you have loaded the necessary libraries and entryjs, you can inject the ent
  * screen
   - windowResized
 
-### Entry.Toast
+### Entry.toast
 * Display notification messages at the bottom of the workspace
- - Entry.Toast.warning(title, message, auto-dospose); // caution
- - Entry.Toast.success(title, message, auto-dospose); // success
- - Entry.Toast.alert(title, message, auto-dospose); // warning
+ - Entry.toast.warning(title, message, isNotAutoDispose); // caution
+ - Entry.toast.success(title, message, isNotAutoDispose); // success
+ - Entry.toast.alert(title, message, isNotAutoDispose); // warning
+ - Pass true as isNotAutoDispose to keep the message from disappearing automatically.
 
 ### Block shape definition and running script.
 ```
-${entryjs}/src/blocks/**/*
+${entryjs}/src/playground/blocks/**/*
 ```
 
 ### block shape definition
@@ -383,6 +439,20 @@ var ProjectSchema = new Schema({
 	})
 ```
 
+
+## Development
+
+Node.js 22.15 or later and pnpm 11 or later are required.
+
+```bash
+pnpm install
+pnpm serve        # dev server (http://127.0.0.1:8080, example/example.ejs)
+pnpm serve:webgl  # dev server with the WebGL renderer
+pnpm serve:mini   # viewing environment (example/example_mini.ejs)
+pnpm test         # jest tests
+pnpm lint         # eslint
+pnpm prod         # production build (dist/entry.min.js)
+```
 
 ## Copyright and License
 

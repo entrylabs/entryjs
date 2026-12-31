@@ -1,6 +1,52 @@
 import _cloneDeep from 'lodash/cloneDeep';
+import EntryFunc from '../../class/function';
+
+/**
+ * 함수를 부를 때마다 지역변수 목록을 복사한다. _.cloneDeep 과 결과가 같다.
+ * 지역변수 항목은 보통 { id, name, value } 처럼 원시값만 든 일반 객체라 얕은 복사로 충분하다.
+ * 그렇지 않은 항목(객체·함수 값, 일반 객체가 아님, 빈 칸)이 하나라도 있으면 _.cloneDeep 에 맡긴다.
+ */
+function isFlatPlainObject(item) {
+    if (
+        item === null ||
+        typeof item !== 'object' ||
+        Object.getPrototypeOf(item) !== Object.prototype
+    ) {
+        return false;
+    }
+    if (Object.getOwnPropertySymbols(item).length) {
+        return false;
+    }
+    for (const key in item) {
+        const value = item[key];
+        if (value !== null && (typeof value === 'object' || typeof value === 'function')) {
+            return false;
+        }
+    }
+    return true;
+}
+
+function cloneLocalVariables(localVariables) {
+    if (
+        !Array.isArray(localVariables) ||
+        Object.getPrototypeOf(localVariables) !== Array.prototype
+    ) {
+        return _cloneDeep(localVariables);
+    }
+    const length = localVariables.length;
+    const copy = new Array(length);
+    for (let i = 0; i < length; i++) {
+        const item = localVariables[i];
+        if (!(i in localVariables) || !isFlatPlainObject(item)) {
+            return _cloneDeep(localVariables);
+        }
+        copy[i] = { ...item };
+    }
+    return copy;
+}
 
 module.exports = {
+    _cloneLocalVariables: cloneLocalVariables,
     getBlocks() {
         return {
             functionAddButton: {
@@ -74,7 +120,7 @@ module.exports = {
                                 Entry.playground.selectedViewMode
                             );
                             Entry.variableContainer.selectFilter('func');
-                            Entry.variableContainer.select(Entry.Func.targetFunc);
+                            Entry.variableContainer.select(EntryFunc.targetFunc);
                         },
                     ],
                 },
@@ -93,7 +139,7 @@ module.exports = {
                         menuName(block) {
                             const func =
                                 Entry.variableContainer.getFunctionByBlockId(block.id) ||
-                                Entry.Func.targetFunc ||
+                                EntryFunc.targetFunc ||
                                 {};
                             const localVariables = func.localVariables || [];
                             if (localVariables.length) {
@@ -131,7 +177,7 @@ module.exports = {
                 events: {
                     updateFuncVariableList: [
                         function () {
-                            const func = Entry.Func.targetFunc || {};
+                            const func = EntryFunc.targetFunc || {};
                             func?.content
                                 ?.getBlockList(false, 'set_func_variable')
                                 ?.forEach((block) => {
@@ -206,7 +252,7 @@ module.exports = {
                         menuName(block) {
                             const func =
                                 Entry.variableContainer.getFunctionByBlockId(block.id) ||
-                                Entry.Func.targetFunc ||
+                                EntryFunc.targetFunc ||
                                 {};
                             const localVariables = func.localVariables || [];
                             if (localVariables.length) {
@@ -240,7 +286,7 @@ module.exports = {
                 events: {
                     updateFuncVariableList: [
                         function () {
-                            const func = Entry.Func.targetFunc || {};
+                            const func = EntryFunc.targetFunc || {};
                             func?.content
                                 ?.getBlockList(false, 'get_func_variable')
                                 ?.forEach((block) => {
@@ -387,7 +433,7 @@ module.exports = {
                         this.funcExecutor.parentExecutor = this.executor;
                         this.funcExecutor.parentScope = script;
                         this.funcExecutor.isFuncExecutor = true;
-                        this.funcExecutor.localVariables = _cloneDeep(func.localVariables);
+                        this.funcExecutor.localVariables = cloneLocalVariables(func.localVariables);
                     }
 
                     const { promises } = this.funcExecutor.execute();
@@ -462,7 +508,7 @@ module.exports = {
                         this.funcExecutor.parentExecutor = this.executor;
                         this.funcExecutor.parentScope = script;
                         this.funcExecutor.isFuncExecutor = true;
-                        this.funcExecutor.localVariables = _cloneDeep(func.localVariables);
+                        this.funcExecutor.localVariables = cloneLocalVariables(func.localVariables);
                     }
 
                     this.funcExecutor.result = this.funcExecutor.scope;
@@ -592,8 +638,8 @@ module.exports = {
                 events: {
                     viewAdd: [
                         function () {
-                            if (Entry.Func.isEdit) {
-                                Entry.Func.refreshMenuCode();
+                            if (EntryFunc.isEdit) {
+                                EntryFunc.refreshMenuCode();
                             }
                         },
                     ],
@@ -613,8 +659,8 @@ module.exports = {
                 events: {
                     viewAdd: [
                         function () {
-                            if (Entry.Func.isEdit) {
-                                Entry.Func.refreshMenuCode();
+                            if (EntryFunc.isEdit) {
+                                EntryFunc.refreshMenuCode();
                             }
                         },
                     ],

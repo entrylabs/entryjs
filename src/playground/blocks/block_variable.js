@@ -17,7 +17,7 @@ module.exports = {
                 },
                 events: {
                     mousedown: [
-                        function() {
+                        function () {
                             Entry.variableContainer.openVariableAddPanel('variable');
                         },
                     ],
@@ -40,7 +40,7 @@ module.exports = {
                 },
                 events: {
                     mousedown: [
-                        function() {
+                        function () {
                             Entry.variableContainer.openVariableAddPanel('list');
                         },
                     ],
@@ -64,14 +64,14 @@ module.exports = {
                 ],
                 events: {
                     viewAdd: [
-                        function() {
+                        function () {
                             if (Entry.container) {
                                 Entry.container.showProjectAnswer();
                             }
                         },
                     ],
                     viewDestroy: [
-                        function(block, notIncludeSelf) {
+                        function (block, notIncludeSelf) {
                             if (Entry.container) {
                                 Entry.container.hideProjectAnswer(block, notIncludeSelf);
                             }
@@ -158,14 +158,14 @@ module.exports = {
                 ],
                 events: {
                     viewAdd: [
-                        function() {
+                        function () {
                             if (Entry.container) {
                                 Entry.container.showProjectAnswer();
                             }
                         },
                     ],
                     viewDestroy: [
-                        function(block, notIncludeSelf) {
+                        function (block, notIncludeSelf) {
                             if (Entry.container) {
                                 Entry.container.hideProjectAnswer(block, notIncludeSelf);
                             }
@@ -224,14 +224,14 @@ module.exports = {
                 ],
                 events: {
                     viewAdd: [
-                        function() {
+                        function () {
                             if (Entry.container) {
                                 Entry.container.showProjectAnswer();
                             }
                         },
                     ],
                     viewDestroy: [
-                        function(block, notIncludeSelf) {
+                        function (block, notIncludeSelf) {
                             if (Entry.container) {
                                 Entry.container.hideProjectAnswer(block, notIncludeSelf);
                             }
@@ -305,7 +305,7 @@ module.exports = {
                 ],
                 events: {
                     dataAdd: [
-                        function(block) {
+                        function (block) {
                             const vc = Entry.variableContainer;
                             if (vc) {
                                 vc.addRef('_variableRefs', block);
@@ -313,7 +313,7 @@ module.exports = {
                         },
                     ],
                     dataDestroy: [
-                        function(block) {
+                        function (block) {
                             const vc = Entry.variableContainer;
                             if (vc) {
                                 vc.removeRef('_variableRefs', block);
@@ -387,7 +387,7 @@ module.exports = {
                 ],
                 events: {
                     dataAdd: [
-                        function(block) {
+                        function (block) {
                             const vc = Entry.variableContainer;
                             if (vc) {
                                 vc.addRef('_variableRefs', block);
@@ -395,7 +395,7 @@ module.exports = {
                         },
                     ],
                     dataDestroy: [
-                        function(block) {
+                        function (block) {
                             const vc = Entry.variableContainer;
                             if (vc) {
                                 vc.removeRef('_variableRefs', block);
@@ -536,7 +536,7 @@ module.exports = {
                 ],
                 events: {
                     dataAdd: [
-                        function(block) {
+                        function (block) {
                             const vc = Entry.variableContainer;
                             if (vc) {
                                 vc.addRef('_variableRefs', block);
@@ -544,7 +544,7 @@ module.exports = {
                         },
                     ],
                     dataDestroy: [
-                        function(block) {
+                        function (block) {
                             const vc = Entry.variableContainer;
                             if (vc) {
                                 vc.removeRef('_variableRefs', block);
@@ -647,7 +647,7 @@ module.exports = {
                 ],
                 events: {
                     dataAdd: [
-                        function(block) {
+                        function (block) {
                             const vc = Entry.variableContainer;
                             if (vc) {
                                 vc.addRef('_variableRefs', block);
@@ -655,7 +655,7 @@ module.exports = {
                         },
                     ],
                     dataDestroy: [
-                        function(block) {
+                        function (block) {
                             const vc = Entry.variableContainer;
                             if (vc) {
                                 vc.removeRef('_variableRefs', block);
@@ -724,7 +724,7 @@ module.exports = {
                 ],
                 events: {
                     dataAdd: [
-                        function(block) {
+                        function (block) {
                             const vc = Entry.variableContainer;
                             if (vc) {
                                 vc.addRef('_variableRefs', block);
@@ -732,7 +732,7 @@ module.exports = {
                         },
                     ],
                     dataDestroy: [
-                        function(block) {
+                        function (block) {
                             const vc = Entry.variableContainer;
                             if (vc) {
                                 vc.removeRef('_variableRefs', block);
@@ -817,7 +817,7 @@ module.exports = {
                 ],
                 events: {
                     dataAdd: [
-                        function(block) {
+                        function (block) {
                             const vc = Entry.variableContainer;
                             if (vc) {
                                 vc.addRef('_variableRefs', block);
@@ -825,7 +825,7 @@ module.exports = {
                         },
                     ],
                     dataDestroy: [
-                        function(block) {
+                        function (block) {
                             const vc = Entry.variableContainer;
                             if (vc) {
                                 vc.removeRef('_variableRefs', block);
@@ -929,7 +929,7 @@ module.exports = {
                 ],
                 events: {
                     dataAdd: [
-                        function(block) {
+                        function (block) {
                             const vc = Entry.variableContainer;
                             if (vc) {
                                 vc.addRef('_variableRefs', block);
@@ -937,7 +937,7 @@ module.exports = {
                         },
                     ],
                     dataDestroy: [
-                        function(block) {
+                        function (block) {
                             const vc = Entry.variableContainer;
                             if (vc) {
                                 vc.removeRef('_variableRefs', block);
@@ -1044,7 +1044,7 @@ module.exports = {
                 ],
                 events: {
                     dataAdd: [
-                        function(block) {
+                        function (block) {
                             const vc = Entry.variableContainer;
                             if (vc) {
                                 vc.addRef('_variableRefs', block);
@@ -1052,7 +1052,7 @@ module.exports = {
                         },
                     ],
                     dataDestroy: [
-                        function(block) {
+                        function (block) {
                             const vc = Entry.variableContainer;
                             if (vc) {
                                 vc.removeRef('_variableRefs', block);
@@ -1169,7 +1169,7 @@ module.exports = {
                 ],
                 events: {
                     dataAdd: [
-                        function(block) {
+                        function (block) {
                             const vc = Entry.variableContainer;
                             if (vc) {
                                 vc.addRef('_variableRefs', block);
@@ -1177,7 +1177,7 @@ module.exports = {
                         },
                     ],
                     dataDestroy: [
-                        function(block) {
+                        function (block) {
                             const vc = Entry.variableContainer;
                             if (vc) {
                                 vc.removeRef('_variableRefs', block);
@@ -1312,7 +1312,7 @@ module.exports = {
                 ],
                 events: {
                     dataAdd: [
-                        function(block) {
+                        function (block) {
                             const vc = Entry.variableContainer;
                             if (vc) {
                                 vc.addRef('_variableRefs', block);
@@ -1320,7 +1320,7 @@ module.exports = {
                         },
                     ],
                     dataDestroy: [
-                        function(block) {
+                        function (block) {
                             const vc = Entry.variableContainer;
                             if (vc) {
                                 vc.removeRef('_variableRefs', block);
@@ -1446,7 +1446,7 @@ module.exports = {
                 ],
                 events: {
                     dataAdd: [
-                        function(block) {
+                        function (block) {
                             const vc = Entry.variableContainer;
                             if (vc) {
                                 vc.addRef('_variableRefs', block);
@@ -1454,7 +1454,7 @@ module.exports = {
                         },
                     ],
                     dataDestroy: [
-                        function(block) {
+                        function (block) {
                             const vc = Entry.variableContainer;
                             if (vc) {
                                 vc.removeRef('_variableRefs', block);
@@ -1539,7 +1539,7 @@ module.exports = {
                 ],
                 events: {
                     dataAdd: [
-                        function(block) {
+                        function (block) {
                             const vc = Entry.variableContainer;
                             if (vc) {
                                 vc.addRef('_variableRefs', block);
@@ -1547,7 +1547,7 @@ module.exports = {
                         },
                     ],
                     dataDestroy: [
-                        function(block) {
+                        function (block) {
                             const vc = Entry.variableContainer;
                             if (vc) {
                                 vc.removeRef('_variableRefs', block);
@@ -1652,7 +1652,7 @@ module.exports = {
                 ],
                 events: {
                     dataAdd: [
-                        function(block) {
+                        function (block) {
                             const vc = Entry.variableContainer;
                             if (vc) {
                                 vc.addRef('_variableRefs', block);
@@ -1660,7 +1660,7 @@ module.exports = {
                         },
                     ],
                     dataDestroy: [
-                        function(block) {
+                        function (block) {
                             const vc = Entry.variableContainer;
                             if (vc) {
                                 vc.removeRef('_variableRefs', block);
@@ -1729,7 +1729,7 @@ module.exports = {
                 ],
                 events: {
                     dataAdd: [
-                        function(block) {
+                        function (block) {
                             const vc = Entry.variableContainer;
                             if (vc) {
                                 vc.addRef('_variableRefs', block);
@@ -1737,7 +1737,7 @@ module.exports = {
                         },
                     ],
                     dataDestroy: [
-                        function(block) {
+                        function (block) {
                             const vc = Entry.variableContainer;
                             if (vc) {
                                 vc.removeRef('_variableRefs', block);
