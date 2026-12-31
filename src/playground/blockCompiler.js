@@ -333,8 +333,14 @@ const INTRINSICS = {
         const list = Entry.variableContainer.getList(listId, parentScope.executor.entity);
         index = Entry.getListRealIndex(index, list);
         const array = list.getArray();
-        if (!array || !Entry.Utils.isNumber(index) || index > array.length) {
-            throw new Error('can not insert value to array');
+        if (
+            !array ||
+            !Entry.Utils.isNumber(index) ||
+            !Number.isInteger(Number(index)) ||
+            index < 1 ||
+            index > array.length
+        ) {
+            throw new Error('can not get value from array');
         }
         return array[index - 1].data;
     },

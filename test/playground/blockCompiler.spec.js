@@ -1823,6 +1823,24 @@ describe('turboCompiler — 함수 지역변수·리스트 블록을 직접 컴�
         expect(result.compiled).toBeGreaterThan(0);
     });
 
+    test.each(['0', '-1', '0.5', '1.5'])(
+        '%s 번째 항목 읽기·바꾸기: 컴파일해도 원래 블록과 같은 오류를 낸다',
+        async (index) => {
+            for (const [block, message] of [
+                [() => logBlock(item('L', num(index))), 'can not get value from array'],
+                [() => replaceItem('L', num(index), txt('x')), 'can not replace value in array'],
+            ]) {
+                const result = await compareTurbo(() => {
+                    setup({ L: ['가', '나', '다'] });
+                    return { first: script([block()]) };
+                });
+                expect(result.compiled).toBeGreaterThan(0);
+                expect(result.rejected).toBe(0);
+                expect(JSON.stringify(result.trace)).toContain(message);
+            }
+        }
+    );
+
     test('리스트 추가·항목 바꾸기·길이: 결과·에러·값 계산 순서(파라미터 순서)가 같다', async () => {
         const body = () => [
             new Block(

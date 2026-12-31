@@ -300,8 +300,14 @@ function fastChangeVariable(variable, value) {
 function listItem(indexValue, list) {
     const index = Entry.getListRealIndex(indexValue, list);
     const array = list.getArray();
-    if (!array || !isNumber(index) || index > array.length) {
-        throw new Error('can not insert value to array');
+    if (
+        !array ||
+        !isNumber(index) ||
+        !Number.isInteger(Number(index)) ||
+        index < 1 ||
+        index > array.length
+    ) {
+        throw new Error('can not get value from array');
     }
     return array[index - 1].data;
 }
@@ -359,8 +365,14 @@ function listAppend(value, list) {
 // 계산하므로 같은 순서로 계산해 넘긴다.
 function listReplace(index, data, list) {
     const array = list.getArray();
-    if (!array || !isNumber(index) || index > array.length) {
-        throw new Error('can not insert value to array');
+    if (
+        !array ||
+        !isNumber(index) ||
+        !Number.isInteger(Number(index)) ||
+        index < 1 ||
+        index > array.length
+    ) {
+        throw new Error('can not replace value in array');
     }
     if (!list.isRealTime_) {
         list.replaceValue(index, data);
